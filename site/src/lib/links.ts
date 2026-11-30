@@ -9,9 +9,9 @@ export const REPO = 'https://github.com/kwangyoulsagong/aquila-agents';
 export const RELEASES = `${REPO}/releases`;
 export const LATEST = `${REPO}/releases/latest`;
 
-/** The version the download buttons hand out. Bump with each release (asset names come from electron-builder; GitHub turns the space into a dot). */
-export const VERSION = '1.4.0';
-export const DOWNLOAD_DMG = `${REPO}/releases/download/v${VERSION}/Aquila.Agents-${VERSION}-arm64.dmg`;
+/** The version the download buttons hand out. Bump with each release. Assets are uploaded under the names latest-mac.yml expects (hyphen, not space). */
+export const VERSION = '1.4.1';
+export const DOWNLOAD_DMG = `${REPO}/releases/download/v${VERSION}/Aquila-Agents-${VERSION}-arm64.dmg`;
 
 /** Path under the deploy base (SITE_BASE), e.g. href('/en/') → '/aquila-agents/en/'. */
 export function href(path: string): string {

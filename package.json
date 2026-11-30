@@ -1,8 +1,10 @@
 {
   "name": "aquila-agents",
   "productName": "Aquila Agents",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
+  "license": "MIT",
+  "author": "Kwangyoul Sagong",
   "description": "One window for all your Claude Code / Codex sessions across projects.",
   "main": "dist-electron/electron/main.js",
   "scripts": {

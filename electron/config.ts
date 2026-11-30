@@ -38,31 +38,8 @@ const DEFAULT_CONFIG: Config = {
     personal: { claudeConfigDir: '~/.claude-personal' },
   },
   groups: [{ id: 'work' }, { id: 'personal' }, { id: REMOTE_GROUP }],
-  projects: [
-    {
-      id: 'data-bahn',
-      name: 'data-bahn-fe-web',
-      group: 'work',
-      account: 'shared',
-      path: '~/Desktop/PartridgeSystems/data-bahn-fe-web',
-    },
-    { id: 'salt', name: 'SALT', group: 'personal', account: 'shared', path: '~/Desktop/SALT' },
-    {
-      id: 'road-to-pro',
-      name: 'Road-To-PRO',
-      group: 'personal',
-      account: 'personal',
-      path: '~/Desktop/Road-To-PRO',
-    },
-    { id: 'devatlas', name: 'DevAtlas', group: 'personal', account: 'personal', path: '~/Desktop/DevAtlas' },
-    {
-      id: 'aquila',
-      name: 'Aquila Agents',
-      group: 'personal',
-      account: 'shared',
-      path: '~/Desktop/aquila-agents',
-    },
-  ],
+  // A fresh install starts empty: the first-run checklist and "+ Add project" add the user's own folders.
+  projects: [],
 };
 
 export const expand = (p: string): string => (p.startsWith('~') ? path.join(HOME, p.slice(1)) : p);
