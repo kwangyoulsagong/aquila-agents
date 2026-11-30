@@ -32,7 +32,7 @@ const LEGACY_DIR = path.join(HOME, '.agentrix');
 // use a different keychain entry, so the shared account must stay null.
 // Labels are omitted on purpose: the UI translates known ids (ko/en).
 const DEFAULT_CONFIG: Config = {
-  language: 'ko',
+  language: 'en', // replaced by the Mac's language on first run (systemLanguage below)
   accounts: {
     shared: { claudeConfigDir: null },
     personal: { claudeConfigDir: '~/.claude-personal' },
@@ -41,6 +41,22 @@ const DEFAULT_CONFIG: Config = {
   // A fresh install starts empty: the first-run checklist and "+ Add project" add the user's own folders.
   projects: [],
 };
+
+/** UI language for a fresh install: set once at startup from the Mac's preferred languages (see main.ts). */
+let systemLanguage: Language = 'en';
+
+/** The first of Korean / English in the user's preferred-language list wins; anything else → English. */
+export function pickLanguage(preferred: readonly string[]): Language {
+  for (const l of preferred) {
+    if (/^ko\b/i.test(l)) return 'ko';
+    if (/^en\b/i.test(l)) return 'en';
+  }
+  return 'en';
+}
+
+export function useSystemLanguages(preferred: readonly string[]): void {
+  systemLanguage = pickLanguage(preferred);
+}
 
 export const expand = (p: string): string => (p.startsWith('~') ? path.join(HOME, p.slice(1)) : p);
 
@@ -101,22 +117,30 @@ export function loadConfig(): Config {
   migrateLegacyDir();
   if (!fs.existsSync(CONFIG_PATH)) {
     fs.mkdirSync(APP_DIR, { recursive: true });
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify(DEFAULT_CONFIG, null, 2));
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify({ ...DEFAULT_CONFIG, language: systemLanguage }, null, 2));
   }
   try {
     const c = normalizeRemoteGroup(JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) as Config);
     return { ...c, language: c.language === 'en' ? 'en' : 'ko' };
   } catch (err) {
-    const t = translator(DEFAULT_CONFIG.language);
-    return { ...DEFAULT_CONFIG, error: t('error.configRead', { message: (err as Error).message }) };
+    const t = translator(systemLanguage);
+    return {
+      ...DEFAULT_CONFIG,
+      language: systemLanguage,
+      error: t('error.configRead', { message: (err as Error).message }),
+    };
   }
 }
 
-function saveConfig(c: Config): Config {
-  const { error: _ignored, ...rest } = c;
-  void _ignored;
-  fs.writeFileSync(CONFIG_PATH, JSON.stringify(rest, null, 2));
-  return rest;
+/**
+ * Write the config. A config that came back with a read `error` is the defaults standing in for an unreadable
+ * file: never write it (that would replace the user's file with the defaults). The change still applies for this
+ * session, and the error banner tells the user to fix the file. `editProjects` refuses outright instead.
+ */
+export function saveConfig(c: Config, file = CONFIG_PATH): Config {
+  if (c.error) return c;
+  fs.writeFileSync(file, JSON.stringify(c, null, 2));
+  return c;
 }
 
 export function setLanguage(language: Language): Config {

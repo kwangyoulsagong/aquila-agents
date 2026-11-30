@@ -36,6 +36,7 @@ import {
   setNotifyDone,
   setProjectAccount,
   setTheme,
+  useSystemLanguages,
 } from './config';
 import fs from 'node:fs';
 import { showContextMenu } from './menu';
@@ -293,6 +294,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 app.whenReady().then(async () => {
+  // A fresh install's UI language follows the Mac (before anything can create the config).
+  useSystemLanguages(app.getPreferredSystemLanguages());
   // Release notes (T27): an install from before T27 has state but no record. Read before this launch writes any.
   const seenBefore = usedBefore();
   // Force a theme for smoke / capture / checking (AQUILA_THEME=light|dark); otherwise follow macOS.
