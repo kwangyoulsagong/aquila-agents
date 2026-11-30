@@ -796,7 +796,9 @@ Agentrix에서 이름이 바뀌었습니다: 처음 실행할 때 `~/.aquila/con
 - 행을 다른 행 위(앞/뒤)나 그룹 라벨·빈 그룹(= 맨 뒤)에 끌어다 놓기. 빈 그룹도 계속 보여요.
 - 모든 변경은 `config:edit-projects`로 보내는 `ProjectEdit` 하나; main이 순수 함수 `applyProjectEdit`
   (`config.ts`, 테스트 있음)를 적용해 저장합니다. id는 이름의 slug(중복 시 번호), 홈 아래 경로는 `~/…`로 저장.
-  `config.json`을 못 읽은 상태면 기본값으로 덮어쓰지 않고 실패해요.
+  `config.json`을 못 읽은 상태면 기본값으로 덮어쓰지 않고 실패해요. 다른 설정(언어, 테마, 알림, 계정)도 `saveConfig`가
+  쓰기를 건너뛰고, 그 세션에만 적용돼요. 새 config는 프로젝트가 없고 언어는 `app.getPreferredSystemLanguages()`를
+  따라요(ko / en 중 먼저 나오는 쪽).
 
 계정 설정 (`accounts.ts`): `accounts:status`가 계정마다 `{ configDirExists, loggedIn }`을 읽습니다 (`loggedIn` =
 `.claude.json`에 `oauthAccount`가 있음, 공용은 `~/.claude.json`). 로그인 안 된 계정은 계정 전환 옆에 "설정" 버튼이 뜨고

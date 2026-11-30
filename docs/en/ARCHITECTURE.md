@@ -861,7 +861,9 @@ The account switch in the tab bar changes `project.account`; it applies to **new
 - Drag a row onto another row (before/after) or onto a group label / empty group (= last). Empty groups stay visible.
 - Every change is one `ProjectEdit` sent on `config:edit-projects`; main applies the pure `applyProjectEdit`
   (`config.ts`, tested) and saves. Ids are slugs of the name, made unique; paths under home are stored as `~/…`.
-  If `config.json` couldn't be read, edits fail instead of overwriting it with the defaults.
+  If `config.json` couldn't be read, edits fail instead of overwriting it with the defaults, and `saveConfig` skips
+  the write for every other setter (language, theme, notify, account) — those apply for the session only.
+  A fresh config has no projects and takes its language from `app.getPreferredSystemLanguages()` (first of ko / en).
 
 Account setup (`accounts.ts`): `accounts:status` reads `{ configDirExists, loggedIn }` per account (`loggedIn` =
 `.claude.json` has `oauthAccount`; shared reads `~/.claude.json`). An account that isn't logged in gets a "Set up"

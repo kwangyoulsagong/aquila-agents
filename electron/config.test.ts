@@ -6,6 +6,8 @@ import type { Config } from '../src/shared/api/types';
 import {
   normalizeRemoteGroup,
   applyProjectEdit,
+  pickLanguage,
+  saveConfig,
   migrateLegacyDir,
   projectForPath,
   slugify,
@@ -333,5 +335,33 @@ describe('helpers', () => {
     expect(tildify('/home/meow', '/home/me')).toBe('/home/meow');
     expect(slugify('Road-To-PRO!', 'p')).toBe('road-to-pro');
     expect(slugify('한글', 'p')).toBe('p');
+  });
+});
+
+describe('saveConfig', () => {
+  const base: Config = { language: 'en', accounts: {}, groups: [{ id: 'work' }], projects: [] } as unknown as Config;
+
+  it('writes a readable config', () => {
+    const file = path.join(dir(), 'config.json');
+    saveConfig(base, file);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual(base);
+  });
+
+  it('never overwrites the file when the config came back with a read error', () => {
+    const file = path.join(dir(), 'config.json');
+    fs.writeFileSync(file, '{ "broken": ');
+    const out = saveConfig({ ...base, language: 'ko', error: 'Unexpected end of JSON input' }, file);
+    expect(fs.readFileSync(file, 'utf8')).toBe('{ "broken": ');
+    expect(out.language).toBe('ko'); // still applies for this session
+  });
+});
+
+describe('pickLanguage', () => {
+  it('takes the first of Korean / English in the preferred list', () => {
+    expect(pickLanguage(['ko-KR', 'en-US'])).toBe('ko');
+    expect(pickLanguage(['en-GB', 'ko-KR'])).toBe('en');
+    expect(pickLanguage(['ja-JP', 'ko-KR'])).toBe('ko');
+    expect(pickLanguage(['ja-JP', 'fr-FR'])).toBe('en');
+    expect(pickLanguage([])).toBe('en');
   });
 });

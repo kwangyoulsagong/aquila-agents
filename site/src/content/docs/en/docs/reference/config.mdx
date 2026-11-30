@@ -28,7 +28,8 @@ for the full workflow.
 
 ## config.json
 
-The file is created on first launch. A typical one looks like this:
+The file is created on first launch, with no projects and the UI language of your Mac (Korean or English). A
+typical one looks like this:
 
 ```json
 {
@@ -98,8 +99,8 @@ The file is created on first launch. A typical one looks like this:
 - Quit Aquila first, edit, then reopen it, so the app shows your change.
 - Keep it valid JSON. If Aquila can't read the file, it shows **Couldn't read config.json: …** and starts with the
   built-in defaults instead.
-- While the file can't be read, project edits from the sidebar **fail** rather than overwrite your file with the
-  defaults. Fix the JSON and reopen the app before changing anything else.
+- While the file can't be read, Aquila **never writes it**: project edits from the sidebar fail, and settings such
+  as language or appearance apply only until you quit. Fix the JSON and reopen the app.
 
 ## What's in ~/.aquila
 
