@@ -15,6 +15,7 @@
 [![Release](https://img.shields.io/github/v/release/kwangyoulsagong/aquila-agents?label=release&color=7aa2f7)](https://github.com/kwangyoulsagong/aquila-agents/releases/latest)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-14171d?logo=apple)
 ![UI](https://img.shields.io/badge/UI-English%20%C2%B7%20%ED%95%9C%EA%B5%AD%EC%96%B4-14171d)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5fc08a)](LICENSE)
 
 <img src="site/public/og.png" alt="Aquila Agents — every agent, one window" width="820" />
 
@@ -41,7 +42,7 @@ glance which agent is **working**, **done**, or **waiting for you**.
 
 ## Install
 
-1. Download `Aquila.Agents-<version>-arm64.dmg` from the
+1. Download `Aquila-Agents-<version>-arm64.dmg` from the
    [latest release](https://github.com/kwangyoulsagong/aquila-agents/releases/latest) (Apple Silicon).
 2. Open it and drag **Aquila Agents** to Applications.
 3. Builds aren't signed yet: the first launch is blocked. Right-click the app → **Open** → **Open**, or run once:
@@ -92,8 +93,9 @@ Read [AGENTS.md](AGENTS.md) for the rules every contributor (human or agent) fol
 Bump `version` in `package.json` and write its release notes first: `npm run release-notes -- draft` drafts
 `release-notes/<version>.json` from the commits since the last tag; finish it in ko + en (3–5 headlines — 1–5 for a
 patch release x.y.z with z > 0 — each a guide item). `npm run dist` refuses to package while it's missing or has a
-TODO. Upload the `.dmg`, `.zip` and `latest-mac.yml` to a GitHub release tagged `v<version>`: installed apps notify
-about it. Then bump `VERSION` in `site/src/lib/links.ts` so the website's download buttons hand out the new build.
+TODO. Upload the `.dmg`, `.zip` (+ their `.blockmap`) and `latest-mac.yml` to a GitHub release tagged `v<version>`,
+named as `latest-mac.yml` lists them (`Aquila-Agents-<version>-arm64.dmg`, with a hyphen — GitHub would turn the
+space into a dot and the updater wouldn't find them): installed apps notify about it. Then bump `VERSION` in `site/src/lib/links.ts` so the website's download buttons hand out the new build.
 
 `npm run dist:win` also builds unsigned Windows installers (`AquilaAgents-<version>-{x64,arm64}-setup.exe` +
 `latest.yml`); Windows isn't an officially supported platform yet.
@@ -105,6 +107,10 @@ about it. Then bump `VERSION` in `site/src/lib/links.ts` so the website's downlo
 - User docs (ko / en): <https://kwangyoulsagong.github.io/aquila-agents/en/docs/> — source in [`site/`](site/README.md)
 - [Architecture](docs/en/ARCHITECTURE.md) · [Design system](docs/en/DESIGN-SYSTEM.md) · [Tasks](docs/en/TASKS.md)
 - Agents: [AGENTS.md](AGENTS.md) (Codex) / [CLAUDE.md](CLAUDE.md) (Claude Code)
+
+## License
+
+[MIT](LICENSE) © Kwangyoul Sagong
 
 ---
 

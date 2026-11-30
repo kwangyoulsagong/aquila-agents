@@ -1,0 +1,17 @@
+{
+  "version": "1.4.1",
+  "date": "2026-12-01",
+  "headlines": [
+    {
+      "guideId": "firstRun",
+      "title": {
+        "ko": "새로 설치하면 빈 사이드바로 시작해요",
+        "en": "A fresh install starts with an empty sidebar"
+      },
+      "body": {
+        "ko": "처음 설치한 앱에 개발자 컴퓨터의 프로젝트 목록이 들어 있던 문제를 고쳤어요. 이제 시작 점검이나 사이드바의 + 프로젝트 추가로 내 폴더만 넣어요. 이미 쓰고 있다면 바뀌는 건 없고, 남아 있는 엉뚱한 프로젝트는 오른쪽 클릭 → \"사이드바에서 제거…\"로 빼면 돼요(폴더는 그대로예요).",
+        "en": "A fresh install no longer comes with the developer's own project list. Add your folders from the setup checklist or + Add project in the sidebar. Nothing changes if you already use the app; right-click any stray project → Remove from sidebar… (its folder stays)."
+      }
+    }
+  ]
+}

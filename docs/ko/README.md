@@ -15,6 +15,7 @@
 [![Release](https://img.shields.io/github/v/release/kwangyoulsagong/aquila-agents?label=release&color=7aa2f7)](https://github.com/kwangyoulsagong/aquila-agents/releases/latest)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-14171d?logo=apple)
 ![UI](https://img.shields.io/badge/UI-English%20%C2%B7%20%ED%95%9C%EA%B5%AD%EC%96%B4-14171d)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5fc08a)](../../LICENSE)
 
 <img src="../../site/public/og.png" alt="Aquila Agents — 모든 에이전트를 한 창에서" width="820" />
 
@@ -41,7 +42,7 @@
 ## 설치
 
 1. [최신 릴리스](https://github.com/kwangyoulsagong/aquila-agents/releases/latest)에서
-   `Aquila.Agents-<버전>-arm64.dmg`를 내려받아요(Apple Silicon).
+   `Aquila-Agents-<버전>-arm64.dmg`를 내려받아요(Apple Silicon).
 2. 열어서 **Aquila Agents**를 응용 프로그램으로 끌어다 놓아요.
 3. 아직 서명 전이라 첫 실행이 막혀요. 앱을 우클릭 → **열기** → **열기**, 또는 한 번만:
    ```sh
@@ -91,7 +92,9 @@ npm run dist    # 패키징 → release/Aquila Agents-<버전>-arm64.dmg (+ .zip
 `package.json`의 `version`을 올리고 릴리스 노트를 먼저 쓰세요: `npm run release-notes -- draft`가 지난 태그 이후
 커밋으로 `release-notes/<버전>.json` 초안을 만들고, ko + en으로 마무리해요(헤드라인 3~5개, 패치 릴리스 x.y.z(z > 0)는
 1~5개, 각각 가이드 항목). 노트가 없거나 TODO가 남아 있으면 `npm run dist`가 패키징을 거부해요. `.dmg`, `.zip`,
-`latest-mac.yml`을 `v<버전>` 태그의 GitHub 릴리스에 올리면 설치된 앱이 알림을 띄워요. 그다음 `site/src/lib/links.ts`의
+`latest-mac.yml`을(`.blockmap` 포함) `v<버전>` 태그의 GitHub 릴리스에 올리면 설치된 앱이 알림을 띄워요. 파일 이름은
+`latest-mac.yml`에 적힌 대로(`Aquila-Agents-<버전>-arm64.dmg`, 공백 대신 하이픈) 올려야 해요. 그대로 올리면 GitHub가
+공백을 점으로 바꿔서 업데이터가 파일을 못 찾아요. 그다음 `site/src/lib/links.ts`의
 `VERSION`을 올려서 홈페이지 다운로드 버튼이 새 빌드를 주게 하세요.
 
 `npm run dist:win`은 서명하지 않은 Windows 설치 파일(`AquilaAgents-<버전>-{x64,arm64}-setup.exe` + `latest.yml`)도
@@ -104,6 +107,10 @@ npm run dist    # 패키징 → release/Aquila Agents-<버전>-arm64.dmg (+ .zip
 - 사용자 문서(한/영): <https://kwangyoulsagong.github.io/aquila-agents/ko/docs/> — 소스는 [`site/`](../../site/README.md)
 - [아키텍처](ARCHITECTURE.md) · [디자인 시스템](DESIGN-SYSTEM.md) · [태스크](TASKS.md)
 - 에이전트용: [AGENTS.md](../../AGENTS.md) (Codex) / [CLAUDE.md](../../CLAUDE.md) (Claude Code)
+
+## 라이선스
+
+[MIT](../../LICENSE) © Kwangyoul Sagong
 
 ---
 
