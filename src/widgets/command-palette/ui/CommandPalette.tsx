@@ -6,6 +6,7 @@ import { fuzzyRank } from '@/shared/lib/fuzzy';
 import { AccountBadge } from '@/entities/project';
 import { StatusDot } from '@/entities/session';
 import { buildCommands, commandDetail, type ActionId, type Command } from '../model/commands';
+import { isEnter } from '@/shared/lib/keys';
 
 interface Props {
   open: boolean;
@@ -92,7 +93,7 @@ export default function CommandPalette({
     if ((down || up) && n) {
       e.preventDefault();
       setIndex((selected + (down ? 1 : n - 1)) % n);
-    } else if (e.key === 'Enter' && n) {
+    } else if (isEnter(e) && n) {
       e.preventDefault();
       run(results[selected].item);
     }

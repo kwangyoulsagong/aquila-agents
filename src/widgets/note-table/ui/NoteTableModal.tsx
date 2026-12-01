@@ -44,6 +44,7 @@ import {
 } from '../model/table';
 import { readPrefs, writeLastSource, writePrefs, type TablePrefs } from '../model/prefs';
 import { useSources, useTableData } from '../model/useTableData';
+import { isEnter } from '@/shared/lib/keys';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' });
 
@@ -209,7 +210,7 @@ export default function NoteTableModal({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => void commit(row, c, draft)}
           onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-            if (e.key === 'Enter') void commit(row, c, draft);
+            if (isEnter(e)) void commit(row, c, draft);
             else if (e.key === 'Escape') {
               e.preventDefault();
               e.stopPropagation();

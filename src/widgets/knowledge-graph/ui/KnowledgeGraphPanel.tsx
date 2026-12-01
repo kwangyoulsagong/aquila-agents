@@ -11,6 +11,7 @@ import {
   GraphStage,
   GraphTrail,
   Input,
+  Label,
   Range,
   ResizeHandle,
   Segment,
@@ -66,9 +67,11 @@ import {
 import { GroupsView, useGroupLabel } from './GroupsView';
 import { GroupRulesDialog } from './GroupRulesDialog';
 import { NewNoteDialog } from './NewNoteDialog';
+import { attentionChips, attentionRows } from '../model/attention';
 import { noteFolder, type NoteFolder } from '../model/newNote';
 import { WeekView } from './WeekView';
 import { tabWork, WEEK_KINDS, weekList, type WeekKind } from '../model/week';
+import { isEnter } from '@/shared/lib/keys';
 
 export interface KnowledgeGraphPanelProps {
   full: boolean;
@@ -192,11 +195,11 @@ export default function KnowledgeGraphPanel({
   const deferredQuery = useDeferredValue(query);
   const [searching, setSearching] = useState(false);
   const [resultAt, setResultAt] = useState(0);
-  // T74: "This week" first, unless the person chose another view before. Opened beside a note, the graph is about
-  // that note (what people keep using is the local view next to the editor), unless the Map was chosen.
+  // T74: "This week" first; opened beside a note, the graph is about that note (what people keep using is the local
+  // view next to the editor). The Map is a view you pick, not where the graph opens: a remembered Map choice made
+  // every later open start on bubbles (research: no notes tool opens on its whole graph).
   const [mode, setModeState] = useState<Mode>(() => {
     const m = stored(MODE_KEY);
-    if (m === 'map') return m;
     return activeNotePath || m === 'focus' ? 'focus' : 'week';
   });
   const [follow, setFollowState] = useState(() => stored(FOLLOW_KEY) !== '0');
@@ -261,6 +264,12 @@ export default function KnowledgeGraphPanel({
   const tags = useMemo(() => tagsOf(allNodes ?? []), [allNodes]);
   const kinds = useMemo(() => kindsOf(allNodes ?? []), [allNodes]);
   const lenses = useMemo(() => lensHits(view, Date.now(), liveIds), [view, liveIds]);
+  // "To check" on This week: questions with answers, most urgent first; one opened as a list of its notes.
+  const attention = useMemo(() => attentionChips(lenses), [lenses]);
+  const [attn, setAttn] = useState<LensId | null>(null);
+  useEffect(() => {
+    if (attn && !attention.some((c) => c.id === attn)) setAttn(null);
+  }, [attention, attn]);
   // "This week" (T74): what changed lately, or — "This tab" — the front tab's conversation and what it touched.
   const [weekKind, setWeekKind] = useState<WeekKind | null>(null);
   const [weekTab, setWeekTab] = useState(false);
@@ -683,11 +692,11 @@ export default function KnowledgeGraphPanel({
             } else if (e.key === 'ArrowUp' && results.length) {
               e.preventDefault();
               setResultAt((i) => Math.max(0, i - 1));
-            } else if (e.key === 'Enter' && results.length) {
+            } else if (isEnter(e) && results.length) {
               recentre(results[Math.min(resultAt, results.length - 1)]!.id);
               setQuery('');
               setSearching(false);
-            } else if (e.key === 'Enter' && query.trim()) {
+            } else if (isEnter(e) && query.trim()) {
               // Nothing found yet (the snapshot is still coming): take the first match when it arrives.
               setPendingEnter(query);
             } else if (e.key === 'Escape') {
@@ -786,6 +795,28 @@ export default function KnowledgeGraphPanel({
           >
             {t('graph.follow')}
           </Button>
+        </div>
+      )}
+      {!empty && mode === 'week' && (
+        <div className="c-panel__bar" role="group" aria-label={t('graph.attention')}>
+          <Label>{t('graph.attention')}</Label>
+          {attention.length ? (
+            attention.map((c) => (
+              <GraphLens
+                key={c.id}
+                pressed={attn === c.id}
+                count={c.count}
+                {...(c.id === 'untouched' || c.id === 'noWork' || c.id === 'idIssues'
+                  ? { title: t(`graph.lens.${c.id}.hint`) }
+                  : {})}
+                onClick={() => setAttn((a) => (a === c.id ? null : c.id))}
+              >
+                {t(`graph.lens.${c.id}`)}
+              </GraphLens>
+            ))
+          ) : (
+            <span title={t('graph.attention.noneHint')}>{t('graph.attention.none')}</span>
+          )}
         </div>
       )}
       {!empty && mode === 'week' && week && (weekChips.length > 0 || tabCount > 0 || weekTab) && (
@@ -920,7 +951,21 @@ export default function KnowledgeGraphPanel({
             onContext={(key) => void groupMenu(key)}
           />
         )}
-        {!empty && mode === 'week' && week && (
+        {!empty && mode === 'week' && attn && (
+          <GraphResults label={t(`graph.lens.${attn}`)}>
+            {attentionRows(lenses[attn], byId).rows.map((n) => (
+              <GraphResult
+                key={n.id}
+                kind={swatchOf(n.kind)}
+                label={nodeLabel(n)}
+                {...(notePlace(n, sources) ? { detail: notePlace(n, sources)! } : {})}
+                selected={false}
+                onPick={() => open(n)}
+              />
+            ))}
+          </GraphResults>
+        )}
+        {!empty && mode === 'week' && !attn && week && (
           <WeekView
             list={week}
             tab={weekTab}

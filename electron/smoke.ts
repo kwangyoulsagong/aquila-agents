@@ -1583,6 +1583,14 @@ async function checkGraphView(win: BrowserWindow, config: Config, outDir: string
     })()`);
   }
   if (weekRows < 0) return 'graph: "This week" showed neither a list nor "nothing changed" after ⌘⇧N';
+  // "To check" (research: a ranked needs-attention strip, not a picture of everything): its label, and either
+  // chips with answers or "nothing to check".
+  const toCheck = await js<boolean>(`(() => {
+    const bar = [...document.querySelectorAll('aside .c-panel__bar')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(t('graph.attention'))});
+    return !!bar && (bar.querySelectorAll('.c-kgraph__lens').length > 0 || bar.textContent.includes(${JSON.stringify(t('graph.attention.none'))}));
+  })()`);
+  if (!toCheck) return 'graph: "This week" has no "To check" strip';
+  fs.writeFileSync(path.join(outDir, 'smoke-graph-week.png'), (await win.webContents.capturePage()).toPNG());
   const toAround = await js<boolean>(`(() => {
     const b = [...document.querySelectorAll('aside .c-segment__item')].find((e) => e.textContent.trim() === ${JSON.stringify(t('graph.mode.focusNote'))});
     b?.click();

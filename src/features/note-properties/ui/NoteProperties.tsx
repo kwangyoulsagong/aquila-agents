@@ -21,6 +21,7 @@ import {
   type PropValue,
 } from '../model/frontmatter';
 import { useDeclared } from '../model/useDeclared';
+import { isEnter } from '@/shared/lib/keys';
 
 /**
  * What the editor hands its slots (structurally the same as `edit-note`'s `NoteSlotProps`; features don't import
@@ -89,7 +90,7 @@ function TextValue({
       }}
       onBlur={type === 'date' ? undefined : () => commit()}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') commit();
+        if (isEnter(e)) commit();
         else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
@@ -144,7 +145,7 @@ function TagsValue({
           }}
           onBlur={add}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') add();
+            if (isEnter(e)) add();
             else if (e.key === 'Backspace' && !draft && value.length) onCommit(value.slice(0, -1));
           }}
         />
@@ -224,7 +225,7 @@ function AddRow({
     onAdd(key.trim(), value.trim());
   };
   const keys = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') submit();
+    if (isEnter(e)) submit();
     else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();

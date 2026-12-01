@@ -380,6 +380,9 @@ const ko = {
   'graph.focus.goHint': '{name}(으)로 이동 · ⌘클릭하면 열어요',
   'graph.focus.hidden': '가운데 있던 노드가 지금 필터에 가려져 있어요',
   'graph.lens.label': '질문',
+  'graph.attention': '확인할 것',
+  'graph.attention.none': '확인할 것 없음',
+  'graph.attention.noneHint': '작업이 지나간 노트, 작업 없는 ID, 중복 ID, 할 일, 연결 없는 노트를 살펴봤어요',
   'graph.lens.untouched': '작업 후 그대로인 노트',
   'graph.lens.untouched.hint':
     '노트를 마지막으로 고친 뒤에 그 노트를 다룬 세션이 있었어요. 한 일이 노트에 반영됐는지 확인해 보세요',
@@ -1806,6 +1809,9 @@ const en = {
   'graph.focus.goHint': 'Go to {name} · ⌘-click opens it',
   'graph.focus.hidden': 'The filters hide what was in the middle',
   'graph.lens.label': 'Questions',
+  'graph.attention': 'To check',
+  'graph.attention.none': 'Nothing to check',
+  'graph.attention.noneHint': 'Checked notes the work moved past, IDs with no work, duplicate IDs, to-dos and unlinked notes',
   'graph.lens.untouched': 'Notes the work moved past',
   'graph.lens.untouched.hint':
     'A session worked on this note after it was last edited. Check the note says what was done',

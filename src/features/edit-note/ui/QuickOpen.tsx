@@ -4,6 +4,7 @@ import { api, type GraphSnapshot } from '@/shared/api';
 import { peekGraphSnapshot } from '@/entities/note';
 import { useT } from '@/shared/i18n';
 import { fuzzyRank } from '@/shared/lib/fuzzy';
+import { isEnter } from '@/shared/lib/keys';
 
 interface Props {
   open: boolean;
@@ -93,10 +94,10 @@ export default function QuickOpen({ open, onClose, onPick }: Props) {
     if ((down || up) && n) {
       e.preventDefault();
       setIndex((selected + (down ? 1 : n - 1)) % n);
-    } else if (e.key === 'Enter' && n) {
+    } else if (isEnter(e) && n) {
       e.preventDefault();
       pick(results[selected]!.item);
-    } else if (e.key === 'Enter' && !snap) {
+    } else if (isEnter(e) && !snap) {
       e.preventDefault();
       pendingEnter.current = true;
     }

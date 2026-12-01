@@ -72,6 +72,7 @@ import {
   type ExplorerAction,
 } from '../model/menu';
 import { applyPending, stillPending, type PendingOp } from '../model/pending';
+import { isEnter } from '@/shared/lib/keys';
 
 export interface NoteExplorerProps {
   /** The note open in the editor (absolute), or null. */
@@ -1353,7 +1354,7 @@ function MoveTo({
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
           e.preventDefault();
           setIndex((selected + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
-        } else if (e.key === 'Enter' && n) {
+        } else if (isEnter(e) && n) {
           e.preventDefault();
           onPick(results[selected]!.item);
         }
