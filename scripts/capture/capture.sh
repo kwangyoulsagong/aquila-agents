@@ -3,10 +3,13 @@
 # Each run gets a throwaway HOME (fixture shell, demo `claude`/`codex`, demo git projects), so no real user data,
 # config or CLI is ever on screen. Needs a build first (`npm run capture` does it). CAPTURE_LANGS="en" for one.
 # AQUILA_HIDDEN=1 (`npm run capture:hidden`): nothing on screen while it records (electron/hidden.ts).
+# Dark by default (the app's default theme, and what the website shows); AQUILA_THEME=light for light captures.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FIX="$ROOT/scripts/capture/fixtures"
 OUT="$ROOT/src/features/guide/media"
+# The same captures at full 2× and higher quality for the website (not bundled into the app).
+HD_OUT="$ROOT/site/src/captures"
 mkdir -p "$OUT"
 
 demo_repo() { # demo_repo <dir> <file:content>...
@@ -136,7 +139,7 @@ for lang in ${CAPTURE_LANGS:-ko en}; do
   echo "[capture] $lang in $home"
   # No TERM_PROGRAM/TERM_SESSION_ID from the terminal you run this in: macOS zsh would print "Restored session".
   env -u TERM_PROGRAM -u TERM_SESSION_ID -u TERM_PROGRAM_VERSION \
-    HOME="$home" ZDOTDIR="$home" SHELL=/bin/zsh AQUILA_SMOKE=1 AQUILA_CAPTURE="$OUT" AQUILA_HIDDEN="${AQUILA_HIDDEN:-}" \
+    HOME="$home" ZDOTDIR="$home" SHELL=/bin/zsh AQUILA_SMOKE=1 AQUILA_CAPTURE="$OUT" AQUILA_HIDDEN="${AQUILA_HIDDEN:-}" AQUILA_THEME="${AQUILA_THEME:-dark}" AQUILA_CAPTURE_HD="$HD_OUT" \
     "$ROOT/node_modules/.bin/electron" "$ROOT"
   rm -rf "$home"
 done

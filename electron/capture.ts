@@ -23,6 +23,18 @@ export const CAPTURE_BUDGET = { maxClipMs: 5000, maxVideoBytes: 700 * 1024, maxS
 /** Mostly still UI: 450 kbps keeps 11 px text legible at about half the size of 900. */
 const VIDEO_KBPS = 450;
 
+/**
+ * High-resolution set for the website (`AQUILA_CAPTURE_HD=<dir>`, set by capture.sh): the same frames at full 2×
+ * (1920×1200, sharp in a large frame on a Retina screen), better quality, not bundled into the app.
+ */
+const HD_DIR = process.env.AQUILA_CAPTURE_HD || '';
+const HD = { width: 1920, height: 1200 };
+const HD_VIDEO_KBPS = 3000;
+const HD_STILL_QUALITY = 0.92;
+const HD_BUDGET = { maxVideoBytes: 6 * 1024 * 1024, maxStillBytes: 1200 * 1024 };
+// Render at 2× whatever display the run lands on, so the HD set is real pixels, never an upscale.
+if (process.env.AQUILA_CAPTURE) app.commandLine.appendSwitch('force-device-scale-factor', '2');
+
 const FULL: Rectangle = { x: 0, y: 0, ...WIN };
 /** The demo shop capture.sh serves; its `design.html` stands in for a Figma frame (T62). */
 const DESIGN_URL = 'http://127.0.0.1:47173/';
@@ -36,6 +48,8 @@ const MIDDLE: Rectangle = { x: 240, y: 150, width: 960, height: 600 };
 interface Frame {
   t: number;
   png: Buffer;
+  /** Full-size frame for the HD set (only with AQUILA_CAPTURE_HD). */
+  hd?: Buffer;
 }
 
 type Mods = Electron.InputEvent['modifiers'];
@@ -878,14 +892,15 @@ export async function runCapture(
     },
   ];
 
-  const grab = async (rect: Rectangle) =>
-    (
-      await retryViz(async () =>
-        withViews(await win.webContents.capturePage(rect), rect, previews?.visible() ?? []),
-      )
-    )
-      .resize({ ...OUT, quality: 'best' })
-      .toPNG();
+  const grabBoth = async (rect: Rectangle): Promise<{ png: Buffer; hd?: Buffer }> => {
+    const img = await retryViz(async () =>
+      withViews(await win.webContents.capturePage(rect), rect, previews?.visible() ?? []),
+    );
+    return {
+      png: img.resize({ ...OUT, quality: 'best' }).toPNG(),
+      ...(HD_DIR ? { hd: img.resize({ ...HD, quality: 'best' }).toPNG() } : {}),
+    };
+  };
 
   const record = async (rect: Rectangle, ms: number, act: () => Promise<void>): Promise<Frame[]> => {
     const frames: Frame[] = [];
@@ -894,7 +909,7 @@ export async function runCapture(
     const loop = (async () => {
       while (running) {
         const t = Date.now() - start;
-        frames.push({ t, png: await grab(rect) });
+        frames.push({ t, ...(await grabBoth(rect)) });
         await wait(Math.max(0, start + (frames.length * 1000) / FPS - Date.now()));
       }
     })();
@@ -910,17 +925,18 @@ export async function runCapture(
 
   const encoder = new BrowserWindow({
     show: false,
-    ...OUT,
+    ...(HD_DIR ? HD : OUT),
     webPreferences: { backgroundThrottling: false, offscreen: false },
   });
   await encoder.loadURL('about:blank');
   console.log('[capture] encoder ready');
 
-  const write = (file: string, data: Buffer, limit: number) => {
+  const write = (file: string, data: Buffer, limit: number, dir = outDir) => {
     if (data.length > limit) throw new Error(`${file} is ${data.length} bytes, over the ${limit} budget`);
-    fs.writeFileSync(path.join(outDir, file), data);
-    console.log(`[capture] ${file} ${(data.length / 1024).toFixed(0)} KB`);
+    fs.writeFileSync(path.join(dir, file), data);
+    console.log(`[capture] ${dir === outDir ? '' : 'hd/'}${file} ${(data.length / 1024).toFixed(0)} KB`);
   };
+  if (HD_DIR) fs.mkdirSync(HD_DIR, { recursive: true });
 
   try {
     win.setContentSize(WIN.width, WIN.height);
@@ -941,9 +957,13 @@ export async function runCapture(
       await s.stage?.();
       const base = `${s.id}.${lang}`;
       if (!s.act) {
-        const still = await encodeStill(encoder, await grab(s.rect));
-        write(`${base}.webp`, still, CAPTURE_BUDGET.maxStillBytes);
+        const shot = await grabBoth(s.rect);
+        write(`${base}.webp`, await encodeStill(encoder, shot.png), CAPTURE_BUDGET.maxStillBytes);
         fs.rmSync(path.join(outDir, `${base}.webm`), { force: true }); // was a loop before
+        if (shot.hd) {
+          write(`${base}.webp`, await encodeStill(encoder, shot.hd, HD_STILL_QUALITY), HD_BUDGET.maxStillBytes, HD_DIR);
+          fs.rmSync(path.join(HD_DIR, `${base}.webm`), { force: true });
+        }
       } else {
         const ms = Math.min(s.ms ?? 4000, CAPTURE_BUDGET.maxClipMs);
         const frames = await record(s.rect, ms, s.act);
@@ -954,6 +974,12 @@ export async function runCapture(
         );
         write(`${base}.webm`, video, CAPTURE_BUDGET.maxVideoBytes);
         write(`${base}.webp`, poster, CAPTURE_BUDGET.maxStillBytes);
+        if (HD_DIR) {
+          const hdFrames = frames.map((f) => ({ t: f.t, png: f.hd! }));
+          write(`${base}.webm`, await encodeClip(encoder, hdFrames, HD, HD_VIDEO_KBPS), HD_BUDGET.maxVideoBytes, HD_DIR);
+          const p = s.poster === 'first' ? hdFrames[0] : hdFrames[hdFrames.length - 1];
+          write(`${base}.webp`, await encodeStill(encoder, p.png, HD_STILL_QUALITY), HD_BUDGET.maxStillBytes, HD_DIR);
+        }
         console.log(`[capture] ${s.id}: ${frames.length} frames in ${ms} ms`);
       }
       await s.after?.();
@@ -1017,12 +1043,12 @@ export async function withViews(
 }
 
 /** PNG → WebP via the encoder window's canvas. */
-async function encodeStill(encoder: BrowserWindow, png: Buffer): Promise<Buffer> {
+async function encodeStill(encoder: BrowserWindow, png: Buffer, quality = 0.75): Promise<Buffer> {
   const b64: string = await encoder.webContents.executeJavaScript(`(async () => {
     const img = await createImageBitmap(await (await fetch('data:image/png;base64,${png.toString('base64')}')).blob());
     const c = new OffscreenCanvas(img.width, img.height);
     c.getContext('2d').drawImage(img, 0, 0);
-    const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.75 });
+    const blob = await c.convertToBlob({ type: 'image/webp', quality: ${quality} });
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -1034,7 +1060,12 @@ async function encodeStill(encoder: BrowserWindow, png: Buffer): Promise<Buffer>
 /**
  * Frames → VP9 WebM, replayed in real time with their capture timing (MediaRecorder stamps frames by wall clock).
  */
-async function encodeClip(encoder: BrowserWindow, frames: Frame[]): Promise<Buffer> {
+async function encodeClip(
+  encoder: BrowserWindow,
+  frames: Frame[],
+  size: { width: number; height: number } = OUT,
+  kbps = VIDEO_KBPS,
+): Promise<Buffer> {
   if (frames.length < 2) throw new Error('too few frames');
   const payload = JSON.stringify(
     frames.map((f) => ({ t: f.t, src: `data:image/png;base64,${f.png.toString('base64')}` })),
@@ -1043,13 +1074,13 @@ async function encodeClip(encoder: BrowserWindow, frames: Frame[]): Promise<Buff
     const frames = ${payload};
     const imgs = await Promise.all(frames.map(async (f) => createImageBitmap(await (await fetch(f.src)).blob())));
     const c = document.createElement('canvas');
-    c.width = ${OUT.width};
-    c.height = ${OUT.height};
+    c.width = ${size.width};
+    c.height = ${size.height};
     const g = c.getContext('2d');
     const track = c.captureStream(0).getVideoTracks()[0];
     const rec = new MediaRecorder(new MediaStream([track]), {
       mimeType: 'video/webm;codecs=vp9',
-      videoBitsPerSecond: ${VIDEO_KBPS * 1000},
+      videoBitsPerSecond: ${kbps * 1000},
     });
     const chunks = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
