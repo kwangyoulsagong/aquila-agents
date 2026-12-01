@@ -723,7 +723,8 @@ hook은 `~/.aquila/claude-hooks.<port>.json`(과 `claude-hooks-status.<port>.jso
 읽기 때문에 앱의 열린 탭이 죽은 포트로 보냈습니다: "hook failed · ECONNREFUSED".) legacy 파일은 `$AQUILA_PORT`를 읽으므로 공유합니다. 수신기는 본문 없이 204로 답하므로
 `PermissionRequest`에 결정을 돌려주지 않습니다. Claude는 `SessionStart`에서 http hook을 건너뛰므로 그것만
 command + `curl`로 둡니다. 2.1.295보다 오래된 Claude(시작할 때 `claude --version`)는 `claude-hooks-legacy.json`을 받는데,
-전부 같은 JSON을 보내는 command + `curl`입니다. 7501 원본 보고와 hook 이벤트 이름은 `~/.aquila/status.log`에
+전부 같은 JSON을 보내는 command + `curl`입니다. (200ms 이상 멈춘 순간 — 메인 프로세스 이벤트 루프가 늦게 돈 것, 창 스레드의 긴 작업 —
+은 `~/.aquila/stalls.log`에 남아요, `electron/stalls.ts`.) 7501 원본 보고와 hook 이벤트 이름은 `~/.aquila/status.log`에
 남깁니다 (512 KB에서 교체).
 
 `done`은 그 세션을 화면에 띄우면 `idle`로 바뀝니다. 프로젝트 행 = 세션 중 가장 급한 상태

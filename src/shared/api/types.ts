@@ -1289,6 +1289,8 @@ export interface AquilaApi {
   openProjectIn(projectId: string): Promise<void>;
   /** Native context menu at the cursor; resolves with the clicked item's id, or null. */
   showContextMenu(items: ContextMenuItem[]): Promise<string | null>;
+  /** A long task on the window's thread (ms), for ~/.aquila/stalls.log. Fire and forget. */
+  reportStall(ms: number, detail?: string): void;
   /** `account` overrides the project's account for this one session (setup opens a Claude login with it). */
   createSession(projectId: string, kind: SessionKind, account?: string): Promise<SessionInfo>;
   /**
@@ -2059,6 +2061,7 @@ export const IPC = {
   vaultNoteInfo: 'vault:note-info',
   noteTable: 'note:table',
   vaultEdit: 'vault:edit',
+  perfStall: 'perf:stall',
   vaultCreateNote: 'vault:create-note',
   vaultChanged: 'vault:changed',
   briefPrepare: 'brief:prepare',

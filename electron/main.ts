@@ -197,6 +197,7 @@ import {
   type StatusUpdate,
   type ExtensionViewState,
 } from '../src/shared/api/types';
+import { logStall, watchMainStalls } from './stalls';
 
 const isDev = process.env.AQUILA_DEV === '1';
 let win: BrowserWindow | null = null;
@@ -296,6 +297,11 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(async () => {
   // A fresh install's UI language follows the Mac (before anything can create the config).
   useSystemLanguages(app.getPreferredSystemLanguages());
+  // ~/.aquila/stalls.log: moments the main process or the window's thread was blocked (typing lag).
+  watchMainStalls();
+  ipcMain.on(IPC.perfStall, (_e, ms: unknown, detail: unknown) =>
+    logStall('renderer', Number(ms), typeof detail === 'string' ? detail : ''),
+  );
   // Release notes (T27): an install from before T27 has state but no record. Read before this launch writes any.
   const seenBefore = usedBefore();
   // Force a theme for smoke / capture / checking (AQUILA_THEME=light|dark); otherwise follow macOS.

@@ -27,6 +27,7 @@ const api: AquilaApi = {
   projectForPath: (path) => ipcRenderer.invoke(IPC.configProjectForPath, path),
   openProjectIn: (projectId) => ipcRenderer.invoke(IPC.projectOpenIn, projectId),
   showContextMenu: (items) => ipcRenderer.invoke(IPC.uiContextMenu, items),
+  reportStall: (ms, detail) => ipcRenderer.send(IPC.perfStall, ms, detail),
   createSession: (projectId, kind, account) =>
     ipcRenderer.invoke(IPC.sessionCreate, { projectId, kind, account }),
   createWorktreeSession: (projectId, branch, kind) =>
