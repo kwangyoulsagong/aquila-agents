@@ -1,0 +1,39 @@
+{
+  "version": "1.4.5",
+  "date": "2026-12-01",
+  "headlines": [
+    {
+      "guideId": "reading",
+      "title": {
+        "ko": "타자 칠 때도 문서 모양 그대로",
+        "en": "Notes stay a document while you type"
+      },
+      "body": {
+        "ko": "이제 커서가 있는 줄도 Markdown 원문으로 바뀌지 않아요. 제목·목록·인용·체크박스는 입력하는 동안에도 모양이 유지되고, 맨 앞에서 Backspace를 누르면 일반 문단이 돼요. 굵게·코드 같은 기호는 커서가 그 글자 안에 있을 때만 보여요. 파일은 그대로 Markdown이에요.",
+        "en": "The line you're typing on no longer turns back into raw Markdown. Headings, lists, quotes and checkboxes keep their look; Backspace at the start turns one into a paragraph. Bold or code marks show only while the cursor is inside them. The file stays plain Markdown."
+      }
+    },
+    {
+      "guideId": "graph",
+      "title": {
+        "ko": "그래프는 '확인할 것'부터",
+        "en": "The graph starts with what to check"
+      },
+      "body": {
+        "ko": "그래프가 '이번 주'(노트를 열어 두면 '이 노트 주변')로 열리고, 맨 위에 작업이 지나간 노트·작업 없는 ID·할 일처럼 지금 손볼 것만 개수와 함께 보여요. 그래프 머리의 노트 탐색기 버튼과 지도의 '+ 새 노트'로 바로 노트를 만들어요.",
+        "en": "The graph opens on This week (Around beside an open note), topped by what needs a look: notes the work moved past, IDs with no work, to-dos — with counts. The header's Note explorer and the Map's + New note make a note right there."
+      }
+    },
+    {
+      "guideId": "terminal",
+      "title": {
+        "ko": "타자가 멈칫하던 문제 수정",
+        "en": "No more typing hitches"
+      },
+      "body": {
+        "ko": "터미널과 에디터에서 타자가 잠깐 멈췄다 따라오던 문제를 고쳤어요(터미널 기록 저장과 노트 색인 갱신이 원인이었어요). 한글을 입력하고 Enter를 누르면 마지막 글자가 빠지던 입력칸도 고쳤어요. 그래도 멈추면 ~/.aquila/stalls.log에 기록이 남아요.",
+        "en": "Typing in terminals and the editor no longer stalls for a moment (terminal snapshots and note index refreshes were the cause). Fields no longer drop the last Korean syllable on Enter. If a stall still happens, ~/.aquila/stalls.log records it."
+      }
+    }
+  ]
+}
