@@ -97,7 +97,7 @@ function setup(
     },
     prefsFile: path.join(root, '..', `prefs-${path.basename(root)}.json`),
   });
-  return { root, nfs, trashed, read: (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8') };
+  return { root, nfs, trashed, snapshot, read: (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8') };
 }
 
 describe('names and paths', () => {
@@ -274,5 +274,62 @@ describe('prefs', () => {
     const { nfs } = setup({});
     nfs.setPrefs('s', { ...base, links: 'never' });
     expect(nfs.prefs('s').links).toBe('never');
+  });
+});
+
+describe('moves the index has not seen yet', () => {
+  it('still offers to fix links when a just-renamed note is moved again', async () => {
+    const { root, snapshot, read } = setup({ 'specs/A.md': '# A\n', 'notes/l.md': 'See [[A]] and [a](../specs/A.md).\n' });
+    fs.mkdirSync(path.join(root, 'done'));
+    // An index frozen before any change: its edges still name specs/A.md.
+    const frozen = await snapshot();
+    const nfs = new NoteFs({
+      graph: {
+        sourceRoot: (id) => (id === 's' ? root : null),
+        enabledIds: () => ['s'],
+        notes: async () => [],
+        snapshot: async () => frozen,
+      },
+      draft: () => null,
+      trash: async () => {},
+      prefsFile: path.join(root, '..', `prefs-stale-${path.basename(root)}.json`),
+    });
+
+    const renamed = await nfs.rename('s', 'specs/A.md', 'B');
+    expect(renamed.ok && renamed.links).toEqual([{ rel: 'notes/l.md', count: 2 }]);
+    if (!renamed.ok) return;
+    expect(nfs.fixLinks('s', renamed.files, ['notes/l.md']).fixed).toBe(2);
+    expect(read('notes/l.md')).toBe('See [[B]] and [a](../specs/B.md).\n');
+
+    // The path link must follow the second move; the wiki link [[B]] still resolves by name.
+    const moved = await nfs.move('s', ['specs/B.md'], 'done');
+    expect(moved.ok && moved.links).toEqual([{ rel: 'notes/l.md', count: 1 }]);
+  });
+
+  it('still offers to fix links when the index saw the rename but not the rewritten links', async () => {
+    const { root, snapshot, read } = setup({ 'specs/A.md': '# A\n', 'notes/l.md': 'See [[A]] and [a](../specs/A.md).\n' });
+    fs.mkdirSync(path.join(root, 'done'));
+    let frozen: GraphSnapshot | null = null;
+    const nfs = new NoteFs({
+      graph: {
+        sourceRoot: (id) => (id === 's' ? root : null),
+        enabledIds: () => ['s'],
+        notes: async () => [],
+        snapshot: async () => frozen ?? snapshot(),
+      },
+      draft: () => null,
+      trash: async () => {},
+      prefsFile: path.join(root, '..', `prefs-stale2-${path.basename(root)}.json`),
+    });
+
+    const renamed = await nfs.rename('s', 'specs/A.md', 'B');
+    if (!renamed.ok) throw new Error('rename failed');
+    // The index catches up on the rename (specs/B.md is known) while l.md still reads [[A]]: no edge to B.
+    frozen = await snapshot();
+    expect(nfs.fixLinks('s', renamed.files, ['notes/l.md']).fixed).toBe(2);
+    expect(read('notes/l.md')).toBe('See [[B]] and [a](../specs/B.md).\n');
+
+    const moved = await nfs.move('s', ['specs/B.md'], 'done');
+    expect(moved.ok && moved.links).toEqual([{ rel: 'notes/l.md', count: 1 }]);
   });
 });

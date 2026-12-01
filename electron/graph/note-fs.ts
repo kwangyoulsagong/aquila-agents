@@ -124,8 +124,47 @@ export function cleanPrefs(raw: unknown): NoteFsPrefs {
   };
 }
 
+/** How long our own moves are mapped over the index's paths (it re-reads moved files well within this). */
+const RECENT_MOVES_MS = 60_000;
+
+/** A path after a list of moves, in order (a note, or anything inside a moved folder). */
+export function afterMoves(rel: string, moves: readonly NoteFsMove[]): string {
+  let out = rel;
+  for (const m of moves) {
+    if (out === m.from) out = m.to;
+    else if (out.startsWith(`${m.from}/`)) out = m.to + out.slice(m.from.length);
+  }
+  return out;
+}
+
 export class NoteFs {
   constructor(private opts: NoteFsOptions) {}
+
+  /**
+   * Moves this class made recently, per source. The index learns about a rename from the watcher a moment later,
+   * so right after one its edges still name the old path; a second move of the same note within that gap found
+   * no linkers and never offered to fix the links. `linkers` maps the index's paths through these first.
+   */
+  private recent = new Map<string, { moves: NoteFsMove[]; at: number }[]>();
+
+  /**
+   * Notes whose links this class rewrote recently, per source. Until the index re-reads one, its edges don't show
+   * the new links, so a move right after "Fix links" found no linker. They're always checked (and re-read from
+   * disk, so one with nothing to rewrite is dropped).
+   */
+  private rewritten = new Map<string, { rel: string; at: number }[]>();
+
+  private recentlyRewritten(id: string, now = Date.now()): string[] {
+    const kept = (this.rewritten.get(id) ?? []).filter((r) => now - r.at < RECENT_MOVES_MS);
+    this.rewritten.set(id, kept);
+    return kept.map((r) => r.rel);
+  }
+
+  private recentMoves(id: string, now = Date.now()): NoteFsMove[] {
+    const kept = (this.recent.get(id) ?? []).filter((r) => now - r.at < RECENT_MOVES_MS);
+    this.recent.set(id, kept);
+    return kept.flatMap((r) => r.moves);
+  }
 
   /** The folder of an enabled source, or null. */
   private root(id: unknown): string | null {
@@ -282,6 +321,8 @@ export class NoteFs {
         return { ok: false, error: 'failed', moved: done };
       }
     }
+    this.recentMoves(id);
+    this.recent.get(id)!.push({ moves: files.map((f) => ({ from: f.from, to: f.to })), at: Date.now() });
     const newOf = new Map(files.map((f) => [f.from, f.to]));
     const candidates = new Set([...linking].map((r) => newOf.get(r) ?? r));
     for (const f of files) candidates.add(f.to);
@@ -304,9 +345,10 @@ export class NoteFs {
     if (!files.length) return out;
     const snap = await this.opts.graph.snapshot({ app: false });
     const relOf = new Map<string, string>();
+    const recent = this.recentMoves(id);
     for (const n of snap.nodes)
       if (n.kind === 'note' && n.sourceId === id && n.path)
-        relOf.set(n.id, posix(path.relative(root, n.path)));
+        relOf.set(n.id, afterMoves(posix(path.relative(root, n.path)), recent));
     const targets = new Set(files.map((f) => f.from));
     for (const e of snap.edges) {
       const to = relOf.get(e.target);
@@ -318,6 +360,7 @@ export class NoteFs {
       if (targets.has(to)) out.add(from);
       if (targets.has(from)) out.add(to);
     }
+    for (const rel of this.recentlyRewritten(id)) out.add(afterMoves(rel, recent));
     return out;
   }
 
@@ -338,8 +381,11 @@ export class NoteFs {
       const splices = linkSplices(note.text, oldOf.get(rel) ?? rel, rel, moves);
       if (!splices.length) continue;
       const res = writeNote(abs, applySplices(note.text, splices), note.bom, note.mtime);
-      if (res.ok) out.fixed += splices.length;
-      else out.failed.push(rel);
+      if (res.ok) {
+        out.fixed += splices.length;
+        this.recentlyRewritten(id);
+        this.rewritten.get(id)!.push({ rel, at: Date.now() });
+      } else out.failed.push(rel);
     }
     return out;
   }
