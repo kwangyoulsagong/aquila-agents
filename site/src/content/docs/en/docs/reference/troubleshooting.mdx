@@ -122,6 +122,7 @@ the problem), and reopen. See [Config](/en/docs/reference/config/).
 | File | What's in it |
 |---|---|
 | `~/.aquila/status.log` | Status reports and Claude hook events per session. Rotated at 512 KB (the previous one is `status.log.1`) |
+| `~/.aquila/stalls.log` | Moments the app froze for 200 ms or more (typing stops, then catches up): the time, how long, and whether the main process or the window was blocked. Rotated at 256 KB |
 | `~/.aquila/config.json` | Your projects and settings |
 
 ## Report an issue
@@ -131,7 +132,8 @@ Open an issue on [GitHub](https://github.com/kwangyoulsagong/aquila-agents/issue
 - the Aquila version (**Aquila → About Aquila**) and your macOS version,
 - your CLI versions: `claude --version`, `codex --version`,
 - what you did, what you expected, and what happened — a screenshot helps,
-- for status problems, the relevant lines from `~/.aquila/status.log`.
+- for status problems, the relevant lines from `~/.aquila/status.log`;
+- for lag or freezes, the lines from `~/.aquila/stalls.log` around when it happened.
 
 <Aside type="caution">
   Logs and screenshots can contain project names, paths and terminal output. Look them over and remove anything

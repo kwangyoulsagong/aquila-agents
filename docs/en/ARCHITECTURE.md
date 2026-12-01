@@ -788,6 +788,8 @@ ECONNREFUSED".) The legacy files read `$AQUILA_PORT` and stay shared. The receiv
 `PermissionRequest` never gets a decision. Claude skips http hooks for `SessionStart`, so that one stays a
 command + `curl`; Claude older than 2.1.295 (`claude --version` at startup) gets `claude-hooks-legacy.json`, all
 command + `curl` posting the same JSON. Raw 7501 reports and hook event names go to `~/.aquila/status.log`
+(and freezes of 200 ms or more — the main process's event loop running late, or a long task on the window's thread —
+go to `~/.aquila/stalls.log`, `electron/stalls.ts`)
 (rotated at 512 KB).
 
 `done` turns `idle` once the session is on screen. Project row = most urgent of its sessions

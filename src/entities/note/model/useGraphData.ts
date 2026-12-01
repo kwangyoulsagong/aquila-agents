@@ -12,6 +12,21 @@ const QUIET_MS = 1500;
 const MAX_WAIT_MS = 8000;
 const SAVER_QUIET_MS = 4000;
 const SAVER_MAX_WAIT_MS = 20_000;
+/**
+ * While you're typing (a key in the last QUIET_MS — terminal or editor, same thread), the refetch waits, so the
+ * snapshot's transfer and every view's recompute land in a pause instead of mid-word; MAX_WAIT_MS no longer forces
+ * it then. Still never longer than this.
+ */
+const TYPING_MAX_WAIT_MS = 30_000;
+
+let lastKey = 0;
+if (typeof window !== 'undefined')
+  window.addEventListener('keydown', () => (lastKey = Date.now()), { capture: true, passive: true });
+/** How long to hold a due refetch because keys are going (0: not typing). */
+export function typingHold(now: number, last: number, firstWanted: number, quietMs: number): number {
+  if (!last || now - last >= quietMs || now - firstWanted >= TYPING_MAX_WAIT_MS) return 0;
+  return Math.min(quietMs - (now - last), firstWanted + TYPING_MAX_WAIT_MS - now);
+}
 
 type Data = { status: GraphStatus | null; snapshot: GraphSnapshot | null };
 
@@ -45,6 +60,12 @@ const store = (() => {
     const fetchNow = () => {
       timer = null;
       if (inFlight || wanted === fetched) return;
+      // Keys are going: hold until a pause (or TYPING_MAX_WAIT_MS since this version was first wanted).
+      const hold = fetched < 0 || urgent ? 0 : typingHold(Date.now(), lastKey, firstWanted, saver ? SAVER_QUIET_MS : QUIET_MS);
+      if (hold > 0) {
+        timer = setTimeout(fetchNow, hold);
+        return;
+      }
       // T76: the app is behind another one: nothing to draw, so nothing to fetch — once when it's back.
       if (document.hidden) return;
       inFlight = true;

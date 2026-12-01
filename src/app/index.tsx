@@ -13,4 +13,13 @@ followSystemTheme(); // before the first render: terminals read the tokens on mo
 // Platform tokens (Windows caption-button room, T19).
 document.documentElement.dataset.platform = api.platform.os;
 
+// Moments this thread was blocked long enough to feel (typing stops, then catches up): ~/.aquila/stalls.log.
+try {
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) if (e.duration >= 200) api.reportStall(e.duration, e.name);
+  }).observe({ type: 'longtask' });
+} catch {
+  // long tasks not observable here: nothing to log
+}
+
 createRoot(document.getElementById('root')!).render(<App />);

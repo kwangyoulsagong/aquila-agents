@@ -115,6 +115,7 @@ Aquila는 Mac에 설치된 CLI를 실행해요. **시작 점검**에서 무엇�
 | 파일 | 내용 |
 |---|---|
 | `~/.aquila/status.log` | 세션별 상태 보고와 Claude 훅 이벤트. 512KB에서 교체돼요(이전 것은 `status.log.1`) |
+| `~/.aquila/stalls.log` | 앱이 200ms 이상 멈춘 순간(타자가 멈췄다가 따라오는 것): 시각, 길이, 메인 프로세스와 창 중 어느 쪽이 막혔는지. 256KB에서 교체돼요 |
 | `~/.aquila/config.json` | 프로젝트와 설정 |
 
 ## 문제 알리기
@@ -125,6 +126,7 @@ Aquila는 Mac에 설치된 CLI를 실행해요. **시작 점검**에서 무엇�
 - CLI 버전: `claude --version`, `codex --version`,
 - 무엇을 했고, 무엇을 기대했고, 실제로 어떻게 됐는지 — 스크린샷이 있으면 좋아요,
 - 상태 문제라면 `~/.aquila/status.log`에서 관련된 줄.
+- 렉이나 멈춤이라면 그 무렵의 `~/.aquila/stalls.log` 줄.
 
 <Aside type="caution">
   로그와 스크린샷에는 프로젝트 이름, 경로, 터미널 출력이 들어 있을 수 있어요. 올리기 전에 살펴보고 개인적인 내용은
