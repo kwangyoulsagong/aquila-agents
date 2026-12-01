@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from 'react';
+import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 
 export interface GroupBubble {
   key: string;
@@ -50,6 +50,7 @@ export function GraphGroups({
   links,
   onPick,
   onHover,
+  onContext,
 }: {
   /** The box filling the stage (the caller measures it for `width` / `height`). */
   hostRef?: Ref<HTMLDivElement>;
@@ -62,6 +63,8 @@ export function GraphGroups({
   /** `multi`: ⌘ / Shift held — add to (or take out of) the picked ones instead of opening. */
   onPick: (key: string, multi: boolean) => void;
   onHover?: (key: string | null) => void;
+  /** Right-click (or the context-menu key) on a bubble. */
+  onContext?: (key: string) => void;
   /** A quiet line bottom-left (how to use it). */
   hint?: string;
 }) {
@@ -120,6 +123,14 @@ export function GraphGroups({
             data-selected={b.selected || undefined}
             onClick={(e) => onPick(b.key, e.metaKey || e.shiftKey)}
             onKeyDown={(e) => key(e, b.key)}
+            {...(onContext
+              ? {
+                  onContextMenu: (e: MouseEvent) => {
+                    e.preventDefault();
+                    onContext(b.key);
+                  },
+                }
+              : {})}
             onMouseEnter={() => onHover?.(b.key)}
             onMouseLeave={() => onHover?.(null)}
             onFocus={() => onHover?.(b.key)}
