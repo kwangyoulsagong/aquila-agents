@@ -849,6 +849,23 @@ async function checkExplorer(c: Ctx): Promise<string | null> {
     `document.querySelector('${c.noteAside} .c-panel__head > span')?.getAttribute('title') === ${JSON.stringify(p)}`;
   const inputValue = (v: string) =>
     `document.activeElement?.classList.contains('c-tree__input') && document.activeElement.value === ${JSON.stringify(v)}`;
+  /**
+   * The rename field shows `v`, has focus and its name selected — and still does a moment later. Right after F2 a
+   * row / tree handler can take focus back for a frame (TreeInput then refocuses it); typing in that gap lands
+   * outside the field and the rename never happens.
+   */
+  const readyToType = async (v: string, ms = 3000) => {
+    const ok = `(() => { const el = document.activeElement; return !!el && el.classList.contains('c-tree__input') && el.value === ${JSON.stringify(v)} && el.selectionStart === 0 && el.selectionEnd === el.value.length; })()`;
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (await c.js<boolean>(ok)) {
+        await wait(150);
+        if (await c.js<boolean>(ok)) return true;
+      }
+      await wait(50);
+    }
+    return false;
+  };
   const linkQuestion = `[...document.querySelectorAll('.c-dialog[open]')].some((d) => d.textContent.includes('notes/linker.md'))`;
   const dialogButton = (label: string) =>
     c.js<boolean>(`(() => {
@@ -919,7 +936,7 @@ async function checkExplorer(c: Ctx): Promise<string | null> {
     // New folder.
     if (!(await rowAction('specs', t('explorer.newFolder'))))
       return 'explorer: no New folder button on "specs"';
-    if (!(await c.until(inputValue(''), 3000))) return 'explorer: New folder showed no name field';
+    if (!(await readyToType(''))) return 'explorer: New folder showed no name field';
     c.win.webContents.insertText('archive');
     c.h.press(c.win, 'Enter', []);
     if (!(await poll(() => !!fs.statSync(at('specs/archive'), { throwIfNoEntry: false })?.isDirectory())))
@@ -949,7 +966,7 @@ async function checkExplorer(c: Ctx): Promise<string | null> {
     await wait(400);
     await focusTree();
     c.h.press(c.win, 'F2', []);
-    if (!(await c.until(inputValue('FE-REQ-030'), 3000))) return 'explorer: F2 showed no rename field';
+    if (!(await readyToType('FE-REQ-030'))) return 'explorer: F2 showed no rename field';
     c.win.webContents.insertText('FE-REQ-030 login');
     c.h.press(c.win, 'Enter', []);
     const renamed = 'specs/in-progress/FE-REQ-030 login.md';
@@ -983,16 +1000,32 @@ async function checkExplorer(c: Ctx): Promise<string | null> {
         return r ? { x: r.left + 48, y: r.top + r.height / 2 } : null;
       })()`);
     if (!(await c.until(`!!${ROW(renamed)}`, 3000))) return 'explorer: the renamed note is not in the tree';
-    const from = await box(renamed);
-    const to = await box('specs/done');
-    if (!from || !to) return 'explorer: rows to drag are not on screen';
+    // The tree re-lays out after the rename and the links dialog: measure until two reads agree.
+    let from: { x: number; y: number } | null = null;
+    let to: { x: number; y: number } | null = null;
+    for (let i = 0; i < 20; i++) {
+      const [f1, t1] = [await box(renamed), await box('specs/done')];
+      await wait(100);
+      [from, to] = [await box(renamed), await box('specs/done')];
+      if (from && to && f1 && t1 && f1.y === from.y && t1.y === to.y) break;
+    }
+    if (!from || !to)
+      return `explorer: rows to drag are not on screen ${await c.js<string>(`JSON.stringify({ from: ${JSON.stringify(renamed)}, fromFound: !!${ROW(renamed)}, toFound: !!${ROW('specs/done')}, scrollTop: document.querySelector('.c-explorer .c-tree')?.scrollTop, rows: [...document.querySelectorAll('.c-explorer .c-tree__row')].map((r) => r.dataset.rel + (r.getAttribute('aria-expanded') ? ':' + r.getAttribute('aria-expanded') : '')).slice(0, 40) })`)}`;
+    const dropTarget = `!!${ROW('specs/done')}?.hasAttribute('data-drop')`;
     c.mouse('mouseMove', from.x, from.y);
     c.mouse('mouseDown', from.x, from.y);
     for (let i = 1; i <= 8; i++) {
       c.mouse('mouseMove', from.x, from.y + ((to.y - from.y) * i) / 8, ['leftbuttondown']);
       await wait(30);
     }
-    const dropShown = await c.js<boolean>(`!!${ROW('specs/done')}?.hasAttribute('data-drop')`);
+    // The drop highlight renders a frame or two after the last move; nudge once over the target if it hasn't.
+    let dropShown = await c.until(dropTarget, 1000);
+    if (!dropShown) {
+      c.mouse('mouseMove', to.x + 4, to.y, ['leftbuttondown']);
+      await wait(30);
+      c.mouse('mouseMove', to.x, to.y, ['leftbuttondown']);
+      dropShown = await c.until(dropTarget, 1000);
+    }
     c.mouse('mouseUp', to.x, to.y);
     const movedRel = 'specs/done/FE-REQ-030 login.md';
     if (!(await poll(() => read(movedRel) !== null && read(renamed) === null)))
@@ -1109,8 +1142,23 @@ async function checkExplorer2(c: Ctx): Promise<string | null> {
     `[...document.querySelectorAll('.c-explorer .c-tree__spacer .c-tree__row')].filter((r) => r.dataset.rel === ${JSON.stringify(rel)}).pop()`;
   const head = (p: string) =>
     `document.querySelector('${c.noteAside} .c-panel__head > span')?.getAttribute('title') === ${JSON.stringify(p)}`;
-  const inputValue = (v: string) =>
-    `document.activeElement?.classList.contains('c-tree__input') && document.activeElement.value === ${JSON.stringify(v)}`;
+  /**
+   * The rename field shows `v`, has focus and its name selected — and still does a moment later. Right after F2 a
+   * row / tree handler can take focus back for a frame (TreeInput then refocuses it); typing in that gap lands
+   * outside the field and the rename never happens.
+   */
+  const readyToType = async (v: string, ms = 3000) => {
+    const ok = `(() => { const el = document.activeElement; return !!el && el.classList.contains('c-tree__input') && el.value === ${JSON.stringify(v)} && el.selectionStart === 0 && el.selectionEnd === el.value.length; })()`;
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (await c.js<boolean>(ok)) {
+        await wait(150);
+        if (await c.js<boolean>(ok)) return true;
+      }
+      await wait(50);
+    }
+    return false;
+  };
   const linkQuestion = `[...document.querySelectorAll('.c-dialog[open]')].some((d) => d.textContent.includes('notes/link2.md'))`;
   const dialogButton = (label: string) =>
     c.js<boolean>(`(() => {
@@ -1125,7 +1173,7 @@ async function checkExplorer2(c: Ctx): Promise<string | null> {
     await wait(300);
     await focusTree();
     c.h.press(c.win, 'F2', []);
-    if (!(await c.until(inputValue(path.basename(rel, '.md')), 3000))) return false;
+    if (!(await readyToType(path.basename(rel, '.md')))) return false;
     c.win.webContents.insertText(name);
     c.h.press(c.win, 'Enter', []);
     return true;

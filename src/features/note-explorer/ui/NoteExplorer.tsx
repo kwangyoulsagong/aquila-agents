@@ -71,6 +71,7 @@ import {
   viewMenuTemplate,
   type ExplorerAction,
 } from '../model/menu';
+import { applyPending, stillPending, type PendingOp } from '../model/pending';
 
 export interface NoteExplorerProps {
   /** The note open in the editor (absolute), or null. */
@@ -206,6 +207,14 @@ export default function NoteExplorer({
   const listRef = useRef(list);
   listRef.current = list;
   const [tick, setTick] = useState(0);
+  // Our own recent changes, laid over each fetched list until the index shows them (see model/pending).
+  const pending = useRef<PendingOp[]>([]);
+  const remember = (op: PendingOp) => {
+    pending.current = [...pending.current, op];
+  };
+  useEffect(() => {
+    pending.current = []; // another project's changes never apply here
+  }, [sourceId]);
   const created = prefs.sort === 'created';
   const version = status?.version ?? 0;
   useEffect(() => {
@@ -214,7 +223,12 @@ export default function NoteExplorer({
     // The index moved (a save, an agent's write, git): fetch again shortly — rows that didn't change keep their
     // props, so only what changed re-renders.
     const timer = setTimeout(
-      () => void api.noteFsList(sourceId, { created }).then((l) => alive && l && setList(l)),
+      () =>
+        void api.noteFsList(sourceId, { created }).then((l) => {
+          if (!alive || !l) return;
+          pending.current = stillPending(l.files, pending.current, Date.now());
+          setList(pending.current.length ? { ...l, files: applyPending(l.files, pending.current) } : l);
+        }),
       listRef.current ? 250 : 0,
     );
     return () => {
@@ -463,6 +477,7 @@ export default function NoteExplorer({
     if (!res.moved.length) return;
     const ms = res.moved;
     if (record) history.current = [...history.current.slice(-49), { kind: 'move', moves: ms }];
+    remember({ kind: 'move', moves: ms, at: Date.now() });
     setList((l) => (l ? { ...l, files: l.files.map((f) => ({ ...f, rel: movedPath(f.rel, ms) })) } : l));
     setExpanded((s) => new Set([...s].map((r) => movedPath(r, ms))));
     setDirs(new Map());
@@ -526,9 +541,9 @@ export default function NoteExplorer({
       setCursor(`row:${res.rel}`);
       setSelection(new Set([res.rel]));
     } else {
-      setList((l) =>
-        l ? { ...l, files: [...l.files, { rel: res.rel, title: value, mtime: res.mtime ?? Date.now() }] } : l,
-      );
+      const entry = { rel: res.rel, title: value, mtime: res.mtime ?? Date.now() };
+      remember({ kind: 'add', entry, at: Date.now() });
+      setList((l) => (l ? { ...l, files: [...l.files, entry] } : l));
       onOpenNote(abs(res.rel));
     }
     refreshSoon();
@@ -541,6 +556,7 @@ export default function NoteExplorer({
     const done = await api.noteFsTrash(sourceId, rels);
     if (!done.length) return say(errorText('failed'), true);
     const gone = (r: string) => done.some((d) => within(r, d));
+    remember({ kind: 'remove', rels: done, at: Date.now() });
     setList((l) => (l ? { ...l, files: l.files.filter((f) => !gone(f.rel)) } : l));
     setDirs(new Map());
     setSelection(new Set());
@@ -556,6 +572,7 @@ export default function NoteExplorer({
     if (op.kind === 'create') {
       const ok = await api.noteFsUndoCreate(sourceId, op.rel, op.mtime);
       if (!ok) return say(t('explorer.undo.kept'), true);
+      remember({ kind: 'remove', rels: [op.rel], at: Date.now() });
       setList((l) => (l ? { ...l, files: l.files.filter((f) => f.rel !== op.rel) } : l));
       setDirs(new Map());
       if (currentRel === op.rel) onGone();

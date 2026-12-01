@@ -12,7 +12,7 @@ import path from 'node:path';
 import { app, BrowserWindow, clipboard, ClipboardItem, ipcMain } from 'electron';
 import { showContextMenu } from './menu';
 import { runCapture, withViews } from './capture';
-import type { ExtensionHost } from './extensions';
+import { SYSTEM_POLL_SAVER_MS, type ExtensionHost } from './extensions';
 import type { PreviewViews } from './preview';
 import { runId, type RunManager } from './runs';
 import { runPerf } from './perf';
@@ -399,7 +399,9 @@ async function checkExtensions(
   };
   const read = () => wc!.executeJavaScript('window.__smoke ?? null') as Promise<R | null>;
   let r: R | null = null;
-  for (let i = 0; i < 80; i++) {
+  // The first live event comes on the shared poll: every 2 s, or every 10 s in battery saver (on battery).
+  const deadline = Date.now() + SYSTEM_POLL_SAVER_MS + 3000;
+  while (Date.now() < deadline) {
     await wait(100);
     r = await read().catch(() => null);
     if (r?.system && r.events >= 1 && r.fetch !== 'pending' && r.refused !== 'pending') break;
@@ -783,10 +785,19 @@ async function checkPanelLayout(win: BrowserWindow, outDir: string): Promise<str
   console.log(`[smoke] panels: ${JSON.stringify(m)}`);
   // Drag the Preview's left edge 160px right: it narrows down to its minimum, the width is remembered, and a
   // double-click on the edge forgets it again.
-  const edge: { x: number; y: number } | null = await js(`(() => {
+  const edgeAt = (): Promise<{ x: number; y: number } | null> =>
+    js(`(() => {
     const r = document.querySelector('.c-preview > .c-resize')?.getBoundingClientRect();
     return r ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null;
   })()`);
+  // The panel may still be sliding in (--motion-slow): wait until the handle stays put.
+  let edge = await edgeAt();
+  for (let i = 0; i < 20; i++) {
+    await wait(100);
+    const again = await edgeAt();
+    if (edge && again && edge.x === again.x && edge.y === again.y) break;
+    edge = again;
+  }
   let dragged: { w: number; min: number; stored: string | null; pinned: boolean } | null = null;
   let reset: string | null = 'not tried';
   if (edge) {
@@ -801,22 +812,27 @@ async function checkPanelLayout(win: BrowserWindow, outDir: string): Promise<str
       });
     // Same input as the guide capture's resize (which passes): hover the handle first, so the press starts a
     // pointer sequence on it, then move in steps long enough apart for each to be delivered on its own.
-    win.webContents.sendInputEvent({ type: 'mouseMove', x: edge.x, y: edge.y });
-    await wait(60);
-    mouse('mouseDown', edge.x);
-    await wait(60);
-    for (let dx = 20; dx <= 160; dx += 20) {
-      mouse('mouseMove', edge.x + dx);
-      await wait(50);
-    }
-    await wait(100);
-    mouse('mouseUp', edge.x + 160);
-    await wait(300);
-    dragged = await js(`(() => {
+    const drag = async (x: number) => {
+      win.webContents.sendInputEvent({ type: 'mouseMove', x, y: edge.y });
+      await wait(60);
+      mouse('mouseDown', x);
+      await wait(60);
+      for (let dx = 20; dx <= 160; dx += 20) {
+        mouse('mouseMove', x + dx);
+        await wait(50);
+      }
+      await wait(100);
+      mouse('mouseUp', x + 160);
+      await wait(300);
+      return js<{ w: number; min: number; stored: string | null; pinned: boolean }>(`(() => {
       const p = document.querySelector('.c-preview');
       return { w: Math.round(p.getBoundingClientRect().width), min: parseFloat(getComputedStyle(p).minWidth),
         stored: localStorage.getItem('aquila.panel.preview'), pinned: p.hasAttribute('data-pinned') };
     })()`);
+    };
+    dragged = await drag(edge.x);
+    // A press that missed the handle (layout still settling) starts no resize at all: measure again, try once more.
+    if (dragged.stored === null) dragged = await drag((await edgeAt())?.x ?? edge.x);
     const at: number = await js(
       `Math.round(document.querySelector('.c-preview > .c-resize').getBoundingClientRect().left + 4)`,
     );
