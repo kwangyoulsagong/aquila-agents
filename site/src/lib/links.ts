@@ -10,7 +10,7 @@ export const RELEASES = `${REPO}/releases`;
 export const LATEST = `${REPO}/releases/latest`;
 
 /** The version the download buttons hand out. Bump with each release. Assets are uploaded under the names latest-mac.yml expects (hyphen, not space). */
-export const VERSION = '1.4.2';
+export const VERSION = '1.4.3';
 export const DOWNLOAD_DMG = `${REPO}/releases/download/v${VERSION}/Aquila-Agents-${VERSION}-arm64.dmg`;
 
 /** Path under the deploy base (SITE_BASE), e.g. href('/en/') → '/aquila-agents/en/'. */
