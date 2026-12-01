@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Textarea } from '@design-system/react';
 import { useT } from '@/shared/i18n';
+import { isEnter } from '@/shared/lib/keys';
 
 /** Editor under a diff line: ⌘Enter adds, Esc cancels. */
 export function CommentEditor({ onAdd, onCancel }: { onAdd: (text: string) => void; onCancel: () => void }) {
@@ -16,7 +17,7 @@ export function CommentEditor({ onAdd, onCancel }: { onAdd: (text: string) => vo
         aria-label={t('changes.comment.placeholder')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          if (isEnter(e) && (e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             add();
           } else if (e.key === 'Escape') {

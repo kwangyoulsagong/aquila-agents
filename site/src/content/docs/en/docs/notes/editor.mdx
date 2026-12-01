@@ -28,8 +28,10 @@ The editor shows a note as a document: a centred column, the title with its fold
 callouts, code (with its language and a copy button) and tables. Checkboxes are drawn as real checkboxes and
 `[[links]]` as pills.
 
-Markdown marks (`#`, `**`, link targets) are hidden except on the line you're editing. Click into a table to edit its
-cells; <kbd>Tab</kbd> and <kbd>⇧Tab</kbd> move between cells and <kbd>↩</kbd> adds a row.
+It stays a document while you type. Headings, lists, quotes and checkboxes keep their look on the line you're
+editing — the file still gets plain Markdown (`# `, `- `, `[ ]`). <kbd>Backspace</kbd> at the start of a heading or
+list item turns it back into a paragraph. Inline marks (`**`, `` ` ``, link targets) show only while the cursor is
+inside that bit of text. Code blocks and tables are edited as text. Click into a table to edit its cells; <kbd>Tab</kbd> and <kbd>⇧Tab</kbd> move between cells and <kbd>↩</kbd> adds a row.
 
 Beside the text, **Outline and links** lists the note's headings, the notes that link here (**Backlinks**) and notes
 that mention its title without a link (**Unlinked mentions**).

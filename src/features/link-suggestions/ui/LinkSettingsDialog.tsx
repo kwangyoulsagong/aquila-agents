@@ -21,6 +21,7 @@ import { sourceName } from '@/entities/note';
 import { patternLabel } from '../model/suggestions';
 import { useLinkSettings } from '../model/useLinkSettings';
 import { useLinkDecisions } from '../model/useLinkDecisions';
+import { isEnter } from '@/shared/lib/keys';
 
 function aiLine(t: Translate, s: GraphAiState | undefined): { dot: DotStatus; text: string } {
   if (!s) return { dot: 'stopped', text: t('links.ai.offState') };
@@ -53,7 +54,7 @@ function RuleRow({ rule }: { rule: GraphRule }) {
             aria-label={t('links.rule.edit')}
             onChange={(e) => setDraft(e.currentTarget.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (isEnter(e)) {
                 update({ ...rule, pattern: patternOf(draft) });
                 setDraft(null);
               }

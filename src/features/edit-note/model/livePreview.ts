@@ -15,9 +15,15 @@ import { isReading } from './readingMode';
 
 export { frontmatterEnd };
 
-// Live preview: Markdown shows rendered (headings, emphasis, links, checkboxes, callouts, tables) except on the
-// lines the cursor is on, which show their raw text. Only decorations — the document is never rewritten, so what
-// is saved is exactly what was typed. Classes are `cm-md-*`, styled in components.css (`.c-editor`).
+// Live preview: Markdown shows rendered (headings, emphasis, links, checkboxes, callouts, tables) — and stays
+// rendered while you type, like a document editor:
+//   - block marks (`# `, `- `, `1. `, `> `, `[ ]`, `[!NOTE]`) never turn back into raw text on the cursor line; the
+//     cursor skips them (atomic ranges), so typing lands in the text and Backspace at the start of a heading or list
+//     item removes the mark as a whole (it becomes a paragraph);
+//   - inline marks (`**`, `*`, `~~`, `` ` ``, link and `[[ ]]` brackets) show only while the cursor is inside that span;
+//   - code fences, horizontal rules and tables still show their raw text on the cursor line (edited as text).
+// Only decorations — the document is never rewritten, so what is saved is exactly what was typed. Classes are
+// `cm-md-*`, styled in components.css (`.c-editor`).
 
 /** Line numbers any selection touches: these show raw text. None in reading mode (T82): everything renders. */
 export function activeLines(state: EditorState): Set<number> {
@@ -182,12 +188,28 @@ class ImageWidget extends WidgetType {
 
 const CALLOUT = /^(\s*>\s*)\[!([A-Za-z-]+)\][+-]?/;
 
-function inlineDecorations(view: EditorView, opts: LivePreviewOptions): DecorationSet {
+/** Whether any selection touches `from..to` (an inline span shows its marks then). Never in reading mode. */
+export function touches(state: EditorState, from: number, to: number): boolean {
+  if (isReading(state)) return false;
+  return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+}
+
+function inlineDecorations(
+  view: EditorView,
+  opts: LivePreviewOptions,
+): { deco: DecorationSet; atomic: DecorationSet } {
   const { state } = view;
   const active = activeLines(state);
   const fm = frontmatterEnd(state);
   const out: Range<Decoration>[] = [];
+  /** Hidden block marks: the cursor steps over them. */
+  const atoms: Range<Decoration>[] = [];
+  const block = (d: Range<Decoration>) => {
+    out.push(d);
+    atoms.push(d);
+  };
   const isActive = (pos: number) => active.has(state.doc.lineAt(pos).number);
+  const inSpan = (from: number, to: number) => touches(state, from, to);
   const lineDeco = (pos: number, cls: string, attributes?: Record<string, string>) =>
     out.push(
       (attributes ? Decoration.line({ class: cls, attributes }) : line(cls)).range(
@@ -217,13 +239,12 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
         }
         switch (name) {
           case 'HeaderMark': {
-            if (isActive(node.from)) return;
             const parent = node.node.parent?.name ?? '';
             if (parent.startsWith('ATX')) {
               // `## ` → hide the marks and the space after them (closing `##` too).
               const end = Math.min(node.to + 1, state.doc.lineAt(node.from).to);
-              out.push(hide.range(node.from, state.doc.sliceString(node.to, end) === ' ' ? end : node.to));
-            } else out.push(hide.range(node.from, node.to));
+              block(hide.range(node.from, state.doc.sliceString(node.to, end) === ' ' ? end : node.to));
+            } else if (!isActive(node.from)) out.push(hide.range(node.from, node.to)); // setext `===`: a line of its own
             return;
           }
           case 'Emphasis':
@@ -239,13 +260,16 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
             out.push(mark('cm-md-code').range(node.from, node.to));
             return;
           case 'EmphasisMark':
-          case 'StrikethroughMark':
-            if (!isActive(node.from)) out.push(hide.range(node.from, node.to));
+          case 'StrikethroughMark': {
+            const span = node.node.parent;
+            if (!span || !inSpan(span.from, span.to)) out.push(hide.range(node.from, node.to));
             return;
-          case 'CodeMark':
-            if (node.node.parent?.name === 'InlineCode' && !isActive(node.from))
-              out.push(hide.range(node.from, node.to));
+          }
+          case 'CodeMark': {
+            const span = node.node.parent;
+            if (span?.name === 'InlineCode' && !inSpan(span.from, span.to)) out.push(hide.range(node.from, node.to));
             return;
+          }
           case 'Link': {
             const url = node.node.getChild('URL');
             const href = url ? state.doc.sliceString(url.from, url.to).replace(/^<|>$/g, '') : '';
@@ -255,7 +279,7 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
                 node.to,
               ),
             );
-            if (isActive(node.from)) return false;
+            if (inSpan(node.from, node.to)) return false;
             const marks = node.node.getChildren('LinkMark');
             // `[text](url)`: hide `[`, and everything from `]` on.
             if (marks.length >= 2 && state.doc.sliceString(marks[0]!.from, marks[0]!.to) === '[') {
@@ -268,7 +292,7 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
             const url = node.node.getChild('URL');
             const marks = node.node.getChildren('LinkMark');
             const src =
-              url && !isActive(node.from) ? opts.imageSrc(state.doc.sliceString(url.from, url.to)) : null;
+              url && !inSpan(node.from, node.to) ? opts.imageSrc(state.doc.sliceString(url.from, url.to)) : null;
             if (src && marks.length >= 2) {
               const alt = state.doc.sliceString(marks[0]!.to, marks[1]!.from);
               out.push(Decoration.replace({ widget: new ImageWidget(src, alt) }).range(node.from, node.to));
@@ -279,9 +303,8 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
             out.push(mark('cm-md-url').range(node.from, node.to));
             return;
           case 'TaskMarker': {
-            if (isActive(node.from)) return;
             const checked = /x/i.test(state.doc.sliceString(node.from, node.to));
-            out.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
+            block(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
             if (checked) {
               const l = state.doc.lineAt(node.from);
               if (node.to < l.to) out.push(mark('cm-md-done').range(node.to, l.to));
@@ -291,7 +314,7 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
           case 'ListMark': {
             const item = node.node.parent;
             const list = item?.parent?.name;
-            if (list === 'BulletList' && !isActive(node.from)) {
+            if (list === 'BulletList') {
               if (item?.getChild('Task')) {
                 // `- [ ] x`: the checkbox stands in for the bullet.
                 const l = state.doc.lineAt(node.from);
@@ -299,13 +322,13 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
                   state.doc.sliceString(node.to, node.to + 1) === ' ' && node.to < l.to
                     ? node.to + 1
                     : node.to;
-                out.push(hide.range(node.from, end));
+                block(hide.range(node.from, end));
                 return;
               }
               let depth = 0;
               for (let p = item?.parent?.parent; p; p = p.parent)
                 if (p.name === 'BulletList' || p.name === 'OrderedList') depth++;
-              out.push(Decoration.replace({ widget: new BulletWidget(depth) }).range(node.from, node.to));
+              block(Decoration.replace({ widget: new BulletWidget(depth) }).range(node.from, node.to));
               return;
             }
             out.push(
@@ -330,9 +353,9 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
                 (n === lastN ? ` ${base}-end` : '');
               lineDeco(state.doc.line(n).from, cls, kind);
             }
-            if (callout && !isActive(first.from)) {
+            if (callout) {
               const at = first.from + callout[1]!.length;
-              out.push(
+              block(
                 Decoration.replace({ widget: new CalloutWidget(callout[2]!.toLowerCase()) }).range(
                   at,
                   first.from + callout[0].length,
@@ -341,14 +364,13 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
             }
             return;
           }
-          case 'QuoteMark':
-            if (!isActive(node.from)) {
-              const l = state.doc.lineAt(node.from);
-              const end =
-                state.doc.sliceString(node.to, node.to + 1) === ' ' && node.to < l.to ? node.to + 1 : node.to;
-              out.push(hide.range(node.from, end));
-            }
+          case 'QuoteMark': {
+            const l = state.doc.lineAt(node.from);
+            const end =
+              state.doc.sliceString(node.to, node.to + 1) === ' ' && node.to < l.to ? node.to + 1 : node.to;
+            block(hide.range(node.from, end));
             return;
+          }
           case 'HorizontalRule':
             lineDeco(node.from, 'cm-md-hr');
             if (!isActive(node.from)) out.push(hide.range(node.from, node.to));
@@ -389,7 +411,7 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
         }
       },
     });
-    wikiLinks(state, from, to, isActive, out);
+    wikiLinks(state, from, to, inSpan, out);
     // Reading mode: a blank line between blocks is half a line (paragraph spacing), outside code.
     if (reading)
       for (let pos = from; pos <= to;) {
@@ -399,7 +421,7 @@ function inlineDecorations(view: EditorView, opts: LivePreviewOptions): Decorati
         pos = l.to + 1;
       }
   }
-  return Decoration.set(out, true);
+  return { deco: Decoration.set(out, true), atomic: Decoration.set(atoms, true) };
 }
 
 /** Lines `a..b` of a block that are within `from..to`, plus `a` and `b` themselves (a long block costs its visible part). */
@@ -412,12 +434,12 @@ function blockLines(state: EditorState, a: number, b: number, from: number, to: 
 
 const WIKI = /!?\[\[([^\]\n]+?)\]\]/g;
 
-/** `[[target#heading|alias]]`: styled, with `[[`, `]]` (and the target when there's an alias) hidden off the cursor line. */
+/** `[[target#heading|alias]]`: styled, with `[[`, `]]` (and the target when there's an alias) hidden unless the cursor is in it. */
 function wikiLinks(
   state: EditorState,
   from: number,
   to: number,
-  isActive: (pos: number) => boolean,
+  inSpan: (from: number, to: number) => boolean,
   out: Range<Decoration>[],
 ) {
   const text = state.doc.sliceString(from, to);
@@ -433,7 +455,7 @@ function wikiLinks(
     out.push(
       Decoration.mark({ class: 'cm-md-wikilink', attributes: { 'data-target': target } }).range(start, end),
     );
-    if (isActive(start)) continue;
+    if (inSpan(start, end)) continue;
     const bar = inner.indexOf('|');
     out.push(hide.range(start, start + open + (bar >= 0 ? bar + 1 : 0)));
     out.push(hide.range(end - 2, end));
@@ -444,8 +466,9 @@ const inlinePlugin = (opts: LivePreviewOptions) =>
   ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
+      atomic: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = inlineDecorations(view, opts);
+        ({ deco: this.decorations, atomic: this.atomic } = inlineDecorations(view, opts));
       }
       update(u: ViewUpdate) {
         if (
@@ -456,10 +479,14 @@ const inlinePlugin = (opts: LivePreviewOptions) =>
           u.startState.field(docLookField, false) !== u.state.field(docLookField, false) ||
           syntaxTree(u.startState) !== syntaxTree(u.state)
         )
-          this.decorations = inlineDecorations(u.view, opts);
+          ({ deco: this.decorations, atomic: this.atomic } = inlineDecorations(u.view, opts));
       }
     },
-    { decorations: (v) => v.decorations },
+    {
+      decorations: (v) => v.decorations,
+      // Hidden block marks are one step for the cursor (and for Backspace / Delete).
+      provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.atomic ?? Decoration.none),
+    },
   );
 
 // ---- Tables: a rendered table (block widget) unless the cursor is inside it ----
@@ -592,7 +619,8 @@ const clicks = (opts: LivePreviewOptions) =>
       const web = el.closest<HTMLElement>('.cm-md-link[data-url]');
       if (web?.dataset.url) {
         const pos = view.posAtDOM(web);
-        if (!activeLines(view.state).has(view.state.doc.lineAt(pos).number) || e.metaKey || e.ctrlKey) {
+        const span = linkSpan(view.state, pos);
+        if (!span || !touches(view.state, span[0], span[1]) || e.metaKey || e.ctrlKey) {
           e.preventDefault();
           opts.onOpenUrl(web.dataset.url);
           return true;
@@ -601,8 +629,9 @@ const clicks = (opts: LivePreviewOptions) =>
       const link = el.closest<HTMLElement>('.cm-md-wikilink');
       if (link?.dataset.target) {
         const pos = view.posAtDOM(link);
-        const onCursorLine = activeLines(view.state).has(view.state.doc.lineAt(pos).number);
-        if (!onCursorLine || e.metaKey || e.ctrlKey) {
+        const span = wikiSpan(view.state, pos);
+        const editing = !!span && touches(view.state, span[0], span[1]);
+        if (!editing || e.metaKey || e.ctrlKey) {
           e.preventDefault();
           opts.onOpenLink(link.dataset.target);
           return true;
@@ -611,6 +640,23 @@ const clicks = (opts: LivePreviewOptions) =>
       return false;
     },
   });
+
+/** The `[text](url)` around `pos`, from the syntax tree. */
+function linkSpan(state: EditorState, pos: number): [number, number] | null {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent)
+    if (n.name === 'Link') return [n.from, n.to];
+  return null;
+}
+
+/** The `[[…]]` on `pos`'s line that covers it. */
+function wikiSpan(state: EditorState, pos: number): [number, number] | null {
+  const l = state.doc.lineAt(pos);
+  for (const m of l.text.matchAll(WIKI)) {
+    const a = l.from + m.index;
+    if (pos >= a && pos <= a + m[0].length) return [a, a + m[0].length];
+  }
+  return null;
+}
 
 export function livePreview(opts: LivePreviewOptions): Extension {
   return [inlinePlugin(opts), tableField, clicks(opts)];

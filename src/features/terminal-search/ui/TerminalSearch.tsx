@@ -7,6 +7,7 @@ import { useT } from '@/shared/i18n';
 import { onThemeChange } from '@/shared/lib/theme';
 import { countText, initialQuery, type FindResult } from '../model/search';
 import { closeFind, useFindState } from '../model/store';
+import { isEnter } from '@/shared/lib/keys';
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -112,7 +113,7 @@ function FindBar({ term, sessionId, n }: { term: Terminal; sessionId: string; n:
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
-    } else if (e.key === 'Enter') {
+    } else if (isEnter(e)) {
       e.preventDefault();
       if (e.shiftKey) prev();
       else next();

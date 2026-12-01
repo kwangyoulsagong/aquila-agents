@@ -14,6 +14,7 @@ import { useT } from '@/shared/i18n';
 import { cellText, frontmatterKeys } from '../model/config';
 import { useVaultNote } from '../model/useVaultNote';
 import type { NoteSlot } from './slot';
+import { isEnter } from '@/shared/lib/keys';
 
 const tagsOf = (s: string) =>
   s
@@ -45,7 +46,7 @@ function PropertyField({
     if (draft === shown) return;
     onCommit(prop.type === 'tags' ? tagsOf(draft) : draft.trim());
   };
-  const enter = (e: KeyboardEvent<HTMLInputElement>) => e.key === 'Enter' && commit();
+  const enter = (e: KeyboardEvent<HTMLInputElement>) => isEnter(e) && commit();
   if (prop.type === 'select') {
     const options = [...new Set(['', ...(prop.options ?? []), ...(shown ? [shown] : [])])];
     return (
@@ -153,7 +154,7 @@ export default function VaultNoteSide({
                 placeholder={t('vault.newNoteTitle')}
                 aria-label={t('vault.newNoteTitle')}
                 onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && void create()}
+                onKeyDown={(e) => isEnter(e) && void create()}
               />
               <Button disabled={!title.trim()} onClick={() => void create()}>
                 {t('vault.create')}
