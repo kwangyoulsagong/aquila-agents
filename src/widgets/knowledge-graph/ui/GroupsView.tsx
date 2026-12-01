@@ -26,6 +26,8 @@ export interface GroupsViewProps {
   onOpen: (key: string) => void;
   /** ⌘ / Shift-click: pick or unpick. */
   onToggle: (key: string) => void;
+  /** Right-click on a group. */
+  onContext?: (key: string) => void;
 }
 
 /** Links drawn per group at rest (the rest show on hover). */
@@ -72,6 +74,7 @@ export function GroupsView({
   picked,
   onOpen,
   onToggle,
+  onContext,
 }: GroupsViewProps) {
   const t = useT();
   const labelOf = useGroupLabel();
@@ -175,6 +178,7 @@ export function GroupsView({
       onPick={(key, multi) => (multi ? onToggle(key) : onOpen(key))}
       hint={t('graph.groups.hint')}
       onHover={setHovered}
+      {...(onContext ? { onContext } : {})}
     />
   );
 }

@@ -65,6 +65,8 @@ import {
 } from '../model/groups';
 import { GroupsView, useGroupLabel } from './GroupsView';
 import { GroupRulesDialog } from './GroupRulesDialog';
+import { NewNoteDialog } from './NewNoteDialog';
+import { noteFolder, type NoteFolder } from '../model/newNote';
 import { WeekView } from './WeekView';
 import { tabWork, WEEK_KINDS, weekList, type WeekKind } from '../model/week';
 
@@ -95,6 +97,8 @@ export interface KnowledgeGraphPanelProps {
   activeSessionId?: string | null;
   /** T81: opens "What is this?" (a file / text dropped on the button comes with it). */
   onWhatIsThis?: (seed?: BriefSeed) => void;
+  /** Opens the note explorer (files: new notes and folders, rename, move). */
+  onExplorer?: () => void;
 }
 
 type Mode = 'week' | 'focus' | 'map';
@@ -176,6 +180,7 @@ export default function KnowledgeGraphPanel({
   activeProjectId = null,
   activeSessionId = null,
   onWhatIsThis,
+  onExplorer,
 }: KnowledgeGraphPanelProps) {
   const t = useT();
   const width = usePanelWidth('aquila.panel.graph');
@@ -315,6 +320,25 @@ export default function KnowledgeGraphPanel({
   const levelKey = level ? level.at.join('/') : '';
   useEffect(() => setPicked([]), [levelKey]);
   const pickedSet = useMemo(() => new Set(picked), [picked]);
+  // A new note from the Map: into the folder this level (or a right-clicked group) stands for.
+  const [newNoteAt, setNewNoteAt] = useState<NoteFolder | null>(null);
+  const levelFolder = useMemo(() => {
+    if (!level) return null;
+    const ids = level.kind === 'map' ? [...level.ids] : level.items.flatMap((it) => it.ids);
+    return noteFolder(ids.map((id) => byId.get(id)));
+  }, [level, byId]);
+  const groupMenu = async (key: string) => {
+    if (level?.kind !== 'groups') return;
+    const item = level.items.find((it) => it.key === key);
+    const at = item ? noteFolder(item.ids.map((id) => byId.get(id))) : null;
+    const id = await api.showContextMenu([
+      { id: 'new', label: t('graph.newNote.here'), enabled: !!at },
+      { separator: true },
+      { id: 'open', label: t('graph.newNote.openGroup') },
+    ]);
+    if (id === 'new' && at) setNewNoteAt(at);
+    else if (id === 'open') setGroupAt([...level.at, key]);
+  };
   const mapV = useMemo(() => {
     if (level?.kind !== 'map') return view;
     // Sessions / code / files make sense with what they link to; a note folder stands on its own.
@@ -544,6 +568,11 @@ export default function KnowledgeGraphPanel({
         )}
         <div className="c-panel__actions">
           {onWhatIsThis && <WhatIsThisButton onOpen={onWhatIsThis} />}
+          {onExplorer && enabled.length > 0 && (
+            <Button variant="ghost" onClick={onExplorer} title={t('graph.explorerHint')}>
+              {t('explorer.open')}
+            </Button>
+          )}
           {enabled.length > 0 && (
             <Button
               variant="ghost"
@@ -834,12 +863,25 @@ export default function KnowledgeGraphPanel({
             </GraphLens>
           ))}
           <span className="c-panel__bar-end">
+            <Button
+              variant="ghost"
+              disabled={!levelFolder}
+              title={
+                levelFolder
+                  ? t('graph.newNote.in', { folder: levelFolder.folder || t('graph.newNote.top') })
+                  : t('graph.newNote.none')
+              }
+              onClick={() => levelFolder && setNewNoteAt(levelFolder)}
+            >
+              + {t('graph.newNote')}
+            </Button>
             <Button variant="ghost" onClick={() => setRulesOpen(true)} title={t('graph.groups.editHint')}>
               {rules.length ? t('graph.groups.editN', { n: String(rules.length) }) : t('graph.groups.edit')}
             </Button>
           </span>
         </div>
       )}
+      <NewNoteDialog target={newNoteAt} onClose={() => setNewNoteAt(null)} onOpenNote={onOpenNote} />
       <GroupRulesDialog
         open={rulesOpen}
         rules={rules}
@@ -875,6 +917,7 @@ export default function KnowledgeGraphPanel({
             picked={pickedSet}
             onToggle={(key) => setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]))}
             onOpen={(key) => setGroupAt([...level.at, key])}
+            onContext={(key) => void groupMenu(key)}
           />
         )}
         {!empty && mode === 'week' && week && (

@@ -864,6 +864,7 @@ export default function WorkspacePage() {
             }}
             onSources={() => setSourcesOpen(true)}
             onWhatIsThis={(seed) => setBriefOpen({ seed })}
+            onExplorer={noteExplorer}
           />
         )}
         {previewOpen && !fullscreen.on && !graphFull && !noteFull && project && !project.remote && (
