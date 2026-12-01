@@ -1,0 +1,17 @@
+{
+  "version": "1.4.4",
+  "date": "2026-12-01",
+  "headlines": [
+    {
+      "guideId": "sessions",
+      "title": {
+        "ko": "가이드 화면이 앱처럼 어두워졌어요",
+        "en": "Guide screens now match the dark app"
+      },
+      "body": {
+        "ko": "가이드(⌘/)의 스크린샷과 짧은 영상을 모두 다크 테마로 다시 찍었어요. 이제 앱 화면과 같은 모습으로 기능을 보여줘요.",
+        "en": "Every screenshot and short loop in the guide (⌘/) was recaptured in the dark theme, so features look the way they do in the app."
+      }
+    }
+  ]
+}
