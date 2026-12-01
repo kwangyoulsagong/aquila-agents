@@ -11,7 +11,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = ui[lang].film;
-const chapters = t.chapters.map((c) => ({ ...c, ...media(c.id, lang) }));
+const chapters = t.chapters.map((c) => ({ ...c, ...media(c.id, lang, true) }));
 ---
 
 <section class="section film" id="tour" aria-labelledby="film-title">

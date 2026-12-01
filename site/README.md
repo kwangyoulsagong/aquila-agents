@@ -21,7 +21,7 @@ npm run preview   # serve site/dist
 | `src/i18n/ui.ts`                   | **Every landing string, ko + en.** `en` is typed against `ko`, so a missing key fails `astro check` |
 | `src/content/docs/{en,ko}/docs/**` | Docs pages (MDX). Same path in both languages                                                       |
 | `src/components/docs/Shot.astro`   | `<Shot id="split" />` — a guide screen in the page's language                                       |
-| `src/lib/media.ts`                 | Reads the app's guide media from `../src/features/guide/media` (no copies)                          |
+| `src/lib/media.ts`                 | Guide media: the app's set (`../src/features/guide/media`, docs) and the 2× website set (`src/captures`, homepage), both from `npm run capture` |
 | `src/scripts/motion.ts`            | Lenis smooth scroll, GSAP ScrollTrigger hero, reveal-on-scroll, loop playback                       |
 | `src/styles/site.css`              | Imports `design-system/tokens.css`; adds only the site scale (display type, rhythm)                 |
 | `src/styles/docs.css`              | Maps Starlight's variables onto the app tokens (light + dark)                                       |

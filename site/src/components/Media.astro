@@ -14,7 +14,7 @@ interface Props {
   class?: string;
 }
 const { id, lang, alt, eager = false, class: cls } = Astro.props;
-const m = media(id, lang);
+const m = media(id, lang, true);
 ---
 
 {
@@ -29,8 +29,8 @@ const m = media(id, lang);
       preload={eager ? 'auto' : 'none'}
       aria-label={alt}
       data-autoplay
-      width="960"
-      height="600"
+      width="1920"
+      height="1200"
     />
   ) : (
     <img
@@ -39,8 +39,8 @@ const m = media(id, lang);
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
-      width="960"
-      height="600"
+      width="1920"
+      height="1200"
     />
   )
 }
