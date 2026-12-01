@@ -1,0 +1,28 @@
+{
+  "version": "1.4.2",
+  "date": "2026-12-01",
+  "headlines": [
+    {
+      "guideId": "language",
+      "title": {
+        "ko": "처음 설치하면 Mac 언어로 시작해요",
+        "en": "A fresh install starts in your Mac's language"
+      },
+      "body": {
+        "ko": "새로 설치한 앱이 늘 한국어로 시작하던 걸 고쳤어요. 이제 Mac의 선호 언어에서 한국어와 영어 중 먼저 나오는 쪽으로 시작해요. 이미 쓰고 있다면 그대로이고, ⚙ 설정 → 언어에서 언제든 바꿀 수 있어요.",
+        "en": "A new install no longer always starts in Korean: it picks Korean or English, whichever comes first in your Mac's preferred languages. Nothing changes if you already use the app, and ⚙ Settings → Language switches any time."
+      }
+    },
+    {
+      "guideId": "projects",
+      "title": {
+        "ko": "설정 파일이 깨져도 덮어쓰지 않아요",
+        "en": "A broken settings file is never overwritten"
+      },
+      "body": {
+        "ko": "~/.aquila/config.json을 읽지 못한 상태에서 언어·화면 모드·알림·계정을 바꾸면 파일이 기본값으로 덮어써지던 문제를 고쳤어요. 이제 그동안은 파일에 쓰지 않고 앱을 끌 때까지만 적용돼요. JSON을 고치고 다시 열면 돼요.",
+        "en": "Changing language, appearance, notifications or an account while ~/.aquila/config.json couldn't be read used to replace it with the defaults. Now nothing is written until the file is fixed; the change applies until you quit. Fix the JSON and reopen the app."
+      }
+    }
+  ]
+}
