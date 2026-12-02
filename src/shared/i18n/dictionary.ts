@@ -1158,7 +1158,7 @@ const ko = {
     '노트 맨 위의 frontmatter(status, owner, 날짜…)가 속성 줄로 보여요. 그 자리에서 고치거나 더하고 빼면 그 줄만 바뀌어요. ⌘K → "표 보기"는 노트를 표로 모아 열을 고르고, 정렬·필터(글자, 폴더, 속성, 상태 칩)·묶기를 해요. 칸을 더블클릭하면 바로 고쳐요(그 사이 파일이 바뀌었으면 거절해요).',
   'guide.noteIds.title': '요구사항 ID',
   'guide.noteIds.body':
-    'FE-REQ-030 같은 ID에 밑줄이 생겨요. 정의됨, 중복, 모르는 ID가 다르게 보여요. 올리면 정의한 노트·상태·참조된 노트·세션·파일 수가 카드로 뜨고, ⌘클릭하면 그 노트가 열려요. 정의한 노트 옆 칸의 "참조된 곳"에 그 ID를 쓴 노트가 모이고, 링크 없이 이름만 적힌 곳은 "링크로 바꾸기"로 [[이름]]을 걸어요(확인 후).',
+    'FE-REQ-030 같은 ID에 밑줄이 생겨요. 정의됨, 중복, 모르는 ID가 다르게 보여요. 올리면 정의한 노트·상태·참조된 노트·세션·파일 수가 카드로 뜨고, ⌘클릭하면 그 노트가 열려요. 정의한 노트 옆 칸의 "참조된 곳"에 그 ID를 쓴 노트가 모이고, 링크 없이 이름만 적힌 곳은 "링크로 바꾸기"로 [[이름]]을 걸어요(확인 후). frontmatter에 id:가 있는 노트가 그 ID를 정의하고, 같은 ID로 시작하는 보고서·체크리스트는 중복이 아니라 그 스펙의 문서예요.',
   'guide.noteReview.title': '에이전트가 바꾼 노트 보기',
   'guide.noteReview.body':
     '마지막으로 본 뒤 Claude나 다른 앱이 노트를 고치면 위에 "Claude가 이 노트를 바꿨어요 · +12 −3" 줄이 떠요(다른 앱이면 "밖에서 바뀌었어요"). "변경 보기"로 diff를 보고, 부분마다 "되돌리기"(확인 후) 하거나 "봤어요"로 닫아요. 본 내용은 ~/.aquila에만 저장돼요.',
@@ -2737,7 +2737,7 @@ const en = {
     "A note's frontmatter (status, owner, dates…) shows as property rows at the top. Edit, add or remove one there and only that line changes. ⌘K → Table view lists notes as rows: pick columns, sort, filter (text, folder, property, status chips) and group. Double-click a cell to edit it (refused if the file changed meanwhile).",
   'guide.noteIds.title': 'Requirement IDs',
   'guide.noteIds.body':
-    'IDs like FE-REQ-030 get an underline: defined, duplicate and unknown IDs look different. Hover one for a card with the note that defines it, its status and how many notes, sessions and files refer to it; ⌘-click opens that note. Beside the defining note, Referenced in lists the notes using the ID, and Link turns a plain mention of its name into [[name]] (after you confirm).',
+    'IDs like FE-REQ-030 get an underline: defined, duplicate and unknown IDs look different. Hover one for a card with the note that defines it, its status and how many notes, sessions and files refer to it; ⌘-click opens that note. Beside the defining note, Referenced in lists the notes using the ID, and Link turns a plain mention of its name into [[name]] (after you confirm). A note with id: in its frontmatter defines the ID; reports and checklists named after it are its documents, not duplicates.',
   'guide.noteReview.title': 'Review agent changes to a note',
   'guide.noteReview.body':
     'When Claude or another app changes a note after you last saw it, a "Claude changed this note · +12 −3" bar shows on top ("Changed outside" for another app). Review shows the diff; Revert hunk (after you confirm) or Mark as seen. What you saw is kept in ~/.aquila only.',

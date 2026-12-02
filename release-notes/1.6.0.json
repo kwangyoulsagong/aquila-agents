@@ -1,0 +1,40 @@
+{
+  "version": "1.6.0",
+  "date": "2026-12-02",
+  "headlines": [
+    {
+      "guideId": "specs",
+      "title": {
+        "ko": "스펙 보드: 스펙이 어디까지 왔는지 한눈에",
+        "en": "Spec board: how far along each spec is"
+      },
+      "body": {
+        "ko": "그래프 패널이 '스펙'이 되어 할 일 / 진행 중 / 완료 보드로 열려요. 같은 ID의 보고서·체크리스트는 카드 하나로 묶이고, 맨 위 '손봐야 할 것'에 답을 기다리는 세션, 완료인데 체크가 남은 스펙, 작업은 끝났는데 아직 진행 중인 스펙처럼 확실한 것만 모아요. 카드를 끌면 파일이 그 폴더로 옮겨져요(되돌리기 가능). 좁은 패널에선 목록으로 보여요.",
+        "en": "The graph panel is now Specs and opens on a To do / In progress / Done board. Reports and checklists with the same ID fold into one card, and 'Needs a look' on top lists only what is certain: a session waiting for you, done with boxes open, work finished but still in progress. Drag a card and its file moves to that folder (Undo is right there). A narrow panel shows it as a list."
+      }
+    },
+    {
+      "guideId": "specs",
+      "media": "specs",
+      "title": {
+        "ko": "체크 말고 실제 근거",
+        "en": "Evidence, not just ticks"
+      },
+      "body": {
+        "ko": "에이전트가 체크한 개수는 '자기 보고'로 따로 보여 주고, 그 옆에 실제 근거를 붙여요. 스펙 ID가 적힌 커밋, 그 스펙을 고친 세션이 바꾼 파일, 그 세션에서 돌린 테스트와 통과·실패예요. 완료로 옮긴 뒤 스펙 본문이 바뀌면 '완료 뒤 스펙이 바뀜'으로 알려 줘요.",
+        "en": "What the agent ticked shows as self-reported, with real evidence beside it: commits naming the spec's ID, files the editing sessions changed, and the tests those sessions ran and how they ended. A spec whose text changes after it moved to Done is flagged."
+      }
+    },
+    {
+      "guideId": "refine",
+      "title": {
+        "ko": "구조를 설명하는 그림",
+        "en": "Figures that explain how it's built"
+      },
+      "body": {
+        "ko": "AI에게 물어보기에 '지도 위에 타일맵, 그 위에 뷰포트가 있는 구조를 그려 줘. 타일 하나는 오른쪽에 꺼내서'처럼 말하면, 층을 쌓은 그림에 설명할 부분을 옆으로 꺼내 숫자와 함께 보여 줘요. 변화는 ①②③ 단계 칸으로, 애니메이션은 요청할 때만 그려요.",
+        "en": "In Ask AI, say 'draw the map with its tile layer and the viewport on top, and take one tile out to the right' for a figure with the layers stacked and the explained part drawn beside it with its numbers. Changes come as ① ② ③ panels; animation only when you ask."
+      }
+    }
+  ]
+}
