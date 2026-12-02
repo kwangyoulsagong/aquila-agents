@@ -385,6 +385,18 @@ const ko = {
   'spec.attention.less': '줄이기',
   'spec.attention.hidden': '나중에로 숨긴 {n}개 보기',
   'spec.moves': '옮기기',
+  'spec.flag.changedAfterDone': '완료 뒤 스펙이 바뀜',
+  'spec.why.changedAfterDone': '완료로 옮긴 뒤 스펙 본문이 바뀌었어요(체크 표시나 status 변경은 빼고). 구현이 새 내용과 맞는지 보고, 맞으면 "다시 확인함"을 눌러요.',
+  'spec.reverify': '다시 확인함',
+  'spec.commits': '커밋 {n}',
+  'spec.commitsTitle': '이 ID가 적힌 커밋 {n}',
+  'spec.tests': '테스트',
+  'spec.tests.ok': '{command} · 통과 · {when}',
+  'spec.tests.error': '{command} · 실패 · {when}',
+  'spec.tests.pending': '{command} · 결과 없음 · {when}',
+  'spec.tests.none': '이 스펙을 고친 세션에서 테스트를 돌린 기록이 없어요.',
+  'spec.tests.codex': 'Codex 세션의 명령 기록은 읽지 않아요.',
+  'spec.stage.commits': '커밋 {n}',
   'spec.later': '나중에',
   'spec.detail': '스펙 상세',
   'spec.stages': '진행 단계',
@@ -1158,7 +1170,7 @@ const ko = {
     '에디터는 노트를 문서처럼 보여 줘요: 가운데 단, 제목과 폴더·수정일, 콜아웃·코드·표 카드, 체크박스, [[링크]] 알약. 읽기 모드(⌘E)는 Markdown 기호를 모두 숨기고 편집을 잠가요. 링크와 체크박스는 그대로 눌러져요. 한 번 더 누르면 편집으로 돌아와요.',
   'guide.refine.title': 'AI로 다듬기 · 다이어그램',
   'guide.refine.body':
-    '에디터 머리의 AI나 우클릭으로 선택한 글(없으면 커서 문단, 또는 노트 전체)을 다듬어요. 다듬기·간결하게·맞춤법·보기 좋게 정리는 바로 고쳐 넣고 되돌리기(⌘Z)로 돌아가요. AI에게 물어보기는 채팅으로 "이 문구 말고…", "흐름도로 바꿔줘"처럼 말하면 고쳐 넣어요. 이미지를 붙여넣거나 끌어다 놓으면 첨부돼요. 도식은 mermaid로 그려서 에디터 안에서 그림으로 보이고(클릭하면 코드), 아키텍처는 실제 서비스 아이콘(AWS, React, Claude…)으로 그려요. "지도 타일이 어떻게 로드되는지" 같은 동작 그림은 움직이는 그림으로 넣고, 몇 번 재생된 뒤 멈춰요(↻로 다시). 도식은 Markdown 코드, 그림은 노트 옆 SVG 파일로 저장돼요.',
+    '에디터 머리의 AI나 우클릭으로 선택한 글(없으면 커서 문단, 또는 노트 전체)을 다듬어요. 다듬기·간결하게·맞춤법·보기 좋게 정리는 바로 고쳐 넣고 되돌리기(⌘Z)로 돌아가요. AI에게 물어보기는 채팅으로 "이 문구 말고…", "흐름도로 바꿔줘"처럼 말하면 고쳐 넣어요. 이미지를 붙여넣거나 끌어다 놓으면 첨부돼요. 도식은 mermaid로 그려서 에디터 안에서 그림으로 보이고(클릭하면 코드), 아키텍처는 실제 서비스 아이콘(AWS, React, Claude…)으로 그려요. "지도 위 타일맵과 뷰포트" 같은 구조·동작 설명 그림은 층으로 쌓고 설명할 부분을 옆에 꺼내 그려요(움직이게 해 달라고 하면 애니메이션, ↻로 다시 재생). 도식은 Markdown 코드, 그림은 노트 옆 SVG 파일로 저장돼요.',
   'guide.templates.title': '템플릿',
   'guide.templates.body':
     '에디터 머리의 템플릿 → "지금 노트를 템플릿으로 저장…"에 이름을 적으면 템플릿이 돼요(여러 개, 같은 이름은 바꿔 써요). 제목·id·날짜는 {{title}}·{{id}}·{{date}}로 바뀌어요. 템플릿 이름을 고르면 지금 노트에 넣어요: 아직 비어 있으면 템플릿 전체로, 쓰던 노트면 커서 줄 아래에. 소스 설정에서 고치고 지우며, 새 노트를 만들 때도 써요.',
@@ -1170,7 +1182,7 @@ const ko = {
     '탭 바의 ⧉ 확장(또는 ⌘K → 확장 패널 보기)에 내가 만든 작은 패널(타이머, CPU 측정기, 미니 게임…)을 띄워요. "새 확장"이 ~/.aquila/extensions에 틀과 API 설명을 만들고 그 폴더에서 Claude 탭을 열어 줘요. 처음엔 권한을 보고 켜요. 확장은 격리돼서 터미널 출력을 읽거나 세션에 쓸 수 없고, 적힌 도메인 말고는 인터넷도 못 써요. ⇱로 떼어 내 항상 위 투명 창으로 띄우고, 사이드바 칩에 짧은 값을 보여요.',
   'guide.specs.title': '스펙 보드',
   'guide.specs.body':
-    '탭 줄의 ◉ 스펙(⌘⇧N)을 열면 스펙이 할 일 / 진행 중 / 완료 칸으로 보여요. specs/to-do · in-progress · done 같은 상태 폴더의 노트나 id와 status가 있는 노트가 스펙이고, 같은 ID의 보고서·체크리스트는 그 카드 하나에 묶여요. 카드에는 에이전트가 체크한 개수, 마지막 세션, 실제로 바뀐 파일 수가 보여요. 맨 위 "손봐야 할 것"은 확실한 것만 모아요: 답을 기다리는 세션, 완료인데 체크가 남음, 작업은 끝났는데 아직 진행 중, 체크는 다 됐는데 바뀐 파일 없음, 7일째 움직임 없음. 카드를 누르면 작업한 세션(탭으로·이어 하기)과 남은 체크가 보이고, Claude로 처리는 경고까지 붙여 넘겨요. 카드를 다른 칸으로 끌거나 오른쪽 클릭하면 파일이 그 폴더로 옮겨져요(되돌리기 가능). 좁은 패널에선 목록으로 보여요.',
+    '탭 줄의 ◉ 스펙(⌘⇧N)을 열면 스펙이 할 일 / 진행 중 / 완료 칸으로 보여요. specs/to-do · in-progress · done 같은 상태 폴더의 노트나 id와 status가 있는 노트가 스펙이고, 같은 ID의 보고서·체크리스트는 그 카드 하나에 묶여요. 카드에는 에이전트가 체크한 개수, 마지막 세션, 실제로 바뀐 파일 수와 이 ID가 적힌 커밋 수가 보이고, 상세에는 그 세션에서 돌린 테스트와 결과가 보여요. 맨 위 "손봐야 할 것"은 확실한 것만 모아요: 답을 기다리는 세션, 완료인데 체크가 남음, 작업은 끝났는데 아직 진행 중, 체크는 다 됐는데 바뀐 파일 없음, 7일째 움직임 없음. 카드를 누르면 작업한 세션(탭으로·이어 하기)과 남은 체크가 보이고, Claude로 처리는 경고까지 붙여 넘겨요. 카드를 다른 칸으로 끌거나 오른쪽 클릭하면 파일이 그 폴더로 옮겨져요(되돌리기 가능). 좁은 패널에선 목록으로 보여요.',
   'guide.explorer.title': '노트 탐색기',
   'guide.explorer.body':
     '탭 줄의 ☰ 탐색기 버튼(그래프 옆, 또는 ⌘⇧O)이나 에디터 머리의 ▤로 여는 "파일 목록" 칸에서 지금 탭 프로젝트의 노트를 폴더 트리로 봐요. 새 노트(형제 ID 다음 번호를 제안: FE-REQ-031), 새 폴더, 이름 바꾸기(F2), 끌어서 옮기기, 고정, Finder에서 보기, 휴지통(항상 물어봐요)을 해요. 이름을 바꾸거나 옮기면 그 노트로 가는 링크를 고칠지 물어보고, 링크 부분만 바꿔요. ⌘Z로 되돌려요. 위 필터는 경로·제목·ID로 찾아요.',
@@ -1946,6 +1958,18 @@ const en = {
   'spec.attention.less': 'Fewer',
   'spec.attention.hidden': 'Show {n} put off with Later',
   'spec.moves': 'Move',
+  'spec.flag.changedAfterDone': 'Spec changed after it was done',
+  'spec.why.changedAfterDone': 'The spec text changed after it moved to Done (ticks and status changes aside). Check the build still matches it, then click "Re-checked".',
+  'spec.reverify': 'Re-checked',
+  'spec.commits': '{n} commits',
+  'spec.commitsTitle': 'Commits naming this ID ({n})',
+  'spec.tests': 'Tests',
+  'spec.tests.ok': '{command} · passed · {when}',
+  'spec.tests.error': '{command} · failed · {when}',
+  'spec.tests.pending': '{command} · no result · {when}',
+  'spec.tests.none': 'No test run recorded in the sessions that edited this spec.',
+  'spec.tests.codex': "Codex sessions' commands aren't read.",
+  'spec.stage.commits': '{n} commits',
   'spec.later': 'Later',
   'spec.detail': 'Spec detail',
   'spec.stages': 'Stages',
@@ -2725,7 +2749,7 @@ const en = {
     'The editor shows a note like a document: a centred column, the title with its folder and edit date, callout, code and table cards, checkboxes and [[link]] pills. Reading mode (⌘E) hides all Markdown and locks editing; links and checkboxes still work. Press it again to edit.',
   'guide.refine.title': 'Refine with AI · diagrams',
   'guide.refine.body':
-    'AI in the editor head, or right-click: refine the selection (else the paragraph, or the whole note). Polish, Make concise, Fix spelling and Organize go in at once; Undo (⌘Z) takes them back. Ask AI is a chat: say "not this wording…" or "turn this into a flow chart" and it rewrites the text. Paste or drop images to attach them. Diagrams are drawn as mermaid and show as pictures in the editor (click for the code); architectures get real service icons (AWS, React, Claude…). A picture of how something works ("how map tiles load") moves, plays a few times and rests (↻ plays it again). Diagrams stay Markdown code; pictures are SVG files next to the note.',
+    'AI in the editor head, or right-click: refine the selection (else the paragraph, or the whole note). Polish, Make concise, Fix spelling and Organize go in at once; Undo (⌘Z) takes them back. Ask AI is a chat: say "not this wording…" or "turn this into a flow chart" and it rewrites the text. Paste or drop images to attach them. Diagrams are drawn as mermaid and show as pictures in the editor (click for the code); architectures get real service icons (AWS, React, Claude…). A figure of how something works ("the map, its tile layer and the viewport") stacks the layers and takes the part it explains out beside it (ask for an animation and it moves; ↻ replays). Diagrams stay Markdown code; pictures are SVG files next to the note.',
   'guide.templates.title': 'Templates',
   'guide.templates.body':
     'Templates in the editor head → "Save this note as a template…": name it and it is one (keep many; the same name replaces). The title, id and dates become {{title}}, {{id}} and {{date}}. Pick a template to put it in this note: a note with nothing written yet becomes it, otherwise it goes in below the cursor line. Edit or delete them in the source settings; new notes use them too.',
@@ -2737,7 +2761,7 @@ const en = {
     '⧉ Extensions in the tab bar (or ⌘K → Show extensions panel) shows small panels you make: a timer, a CPU meter, a mini game. New extension writes a template and the API notes to ~/.aquila/extensions and opens a Claude tab in that folder. You review its permissions before it runs. Extensions are sandboxed: they can’t read terminal output or write to a session, and reach only the domains they list. ⇱ floats one in its own always-on-top, see-through window; the sidebar chip shows a short value.',
   'guide.specs.title': 'Spec board',
   'guide.specs.body':
-    '◉ Specs in the tab bar (⌘⇧N) shows your specs in To do / In progress / Done. A spec is a note in a status folder (specs/to-do · in-progress · done) or a note with an id and a status; reports and checklists with the same ID fold into its card. Cards show what the agent ticked, the last session and how many files really changed. "Needs a look" on top lists only what is certain: a session waiting for you, done with boxes open, work finished but still in progress, every box ticked but no file changed, no activity for 7 days. Click a card for the sessions that worked on it (Go to tab, Resume) and what is left; Handle with Claude pastes the flag too. Drag or right-click a card to move its file to another column (Undo is right there). A narrow panel shows it as a list.',
+    '◉ Specs in the tab bar (⌘⇧N) shows your specs in To do / In progress / Done. A spec is a note in a status folder (specs/to-do · in-progress · done) or a note with an id and a status; reports and checklists with the same ID fold into its card. Cards show what the agent ticked, the last session, how many files really changed and commits naming the ID; the detail shows the tests those sessions ran and how they ended. "Needs a look" on top lists only what is certain: a session waiting for you, done with boxes open, work finished but still in progress, every box ticked but no file changed, no activity for 7 days. Click a card for the sessions that worked on it (Go to tab, Resume) and what is left; Handle with Claude pastes the flag too. Drag or right-click a card to move its file to another column (Undo is right there). A narrow panel shows it as a list.',
   'guide.explorer.title': 'Note explorer',
   'guide.explorer.body':
     "The Files column (☰ Explorer in the tab bar next to Graph, ⌘⇧O, or ▤ in the editor head) shows the current tab's project notes as a folder tree. New note (suggests the next ID after its siblings: FE-REQ-031), New folder, Rename (F2), drag to move, Pin, Reveal in Finder, Move to Trash (always asks). After a rename or move it asks to fix the links to that note and changes only the links. ⌘Z undoes. The filter on top finds by path, title or ID.",

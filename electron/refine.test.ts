@@ -74,9 +74,12 @@ describe('drawn images', () => {
 });
 
 describe('moving pictures', () => {
-  it('asks for SMIL motion with an end, and its own background', () => {
+  it('draws a still explanatory figure (steps as panels), SMIL only when asked, and its own background', () => {
     const p = refinePrompt({ text: 'a', mode: 'custom', instruction: '타일 동작 그림', whole: false });
-    expect(p).toContain('map tiles around a viewport');
+    expect(p).toContain('a still SVG as below, an explanatory figure');
+    expect(p).toContain('an exploded view');
+    expect(p).toContain('2–4 numbered panels side by side');
+    expect(p).toContain('Animate only when the user asks');
     expect(p).toContain('repeatCount="3"');
     expect(p).toContain('<rect rx="12" fill="#f6f7f9"/>');
   });

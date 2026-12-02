@@ -39,7 +39,7 @@ fold into that spec's card as "3 docs". So thousands of agent-written notes stil
 | Title | |
 | Agent ticked 7/9 | Checkboxes in the spec and its documents — **as the agent ticked them**, not proof. |
 | Last session | Its status dot and "Claude · 2 h ago", or "working" / "waiting for you" while it's open. |
-| 5 files · Report | Files changed by the sessions that edited the spec, and whether there's a report. |
+| 5 files · 2 commits · Report | Files changed by the sessions that edited the spec, commits whose message names its ID (last 180 days), and whether there's a report. |
 | A flag | Why it needs a look, if it does. |
 
 Done shows the last 7 days; a button below opens the rest. Typing in the panel's search filters cards by ID or title.
@@ -59,7 +59,8 @@ The top of the board gathers flagged specs, most urgent first. **Only what is ce
 |---|---|
 | A session is waiting for you | A session working on this spec is waiting for your answer. **Go to tab** takes you there. |
 | Done · N boxes open | It's in Done but has unticked boxes. |
-| All ticked · no file changed | The agent ticked every box, but no session on this spec changed a code file. |
+| All ticked · no file changed | The agent ticked every box, but no session on this spec changed a code file and no commit names its ID. |
+| Spec changed after it was done | The spec text changed after it moved to Done (ticks and status changes aside). Check the build still matches, then click **Re-checked**. |
 | Work finished · still in progress | The session that edited it has finished, and there's a report or every box is ticked. |
 | All ticked · still in progress | Every box is ticked but it hasn't moved. |
 | Folder says … · status says … | The folder and the frontmatter status disagree. |
@@ -79,6 +80,8 @@ Click a card and its detail opens over the board's right side (covering it in a 
 - **Stages:** spec → tasks → built → report → done, each with what proves it (boxes, sessions, the report's time).
 - **Left to do:** unticked boxes from the spec and its checklists.
 - **Sessions on this spec:** edited or only mentioned, files changed. **Go to tab** while it's open, **Resume** after.
+- **Tests:** test runs (npm test, vitest, pytest, go test…) in the Claude sessions that edited it, passed or failed — or that none ran.
+- **Commits:** commits whose message names the ID (`feat: FE-REQ-030 …`). Put the ID in your commits and they count as evidence.
 - **Changed files, same-ID documents:** click a document to open it in the editor.
 - **Handle with Claude:** pastes the spec with its flag, what's left and the last session into a new Claude tab. Nothing
   is sent until you press Enter.

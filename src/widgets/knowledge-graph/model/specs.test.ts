@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '@/shared/api';
-import { buildSpecs, columnCards, moveTarget, openTasks, statusFolder } from './specs';
+import { buildSpecs, columnCards, moveTarget, openTasks, statusFolder, testRuns } from './specs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 100 * DAY;
@@ -158,5 +158,38 @@ describe('moveTarget / columnCards', () => {
 describe('openTasks', () => {
   it('lists open checkboxes outside code', () => {
     expect(openTasks('- [ ] a\n- [x] b\n```\n- [ ] c\n```\n1. [ ] d')).toEqual(['a', 'd']);
+  });
+});
+
+describe('evidence', () => {
+  const spec = note('specs/done/FE-10.md', { refIds: ['FE-10'], tasks: { done: 2, total: 2 }, bodyKey: 'b2' });
+  const s = session('s10');
+  const edges = [changed(s.id, spec.id)];
+  const commit = { projectId: 'p', sha: 'abc', at: NOW, subject: 'feat: FE-10', ids: ['FE-10'] };
+
+  it('a commit naming the ID is evidence: no "no file changed" flag, and it shows on the spec (same project only)', () => {
+    expect(buildSpecs([spec, s], edges, { now: NOW }).specs[0]!.flags).toContain('noDiff');
+    const d = buildSpecs([spec, s], edges, { now: NOW, commits: [commit], projectOf: () => 'p' });
+    expect(d.specs[0]!.commits).toEqual([commit]);
+    expect(d.specs[0]!.flags).not.toContain('noDiff');
+    expect(buildSpecs([spec], [], { now: NOW, commits: [commit], projectOf: () => 'q' }).specs[0]!.commits).toEqual([]);
+  });
+
+  it('flags a done spec whose body changed since it was first seen in Done', () => {
+    const key = 's:FE-10';
+    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b2']]) }).specs[0]!.flags).toEqual([]);
+    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b1']]) }).specs[0]!.flags).toEqual(['changedAfterDone']);
+    expect(buildSpecs([spec], [], { now: NOW }).specs[0]!.key).toBe(key);
+  });
+
+  it('picks test runs among commands, newest first', () => {
+    const cmds = [
+      { command: 'ls', state: 'ok' },
+      { command: 'npm test', state: 'error' },
+      { command: 'git status', state: 'ok' },
+      { command: 'npx vitest run src/a.test.ts', state: 'ok' },
+      { command: 'cargo test -p core', state: 'ok' },
+    ];
+    expect(testRuns(cmds).map((c) => c.command)).toEqual(['cargo test -p core', 'npx vitest run src/a.test.ts', 'npm test']);
   });
 });

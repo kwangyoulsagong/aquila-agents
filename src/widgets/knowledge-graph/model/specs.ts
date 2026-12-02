@@ -1,4 +1,4 @@
-import type { GraphNode, SessionStatus } from '@/shared/api';
+import type { GraphNode, SessionStatus, SpecCommit } from '@/shared/api';
 
 // Spec board: the specs of spec-driven work (an agent implements a spec, writes a report) as cards by status. A spec
 // is a note in a status folder (`specs/in-progress/…`) or a note with an ID and a status (`id: FE-REQ-030`,
@@ -16,6 +16,7 @@ export type SpecFlag =
   | 'waiting'
   | 'doneOpen'
   | 'noDiff'
+  | 'changedAfterDone'
   | 'workPassed'
   | 'checkedNotDone'
   | 'mismatch'
@@ -25,6 +26,7 @@ export const SPEC_FLAGS: readonly SpecFlag[] = [
   'waiting',
   'doneOpen',
   'noDiff',
+  'changedAfterDone',
   'workPassed',
   'checkedNotDone',
   'mismatch',
@@ -36,6 +38,7 @@ export const FLAG_TONE: Record<SpecFlag, 'error' | 'waiting' | 'idle'> = {
   waiting: 'waiting',
   doneOpen: 'error',
   noDiff: 'error',
+  changedAfterDone: 'waiting',
   workPassed: 'waiting',
   checkedNotDone: 'waiting',
   mismatch: 'waiting',
@@ -60,6 +63,12 @@ export interface SpecSession {
 export interface SpecItem {
   /** The spec note's graph node id. */
   id: string;
+  /** Stable across moves: `<sourceId>:<ID>` (or the path when it has none). */
+  key: string;
+  /** Body fingerprint (no frontmatter, no tick marks). */
+  bodyKey?: string;
+  /** Commits in its project whose message names its ID, newest first. */
+  commits: SpecCommit[];
   path: string;
   sourceId: string;
   /** Inside its source, `/`-separated. */
@@ -97,6 +106,11 @@ export interface SpecOptions {
   /** In progress with no activity for this long: "stale". */
   staleMs?: number;
   live?: ReadonlyMap<string, { tabId: string; status: SessionStatus }>;
+  /** Commits naming IDs (spec board evidence) and the project a source belongs to, to match them. */
+  commits?: readonly SpecCommit[];
+  projectOf?: (sourceId: string) => string | undefined;
+  /** Body fingerprints taken when each spec was first seen in Done (by `key`): a different one now = edited since. */
+  doneKeys?: ReadonlyMap<string, string>;
 }
 
 export const STALE_DAYS = 7;
@@ -174,7 +188,7 @@ export function buildSpecs(
   // 1. Specs and the notes that could be their documents.
   type Draft = Omit<
     SpecItem,
-    'docs' | 'sessions' | 'files' | 'hasReport' | 'lastActivity' | 'flags' | 'tasks'
+    'docs' | 'sessions' | 'files' | 'hasReport' | 'lastActivity' | 'flags' | 'tasks' | 'key' | 'bodyKey' | 'commits'
   > & {
     node: GraphNode;
     fmColumn: SpecColumn | null;
@@ -248,6 +262,9 @@ export function buildSpecs(
     }
   }
 
+  const commitsById = new Map<string, SpecCommit[]>();
+  for (const c of opts.commits ?? []) for (const id of c.ids) commitsById.set(id, [...(commitsById.get(id) ?? []), c]);
+
   const specs: SpecItem[] = drafts.map((d) => {
     const key = d.specId ? `${d.sourceId}\0${d.specId.toUpperCase()}` : '';
     const docs = (key && docsOf.get(key)) || [];
@@ -297,7 +314,15 @@ export function buildSpecs(
     // A session on it waits for an answer: what needs you now comes first (agent tools lead with it too).
     if (sessions.some((s) => s.live?.status === 'waiting')) flags.push('waiting');
     if (d.column === 'done' && tasks && tasks.done < tasks.total) flags.push('doneOpen');
-    if (allTicked && sessions.length > 0 && files.length === 0 && !active) flags.push('noDiff');
+    const project = opts.projectOf?.(d.sourceId);
+    const commits = d.specId
+      ? (commitsById.get(d.specId.toUpperCase()) ?? []).filter((c) => !project || c.projectId === project)
+      : [];
+    if (allTicked && sessions.length > 0 && files.length === 0 && commits.length === 0 && !active) flags.push('noDiff');
+    const specKey = `${d.sourceId}:${d.specId ? d.specId.toUpperCase() : d.rel}`;
+    const baseline = opts.doneKeys?.get(specKey);
+    const bodyKey = d.node.bodyKey;
+    if (d.column === 'done' && baseline && bodyKey && baseline !== bodyKey) flags.push('changedAfterDone');
     const workPassed = d.column !== 'done' && editors.length > 0 && !active && (hasReport || allTicked);
     if (workPassed) flags.push('workPassed');
     else if (d.column !== 'done' && allTicked && !active) flags.push('checkedNotDone');
@@ -317,7 +342,19 @@ export function buildSpecs(
       via: d.via,
       ...(d.folder ? { folder: d.folder } : {}),
     };
-    return { ...rest, ...(tasks ? { tasks } : {}), docs, sessions, files, hasReport, lastActivity, flags };
+    return {
+      ...rest,
+      key: specKey,
+      ...(bodyKey ? { bodyKey } : {}),
+      commits,
+      ...(tasks ? { tasks } : {}),
+      docs,
+      sessions,
+      files,
+      hasReport,
+      lastActivity,
+      flags,
+    };
   });
 
   specs.sort((a, b) => b.lastActivity - a.lastActivity || a.title.localeCompare(b.title));
@@ -352,4 +389,13 @@ export function openTasks(text: string, max = 20): string[] {
     if (out.length >= max) break;
   }
   return out;
+}
+
+/** A command that runs tests or the project's checks (npm test / run check, vitest, pytest, go test, cargo test…). */
+const TEST_RE =
+  /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|check|ci|vitest|jest)\b|npx\s+(?:vitest|jest|playwright\s+test)|vitest|jest|pytest|mocha|go\s+test|cargo\s+test|dotnet\s+test|swift\s+test|deno\s+test|rspec|phpunit|make\s+(?:test|check)|(?:mvn|gradle|\.\/gradlew)\b[^|;&]*\btest)\b/;
+
+/** The test runs among a session's commands, newest first (at most `max`). */
+export function testRuns<T extends { command: string; at?: number; state: string }>(commands: readonly T[], max = 3): T[] {
+  return commands.filter((c) => TEST_RE.test(c.command)).reverse().slice(0, max);
 }

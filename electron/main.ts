@@ -54,6 +54,7 @@ import {
 import { markGuideOffered, readGuideState } from './guide';
 import { releaseNotesState, usedBefore, writeLastSeen } from './releaseNotes';
 import { startUpdater } from './updater';
+import { specCommits } from './spec-commits';
 import {
   displayTitle,
   HistoryIndex,
@@ -1090,6 +1091,13 @@ app.whenReady().then(async () => {
     if (hook.event === 'Stop' || hook.event === 'SessionEnd') appTouched();
   };
   // Daily note (T70): today's sessions (local and the last SSH scan) appended to the day's note, on the button only.
+  ipcMain.handle(IPC.specCommits, (_e, ids: unknown) => {
+    const wanted = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
+    const projects = loadConfig()
+      .projects.filter((p) => !p.remote && wanted.includes(p.id))
+      .map((p) => ({ id: p.id, root: path.resolve(expand(p.path)) }));
+    return specCommits(projects);
+  });
   ipcMain.handle(IPC.graphDailyNote, async (_e, sourceId: string | null) => {
     // The source picked in the graph, else one with a day template (a journal), else the first.
     const ids = graph.enabledIds();

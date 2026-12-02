@@ -34,6 +34,11 @@ export interface ParsedNote {
   status?: string;
   /** Spec board: Markdown checkboxes outside code (`- [x]` done / all). Absent when the note has none. */
   tasks?: { done: number; total: number };
+  /**
+   * Spec board: a fingerprint of the body that ignores the frontmatter, tick marks and trailing spaces — so ticking a
+   * box or changing `status:` doesn't count as the spec changing, and editing its text does.
+   */
+  bodyKey: string;
   /** Words that look like code (`useWorkspace`, `parse_note`, `apply.ts`): matched against project code names. */
   idents: string[];
   /** Lowercased body (no frontmatter, no `[[links]]`) to find other notes' titles in. */
@@ -161,6 +166,22 @@ function mdTarget(href: string): string | null {
 
 const tagKey = (key: string) => /^tags?$/i.test(key);
 
+/** FNV-1a over the body with tick marks cleared and lines right-trimmed (16 hex chars: two 32-bit passes). */
+export function bodyKey(body: string): string {
+  const text = body
+    .replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[xX]\]/gm, '$1[ ]')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x01000197) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
 /**
  * Parses one note. `fileName` (`2026-11-20 sync.md`) is the title fallback when there's no frontmatter `title`
  * and no `# H1`.
@@ -279,6 +300,7 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     ...(fmId ? { fmId } : {}),
     ...(status ? { status } : {}),
     ...(tasksTotal ? { tasks: { done: tasksDone, total: tasksTotal } } : {}),
+    bodyKey: bodyKey(body),
     idents: [...idents],
     text: body.replace(WIKI, ' ').toLowerCase(),
   };

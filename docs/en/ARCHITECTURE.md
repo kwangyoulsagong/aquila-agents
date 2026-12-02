@@ -646,6 +646,14 @@ it; node-link views only win for neighbours and paths; agent-ticked boxes are se
   ↑↓ / j k step, Esc closes and focus returns to the card (`data-spec`); a waiting session is the first flag (fix: Go to
   tab); the attention row shows 3 then "+N more"; Later lasts until the spec's last activity changes; right-click a card
   for the moves (dragging is never the only way); the detail always lists the other moves.
+- **Evidence beyond the ticks:** `electron/spec-commits.ts` reads each local project's `git log` (180 days, 3,000
+  commits, subjects only, cached 30 s) for IDs (`spec:commits`); a spec's commits are those in its project naming its
+  ID, and they also count against "all ticked, no file changed". The detail reads the editing Claude sessions'
+  transcripts (`historyTranscript`, T59 commands) for test runs (`testRuns`: npm/pnpm/yarn test·check, vitest, jest,
+  pytest, go/cargo/dotnet/swift test, rspec, phpunit, make test…) and their outcome.
+- **Changed after it was done:** notes carry `bodyKey` (FNV over the body without frontmatter, tick marks or trailing
+  spaces). The first time a spec is seen in Done its key is kept (`aquila.specs.doneKeys`, by `<source>:<ID>`); a
+  different key later flags it; "Re-checked" takes the new one; leaving Done drops it.
 - Smoke (notes): SB-001 all ticked in progress → flagged with its report bundled → Move to Done moves the file → Undo.
 
 ## The app in the graph (T70)
@@ -799,8 +807,9 @@ small panels; **nothing is bundled** — `~/.aquila/extensions/<id>/` holds what
 - **Mermaid:** ` ```mermaid ` off the cursor is a block widget (`model/mermaid.ts`, in the table field). The library
   loads on the first diagram (own chunk), `securityLevel: strict`; drawn SVGs are cached per source + theme.
 - **Architecture drawings:** "Ask" draws them as flowcharts (dagre: layered, Brandes–Köpf, straight segments) with Iconify `logos` icon nodes (`@iconify-json/logos`, loaded on the first diagram) and subgraphs as dashed zones. `electron/diagram-icons.ts` checks each icon against the real set before the text goes in: the closest real name (square mark first), else a plain node; logos drawn with `<mask>` count as missing (the sanitizer blanks them).
-- **Moving pictures:** a picture of how something works (map tiles around a viewport, a cache filling) is an SVG
-  animated with SMIL only, so it runs inside `<img>` with no script. `cleanSvg` caps every `repeatCount` at 3, drops
+- **Explanatory figures:** a figure of how something works or is built is a still SVG by default: layers stacked as an
+  exploded view, the explained part taken out beside it on a leader line, numbered panels for change over time. Only
+  when the user asks for an animation is it animated, with SMIL only, so it runs inside `<img>` with no script. `cleanSvg` caps every `repeatCount` at 3, drops
   `repeatDur` and CSS animations / `@keyframes` (they can't be told to stop). The editor wraps SVG images
   (`ImageWidget`): ↻ replays with a fresh `?run=n` URL (the protocol ignores the query); with reduced motion or the
   power saver it asks for `?still`, which the `aquila-note:` handler serves through `stillSvg` (animation elements

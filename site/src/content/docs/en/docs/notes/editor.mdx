@@ -98,14 +98,16 @@ Each run is one hidden Claude call (no tools, nothing kept). The editor puts the
 
 Ask for an architecture and it draws one with real service icons (AWS, GCP, React, Next.js, FastAPI, Claude, OpenAI, Postgres, Redis, Kafka…): zones in dashed frames, lines routed around nodes at right angles. An icon name that doesn't exist is swapped for the closest real one, or a plain box, before it goes in.
 
-It also draws **pictures of how something works**. Ask "show how map tiles load as a moving picture" and you get a
-viewport that slides while the tiles coming into view turn from loading to loaded. It suits anything motion explains:
-caches, queues, virtual scrolling, retries. When the steps matter more than the motion, it draws numbered panels
-(① ② ③) instead.
+It also draws **figures that explain how something works or is built**. Ask "draw the map with its tile layer and the
+viewport on top, and take one tile out to the right to explain it" and it stacks map → tile layer → viewport as layers,
+highlights the tile, and draws it larger beside the figure on a leader line from exactly there, with its numbers
+(256 × 256 px, z/x/y). It suits caches, queues, virtual scrolling — anything a structure explains. When a change over
+time is the point, it draws numbered panels in the same layout (① before ② moved ③ after).
 
-- The picture plays a few times, then rests. Hover it and click **↻** to play it again.
-- With reduced motion or [battery saver](/en/docs/workspace/restore-and-power/#battery-saver) on, it shows still.
-- It is saved as a script-free SVG file in `attachments/` next to the note, and moves in other apps and on GitHub too.
+- Figures are still by default. Say "animated" or "make it move" for a moving one: it plays a few times, then rests;
+  hover it and click **↻** to play it again; with reduced motion or
+  [battery saver](/en/docs/workspace/restore-and-power/#battery-saver) on it shows still.
+- It is saved as a script-free SVG file in `attachments/` next to the note, and shows the same in other apps and on GitHub.
 
 ## Templates
 

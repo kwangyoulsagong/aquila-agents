@@ -1120,6 +1120,7 @@ save byte-exact, add the conveniences on top. Built in parallel worktrees, merge
 - **Done:** ⌘⇧N opens on the board; a flagged spec's fix moves its file; Undo moves it back.
   Checked against a second research pass (`reports/스펙 보드 사용성 검증.md`, verdict: yes with changes): board / list
   toggle by width, drawer keys and focus, a timed Later, a capped attention row, right-click moves, a waiting flag.
-  _Left over: external evidence on cards (commit IDs, test runs, PR / checks) and an "unreviewed diff" queue;
-  "spec edited after it was built" (a body hash kept per spec) and commit-ID scanning are not in yet;
-  status-only specs (no status folder) can't be moved from the board; the 7-day "stale" isn't a setting yet._
+  Evidence added: commits naming the ID (git log), test runs in the editing sessions, "changed after it was done".
+  _Left over: PR / CI check status (needs GitHub); an "unreviewed diff" queue (the sidebar's To review covers it);
+  test runs are read for Claude sessions only; status-only specs (no status folder) can't be moved from the board;
+  the 7-day "stale" isn't a setting yet._

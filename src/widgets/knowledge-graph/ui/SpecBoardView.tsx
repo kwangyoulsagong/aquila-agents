@@ -22,7 +22,16 @@ import {
   SpecStages,
   type SpecTone,
 } from '@design-system/react';
-import { api, type GraphNode, type NoteFsMove, type NoteFsLinkNote, type SessionStatus } from '@/shared/api';
+import {
+  api,
+  type CommandRun,
+  type GraphNode,
+  type NoteFsMove,
+  type NoteFsLinkNote,
+  type SessionStatus,
+  type SpecCommit,
+} from '@/shared/api';
+import { sessionRef } from '@/entities/note';
 import { useT, type Translate } from '@/shared/i18n';
 import {
   buildSpecs,
@@ -31,6 +40,7 @@ import {
   moveTarget,
   openTasks,
   SPEC_COLUMNS,
+  testRuns,
   type SpecBoardData,
   type SpecColumn,
   type SpecFlag,
@@ -38,6 +48,30 @@ import {
   type SpecSession,
 } from '../model/specs';
 import { ago } from '../model/lenses';
+
+/** Body fingerprints of specs when first seen in Done (by spec key), kept on this machine. */
+const DONE_KEYS = 'aquila.specs.doneKeys';
+const storedDoneKeys = (): Map<string, string> => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(DONE_KEYS) ?? '{}');
+    return new Map(
+      v && typeof v === 'object'
+        ? Object.entries(v as Record<string, unknown>).filter(
+            (e): e is [string, string] => typeof e[1] === 'string',
+          )
+        : [],
+    );
+  } catch {
+    return new Map();
+  }
+};
+const storeDoneKeys = (m: ReadonlyMap<string, string>) => {
+  try {
+    localStorage.setItem(DONE_KEYS, JSON.stringify(Object.fromEntries(m)));
+  } catch {
+    // not kept: baselines are taken again
+  }
+};
 
 const DRAG_TYPE = 'application/x-aquila-spec';
 /** Narrower than this (CSS px), the list layout and a detail covering the board are the defaults. */
@@ -168,10 +202,67 @@ export function SpecBoardView({
   // Ages and "stale" are read against a clock that moves with the data, not every second.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the clock is re-read when the data changes, on purpose
   const now = useMemo(() => Date.now(), [nodes, edges, live]);
+  // Evidence beyond the agent's ticks: commits that name a spec's ID, in the projects on the board.
+  const projectIdsKey = useMemo(() => {
+    const ids = new Set<string>();
+    for (const n of nodes)
+      if (n.kind === 'note' && n.sourceId) {
+        const p = projectId(n.sourceId);
+        if (p) ids.add(p);
+      }
+    return [...ids].sort().join('\0');
+  }, [nodes, projectId]);
+  const [commits, setCommits] = useState<SpecCommit[]>([]);
+  useEffect(() => {
+    if (!projectIdsKey) return;
+    let stale = false;
+    // A turn ending / a note saved re-reads them (main caches each project for 30 s).
+    const timer = window.setTimeout(() => {
+      void api
+        .specCommits(projectIdsKey.split('\0'))
+        .then((c) => !stale && setCommits(c))
+        .catch(() => undefined);
+    }, 300);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [projectIdsKey, nodes]);
+  // "Changed after it was done": the body's fingerprint when each spec was first seen in Done.
+  const [doneKeys, setDoneKeys] = useState<ReadonlyMap<string, string>>(() => storedDoneKeys());
   const data = useMemo<SpecBoardData>(
-    () => buildSpecs(nodes, edges, { now, live }),
-    [nodes, edges, now, live],
+    () => buildSpecs(nodes, edges, { now, live, commits, projectOf: projectId, doneKeys }),
+    [nodes, edges, now, live, commits, projectId, doneKeys],
   );
+  useEffect(() => {
+    let changed = false;
+    const next = new Map(doneKeys);
+    const inDone = new Set<string>();
+    for (const s of data.specs) {
+      if (s.column !== 'done') continue;
+      inDone.add(s.key);
+      if (s.bodyKey && !next.has(s.key)) {
+        next.set(s.key, s.bodyKey);
+        changed = true;
+      }
+    }
+    // Left Done (moved back): its baseline goes; it is taken again when it returns.
+    for (const k of [...next.keys()])
+      if (!inDone.has(k) && data.specs.some((s) => s.key === k)) {
+        next.delete(k);
+        changed = true;
+      }
+    if (changed) {
+      setDoneKeys(next);
+      storeDoneKeys(next);
+    }
+  }, [data, doneKeys]);
+  const reverify = (s: SpecItem) => {
+    if (!s.bodyKey) return;
+    const next = new Map(doneKeys).set(s.key, s.bodyKey);
+    setDoneKeys(next);
+    storeDoneKeys(next);
+  };
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
@@ -304,6 +395,7 @@ export function SpecBoardView({
     const flag = s.flags[0];
     const badges = [
       ...(s.files.length ? [t('spec.files', { n: String(s.files.length) })] : []),
+      ...(s.commits.length ? [t('spec.commits', { n: String(s.commits.length) })] : []),
       ...(s.hasReport ? [t('spec.report')] : []),
     ];
     return (
@@ -386,6 +478,7 @@ export function SpecBoardView({
       onStep={step}
       onMove={(c) => void move(spec, c)}
       onLater={() => setLater(new Set([...later, laterKey(spec)]))}
+      onReverify={() => reverify(spec)}
       onOpenNote={onOpenNote}
       onShowSession={onShowSession}
       onResume={onResume}
@@ -553,6 +646,7 @@ function SpecDetailPane({
   onStep,
   onMove,
   onLater,
+  onReverify,
   onOpenNote,
   onShowSession,
   onResume,
@@ -571,6 +665,8 @@ function SpecDetailPane({
   onStep: (dir: 1 | -1) => void;
   onMove: (column: SpecColumn) => void;
   onLater: () => void;
+  /** "Re-checked": the spec's current text becomes the Done baseline. */
+  onReverify: () => void;
   onOpenNote: (path: string) => void;
   onShowSession?: (tabId: string) => void;
   onResume: (session: GraphNode) => void;
@@ -593,6 +689,43 @@ function SpecDetailPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readKey]);
 
+  // Test runs in the sessions that edited it (Claude transcripts; read when the detail opens).
+  const editorRefs = spec.sessions
+    .filter((s) => s.edited)
+    .slice(0, 3)
+    .flatMap((s) => {
+      const ref = sessionRef({ id: s.id });
+      return ref ? [ref] : [];
+    });
+  const onlyCodex = editorRefs.length > 0 && editorRefs.every((r) => r.agent === 'codex');
+  const [tests, setTests] = useState<(CommandRun & { agent: string })[] | null>(null);
+  const testsKey = editorRefs.map((r) => `${r.agent}:${r.id}`).join('\0') + `\0${spec.lastActivity}`;
+  useEffect(() => {
+    let stale = false;
+    setTests(null);
+    const claude = editorRefs.filter((r) => r.agent === 'claude');
+    void Promise.all(
+      claude.map((r) =>
+        api
+          .historyTranscript(r)
+          .then((tr) => testRuns(tr.commands ?? []).map((c) => ({ ...c, agent: r.agent })))
+          .catch(() => []),
+      ),
+    ).then((runs) => {
+      if (!stale)
+        setTests(
+          runs
+            .flat()
+            .sort((a, b) => (b.at ?? 0) - (a.at ?? 0))
+            .slice(0, 4),
+        );
+    });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [testsKey]);
+
   const flag = spec.flags[0];
   const report = spec.docs.find((d) => /(report|retro|summary|회고|보고)/i.test(d.path ?? d.label));
   const editors = spec.sessions.filter((s) => s.edited);
@@ -605,8 +738,13 @@ function SpecDetailPane({
     },
     {
       label: t('spec.stage.work'),
-      meta: editors.length ? t('spec.stage.sessions', { n: String(editors.length) }) : '',
-      done: editors.length > 0 && spec.files.length > 0,
+      meta: [
+        editors.length ? t('spec.stage.sessions', { n: String(editors.length) }) : '',
+        spec.commits.length ? t('spec.stage.commits', { n: String(spec.commits.length) }) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      done: (editors.length > 0 && spec.files.length > 0) || spec.commits.length > 0,
     },
     {
       label: t('spec.stage.report'),
@@ -692,6 +830,7 @@ function SpecDetailPane({
           title={flagText(t, flag, spec, node, now)}
           actions={
             <>
+              {flag === 'changedAfterDone' && <Button onClick={onReverify}>{t('spec.reverify')}</Button>}
               {flag === 'waiting' && waitingTab && onShowSession && (
                 <Button onClick={() => onShowSession(waitingTab)}>{t('spec.goTab')}</Button>
               )}
@@ -751,6 +890,40 @@ function SpecDetailPane({
           <SpecMuted>{t('spec.sessions.none')}</SpecMuted>
         )}
       </SpecSection>
+      <SpecSection label={t('spec.tests')}>
+        {tests === null ? null : tests.length ? (
+          tests.map((r, i) => (
+            <SpecRow
+              key={`${i}:${r.command}`}
+              status={r.state === 'ok' ? 'done' : r.state === 'error' ? 'error' : 'idle'}
+              title={agentName(r.agent)}
+              meta={t(
+                r.state === 'ok'
+                  ? 'spec.tests.ok'
+                  : r.state === 'error'
+                    ? 'spec.tests.error'
+                    : 'spec.tests.pending',
+                {
+                  command: r.command.length > 60 ? `${r.command.slice(0, 57)}…` : r.command,
+                  when: r.at ? ago(r.at, now, t, locale) : '',
+                },
+              )}
+            />
+          ))
+        ) : (
+          <SpecMuted>{t(onlyCodex ? 'spec.tests.codex' : 'spec.tests.none')}</SpecMuted>
+        )}
+      </SpecSection>
+      {spec.commits.length > 0 && (
+        <SpecSection label={t('spec.commitsTitle', { n: String(spec.commits.length) })}>
+          <SpecList
+            items={spec.commits
+              .slice(0, 5)
+              .map((c) => `${c.sha.slice(0, 7)} ${c.subject} · ${ago(c.at, now, t, locale)}`)}
+            mono
+          />
+        </SpecSection>
+      )}
       {spec.files.length > 0 && (
         <SpecSection label={t('spec.changed', { n: String(spec.files.length) })}>
           <SpecList items={spec.files.slice(0, 12)} mono />
