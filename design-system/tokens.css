@@ -308,6 +308,9 @@
   --motion-medium: 200ms;  /* tab enter, segment slide */
   --motion-slow: 320ms;    /* status pop, panel slide */
   --motion-pulse: 1600ms;  /* working dot */
+  /* Endless status loops (working pulse, waiting halo) move in steps: a smooth loop makes the GPU composite every
+   * frame (120 fps) for as long as a session works or waits; four steps per half cycle reads the same at ~1/4 the cost. */
+  --motion-ease-loop: steps(4, jump-none);
   --motion-press-scale: 0.97;
 }
 

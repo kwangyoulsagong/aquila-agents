@@ -1,0 +1,4 @@
+{
+ "diagram": "flowchart LR\n  cart[Check the cart total] --> coupon[Apply the coupon] --> pay[Request payment]\n  pay -->|fails| cart",
+ "reply": "Added a flow diagram under the steps."
+}

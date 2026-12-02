@@ -30,8 +30,8 @@
 }
 
 /* Windows (T19): the caption buttons cover the top-right corner, so the last column's title-bar band leaves room
- * (the tab bar, or the head of the rightmost open panel). */
-:root[data-platform='win32'] .app__main:not(:has(~ .c-panel)) > .c-tabbar {
+ * (the toolbar above the tabs, or the head of the rightmost open panel). */
+:root[data-platform='win32'] .app__main:not(:has(~ .c-panel)) > .c-toolbar {
   padding-right: calc(var(--space-inset-sm) + var(--size-window-controls));
 }
 :root[data-platform='win32'] .c-panel:not(:has(~ .c-panel)) > .c-panel__head {

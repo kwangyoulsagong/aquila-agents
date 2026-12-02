@@ -1,5 +1,13 @@
 import { syntaxTree } from '@codemirror/language';
-import { RangeSetBuilder, StateField, type EditorState, type Extension, type Range } from '@codemirror/state';
+import {
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type EditorState,
+  type Extension,
+  type Range,
+  type SelectionRange,
+} from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -12,6 +20,7 @@ import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
 import { aligns, cells, isDelimiter, pipes } from './tables';
 import { calloutKind, codeLanguage, docLookField, frontmatterEnd, titleLine } from './document';
 import { isReading } from './readingMode';
+import { MermaidWidget } from './mermaid';
 
 export { frontmatterEnd };
 
@@ -25,11 +34,27 @@ export { frontmatterEnd };
 // Only decorations — the document is never rewritten, so what is saved is exactly what was typed. Classes are
 // `cm-md-*`, styled in components.css (`.c-editor`).
 
-/** Line numbers any selection touches: these show raw text. None in reading mode (T82): everything renders. */
+/** The mouse button is down in the text (a click or a drag under way): nothing turns raw until it's let go. */
+const setPointerHeld = StateEffect.define<boolean>();
+const pointerHeld = StateField.define<boolean>({
+  create: () => false,
+  update: (held, tr) => tr.effects.reduce((h, e) => (e.is(setPointerHeld) ? e.value : h), held),
+});
+
+/**
+ * Where the text is being edited: the cursors, not a selection. Selecting (a drag, ⇧-arrows, a double-click) keeps
+ * the document rendered — the Markdown marks show only once a cursor sits in them. None while the mouse is held
+ * (a drag would otherwise unfold the line it started on) or in reading mode (T82).
+ */
+export function editingRanges(state: EditorState): readonly SelectionRange[] {
+  if (isReading(state) || state.field(pointerHeld, false)) return [];
+  return state.selection.ranges.filter((r) => r.empty);
+}
+
+/** Line numbers a cursor is on: these show raw text (fences, rules). None in reading mode: everything renders. */
 export function activeLines(state: EditorState): Set<number> {
   const out = new Set<number>();
-  if (isReading(state)) return out;
-  for (const r of state.selection.ranges) {
+  for (const r of editingRanges(state)) {
     const a = state.doc.lineAt(r.from).number;
     const b = state.doc.lineAt(r.to).number;
     for (let n = a; n <= b; n++) out.add(n);
@@ -188,10 +213,36 @@ class ImageWidget extends WidgetType {
 
 const CALLOUT = /^(\s*>\s*)\[!([A-Za-z-]+)\][+-]?/;
 
-/** Whether any selection touches `from..to` (an inline span shows its marks then). Never in reading mode. */
+/** Whether a cursor is in `from..to` (an inline span shows its marks then). Never in reading mode. */
 export function touches(state: EditorState, from: number, to: number): boolean {
-  if (isReading(state)) return false;
-  return state.selection.ranges.some((r) => r.from <= to && r.to >= from);
+  return editingRanges(state).some((r) => r.from <= to && r.to >= from);
+}
+
+/** A ```mermaid block's source, or null for any other code. */
+function mermaidSource(state: EditorState, node: SyntaxNodeRef): string | null {
+  if (node.name !== 'FencedCode') return null;
+  const info = node.node.getChild('CodeInfo');
+  if (!info || state.doc.sliceString(info.from, info.to).trim().toLowerCase() !== 'mermaid') return null;
+  const first = state.doc.lineAt(node.from);
+  const last = state.doc.lineAt(node.to);
+  if (last.number <= first.number + 1) return null;
+  const closed = FENCE.test(last.text);
+  return state.doc.sliceString(state.doc.line(first.number + 1).from, closed ? last.from - 1 : last.to);
+}
+
+/** A diagram shows as its drawing unless a cursor is in the block (or a selection inside it): then it's code. */
+function diagramShown(state: EditorState, from: number, to: number): boolean {
+  if (isReading(state)) return true;
+  const first = state.doc.lineAt(from);
+  const last = state.doc.lineAt(to);
+  return !state.selection.ranges.some((r) =>
+    r.empty ? r.to >= first.from && r.from <= last.to : r.from >= first.from && r.to <= last.to,
+  );
+}
+
+/** A click's question: was this span showing its marks (a cursor in it) — whatever the mouse is doing now. */
+function cursorIn(state: EditorState, from: number, to: number): boolean {
+  return !isReading(state) && state.selection.ranges.some((r) => r.empty && r.from <= to && r.to >= from);
 }
 
 function inlineDecorations(
@@ -377,6 +428,8 @@ function inlineDecorations(
             return;
           case 'FencedCode':
           case 'CodeBlock': {
+            // A drawn diagram is one block widget (tableField): nothing inline.
+            if (mermaidSource(state, node) !== null && diagramShown(state, node.from, node.to)) return false;
             const a = state.doc.lineAt(node.from).number;
             const b = state.doc.lineAt(node.to).number;
             code.push([a, b]);
@@ -475,6 +528,7 @@ const inlinePlugin = (opts: LivePreviewOptions) =>
           u.docChanged ||
           u.viewportChanged ||
           u.selectionSet ||
+          u.startState.field(pointerHeld, false) !== u.state.field(pointerHeld, false) ||
           isReading(u.startState) !== isReading(u.state) ||
           u.startState.field(docLookField, false) !== u.state.field(docLookField, false) ||
           syntaxTree(u.startState) !== syntaxTree(u.state)
@@ -538,13 +592,33 @@ function tableDecorations(state: EditorState): DecorationSet {
   const sel = isReading(state) ? [] : state.selection.ranges;
   syntaxTree(state).iterate({
     enter: (node) => {
+      const diagram = mermaidSource(state, node);
+      if (diagram !== null) {
+        if (node.from < fm || !diagramShown(state, node.from, node.to)) return false;
+        const look = state.field(docLookField, false);
+        builder.add(
+          state.doc.lineAt(node.from).from,
+          state.doc.lineAt(node.to).to,
+          Decoration.replace({
+            widget: new MermaidWidget(diagram, { drawing: look?.drawing ?? '…', failed: look?.drawFailed ?? '!' }),
+            block: true,
+          }),
+        );
+        return false;
+      }
       if (node.name !== 'Table')
         return node.name === 'Document' || /^(Blockquote|BulletList|OrderedList|ListItem)$/.test(node.name);
       if (node.from < fm) return false;
       const first = state.doc.lineAt(node.from);
       const last = state.doc.lineAt(node.to);
-      // The cursor anywhere in the table (or right at its edges) shows the raw rows.
-      if (sel.some((r) => r.to >= first.from && r.from <= last.to)) return false;
+      // A cursor anywhere in the table (or right at its edges), or a selection inside it, shows the raw rows; a
+      // selection running into it from outside leaves it rendered.
+      if (
+        sel.some((r) =>
+          r.empty ? r.to >= first.from && r.from <= last.to : r.from >= first.from && r.to <= last.to,
+        )
+      )
+        return false;
       const rows: { line: number; text: string }[] = [];
       for (let n = first.number; n <= last.number; n++) rows.push({ line: n, text: state.doc.line(n).text });
       if (rows.length < 2 || !isDelimiter(rows[1]!.text)) return false;
@@ -569,6 +643,7 @@ const tableField = StateField.define<DecorationSet>({
       tr.docChanged ||
       tr.selection ||
       tr.reconfigured ||
+      tr.startState.field(docLookField, false) !== tr.state.field(docLookField, false) ||
       syntaxTree(tr.startState) !== syntaxTree(tr.state)
     )
       return tableDecorations(tr.state);
@@ -604,6 +679,16 @@ const clicks = (opts: LivePreviewOptions) =>
         });
         return true;
       }
+      // A drawn diagram: a click opens its source (the cursor on its first line of code).
+      const diagram = el.closest<HTMLElement>('.cm-md-mermaid');
+      if (diagram && !isReading(view.state)) {
+        e.preventDefault();
+        const open = view.state.doc.lineAt(view.posAtDOM(diagram));
+        const next = open.number < view.state.doc.lines ? view.state.doc.line(open.number + 1) : open;
+        view.dispatch({ selection: { anchor: next.to } });
+        view.focus();
+        return true;
+      }
       const cell = el.closest<HTMLElement>('.cm-md-table [data-line]');
       // Reading mode: a cell click selects text, it doesn't open the row for editing.
       if (cell && !isReading(view.state)) {
@@ -620,7 +705,7 @@ const clicks = (opts: LivePreviewOptions) =>
       if (web?.dataset.url) {
         const pos = view.posAtDOM(web);
         const span = linkSpan(view.state, pos);
-        if (!span || !touches(view.state, span[0], span[1]) || e.metaKey || e.ctrlKey) {
+        if (!span || !cursorIn(view.state, span[0], span[1]) || e.metaKey || e.ctrlKey) {
           e.preventDefault();
           opts.onOpenUrl(web.dataset.url);
           return true;
@@ -630,7 +715,7 @@ const clicks = (opts: LivePreviewOptions) =>
       if (link?.dataset.target) {
         const pos = view.posAtDOM(link);
         const span = wikiSpan(view.state, pos);
-        const editing = !!span && touches(view.state, span[0], span[1]);
+        const editing = !!span && cursorIn(view.state, span[0], span[1]);
         if (!editing || e.metaKey || e.ctrlKey) {
           e.preventDefault();
           opts.onOpenLink(link.dataset.target);
@@ -658,6 +743,47 @@ function wikiSpan(state: EditorState, pos: number): [number, number] | null {
   return null;
 }
 
+/** How far the mouse moves with the button down before it counts as selecting by drag. */
+const DRAG_PX = 4;
+
+/** Tracks a drag with the primary button over the text, released anywhere (the drag may end outside the editor). */
+const pointerTracker = ViewPlugin.fromClass(
+  class {
+    private start: { x: number; y: number } | null = null;
+    constructor(readonly view: EditorView) {
+      view.contentDOM.addEventListener('mousedown', this.down);
+    }
+    down = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      // Only a drag holds the look: a plain click (into the line being edited, too) changes nothing until it lands.
+      this.start = { x: e.clientX, y: e.clientY };
+      window.addEventListener('mousemove', this.move);
+      window.addEventListener('mouseup', this.up, { once: true });
+    };
+    move = (e: MouseEvent) => {
+      const s = this.start;
+      if (!s || !(e.buttons & 1)) return;
+      if (Math.abs(e.clientX - s.x) + Math.abs(e.clientY - s.y) < DRAG_PX) return;
+      this.start = null;
+      window.removeEventListener('mousemove', this.move);
+      this.view.dispatch({ effects: setPointerHeld.of(true) });
+    };
+    up = () => {
+      this.start = null;
+      window.removeEventListener('mousemove', this.move);
+      // After the editor's own mouseup handling settled the selection.
+      setTimeout(() => {
+        if (this.view.state.field(pointerHeld, false)) this.view.dispatch({ effects: setPointerHeld.of(false) });
+      });
+    };
+    destroy() {
+      this.view.contentDOM.removeEventListener('mousedown', this.down);
+      window.removeEventListener('mousemove', this.move);
+      window.removeEventListener('mouseup', this.up);
+    }
+  },
+);
+
 export function livePreview(opts: LivePreviewOptions): Extension {
-  return [inlinePlugin(opts), tableField, clicks(opts)];
+  return [pointerHeld, pointerTracker, inlinePlugin(opts), tableField, clicks(opts)];
 }

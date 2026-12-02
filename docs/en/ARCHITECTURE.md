@@ -755,6 +755,22 @@ small panels; **nothing is bundled** — `~/.aquila/extensions/<id>/` holds what
   undeclared method refused, `window.open` denied, the chip, `waiting` heard from a real shell; screenshots
   `dist/smoke-extension-review.png`, `dist/smoke-extension.png` (native view composited by capture's `withViews`).
 
+## Refine with AI and diagrams (note editor)
+
+- **Refine:** `features/edit-note` (`useRefine`, `RefineBar`, `useEditorMenu`, `model/refine.ts`) → `note:refine` →
+  `electron/refine.ts`: ONE hidden `claude -p` (sonnet, default account, no tools, no session file, tmp cwd) per click.
+  The part is the selection, else the paragraph; the whole note is the body after the frontmatter. Fixed modes reply
+  with the text; "Ask" sends the chat so far and gets `<text>` and/or `<reply>`. Drawn pictures come back as
+  `<image name>` SVG blocks: scripts / handlers / outside hrefs are stripped and the file is saved to `attachments/`
+  next to the note (`saveAttachment` now takes `svg`, only ever shown through `<img>`). The editor puts the text in
+  as one change of only what differs (undo takes it back); if the part changed meanwhile, nothing is touched.
+- **Right-click menu:** the editor's own (AI on the part, cut / copy / paste through `copyText` / `clipboardText`).
+- **Mermaid:** ` ```mermaid ` off the cursor is a block widget (`model/mermaid.ts`, in the table field). The library
+  loads on the first diagram (own chunk), `securityLevel: strict`; drawn SVGs are cached per source + theme.
+- **Architecture drawings:** "Ask" draws them as flowcharts (dagre: layered, Brandes–Köpf, straight segments) with Iconify `logos` icon nodes (`@iconify-json/logos`, loaded on the first diagram) and subgraphs as dashed zones. `electron/diagram-icons.ts` checks each icon against the real set before the text goes in: the closest real name (square mark first), else a plain node; logos drawn with `<mask>` count as missing (the sanitizer blanks them).
+- **Selection keeps the look:** inline marks / raw lines show only for empty cursors (`editingRanges`), never while
+  the mouse is held.
+
 ## Korean IME
 
 - xterm's `CompositionHelper` handles Hangul composition (it shows the syllable in `.composition-view` and sends it on

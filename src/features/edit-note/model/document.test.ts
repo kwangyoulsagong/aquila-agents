@@ -3,7 +3,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { calloutKind, codeLanguage, frontmatterEnd, titleLine } from './document';
-import { activeLines, fencedBody } from './livePreview';
+import { activeLines, editingRanges, fencedBody, touches } from './livePreview';
 import { isReading, isReadingKey, reading } from './readingMode';
 
 const md = (doc: string, extra: Parameters<typeof EditorState.create>[0] = {}) => {
@@ -66,6 +66,19 @@ describe('title line', () => {
     expect(titleLine(md('text\n\n# Later\n'))).toBeNull();
     expect(titleLine(md('## Sub\n'))).toBeNull();
     expect(titleLine(md(''))).toBeNull();
+  });
+});
+
+describe('selection keeps the document rendered', () => {
+  const doc = 'a **bold** b\n```\ncode\n```\n';
+  it('shows marks for a cursor, not for a selection', () => {
+    const cursor = md(doc, { selection: EditorSelection.cursor(4) });
+    expect(touches(cursor, 2, 10)).toBe(true);
+    expect([...activeLines(cursor)]).toEqual([1]);
+    const selected = md(doc, { selection: EditorSelection.range(0, doc.length) });
+    expect(editingRanges(selected)).toEqual([]);
+    expect(touches(selected, 2, 10)).toBe(false);
+    expect(activeLines(selected).size).toBe(0);
   });
 });
 

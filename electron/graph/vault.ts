@@ -30,6 +30,8 @@ import { parseFrontmatter, parseNote } from './parse';
 export const SHARED_FILE = '.aquila-vault.json';
 const LIMIT = { links: 50, properties: 50, templates: 30, views: 20, actions: 30, options: 50, folders: 10 };
 const TEXT_MAX = 4000;
+/** A template body is a whole note (saved from the editor): far more room than an action's block. */
+export const TEMPLATE_MAX = 200_000;
 const NAME_MAX = 80;
 const PATTERN_MAX = 200;
 
@@ -155,7 +157,13 @@ export function cleanVault(raw: unknown): { config: VaultConfig; problems: strin
       drop(`templates[${i}]`);
       continue;
     }
-    templates.push({ id: str(o.id), name, folder, file, body: text(o.body) });
+    templates.push({
+      id: str(o.id),
+      name,
+      folder,
+      file,
+      body: typeof o.body === 'string' ? o.body.slice(0, TEMPLATE_MAX) : '',
+    });
   }
 
   const c = obj(r.companions);
@@ -415,6 +423,36 @@ export function vars(title: string, now: Date, extra: Record<string, string> = {
 /** `{{name}}` → its value; unknown names stay as written. */
 export const fill = (s: string, v: Record<string, string>) =>
   s.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k: string) => v[k] ?? m);
+
+/**
+ * A note → a template body: the parts that belong to this one note become variables — the first `# heading`
+ * (`# {{title}}`), frontmatter `title:` / `id:`, and dates (`{{date}}`) in date-like frontmatter fields. The rest
+ * (sections, checklists, tables) is kept as written.
+ */
+export function templatize(text: string): string {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  let i = 0;
+  if (lines[0] === '---') {
+    for (i = 1; i < lines.length && !/^(---|\.\.\.)$/.test(lines[i]!); i++) {
+      const m = /^(\s*)([\w-]+)(\s*:\s*)(.*)$/.exec(lines[i]!);
+      if (!m || m[1] || !m[4]!.trim()) continue;
+      const key = m[2]!.toLowerCase();
+      const value =
+        key === 'title' ? '{{title}}'
+        : key === 'id' ? '{{id}}'
+        : /^(date|created|updated|modified)/.test(key) && /^["']?\d{4}-\d{2}-\d{2}/.test(m[4]!) ? '{{date}}'
+        : null;
+      if (value) lines[i] = `${m[2]}${m[3]}${value}`;
+    }
+    i++;
+  }
+  for (; i < lines.length; i++)
+    if (/^#\s/.test(lines[i]!)) {
+      lines[i] = '# {{title}}';
+      break;
+    } else if (lines[i]!.trim() && !/^\s*$/.test(lines[i]!)) break;
+  return lines.join('\n');
+}
 
 /** A template → the new note's path inside the source and its text. */
 export function renderTemplate(t: VaultTemplate, title: string, now: Date): { rel: string; text: string } {
@@ -977,6 +1015,43 @@ export class VaultService {
       }
     }
     return null;
+  }
+
+  /**
+   * Saves a note's text as a template of its source, named `name` (a template of that name is replaced): it then
+   * makes new notes in the note's folder. Kept where the source's settings are (mine, or the shared file). The
+   * source's templates after it, or null.
+   */
+  saveTemplate(abs: string, name: string, text: string): { id: string; name: string }[] | null {
+    const src = this.opts.graph.sourceOf(abs);
+    const v = src ? this.read(src.id) : null;
+    const label = String(name ?? '').trim().slice(0, 80);
+    if (!src || !v || !label || typeof text !== 'string') return null;
+    const folder = path.posix.dirname(src.rel.split(path.sep).join('/'));
+    const old = v.config.templates.find((t) => t.name === label);
+    const body = templatize(text);
+    if ((!old && v.config.templates.length >= LIMIT.templates) || body.length > TEMPLATE_MAX) return null;
+    const tpl: VaultTemplate = {
+      id: old?.id ?? `tpl-${this.now().getTime().toString(36)}`,
+      name: label,
+      folder: folder === '.' ? '' : folder,
+      file: old?.file ?? '{{title}}.md',
+      body,
+    };
+    const templates = old
+      ? v.config.templates.map((t) => (t.id === old.id ? tpl : t))
+      : [...v.config.templates, tpl];
+    const saved = this.save(src.id, { ...v.config, templates }, v.scope ?? 'personal');
+    return saved.config.templates.map((t) => ({ id: t.id, name: t.name }));
+  }
+
+  /** A template's text filled in for the open note (its title: the first heading, else the file name), or null. */
+  templateText(abs: string, templateId: string, text: string): string | null {
+    const src = this.opts.graph.sourceOf(abs);
+    const t = src ? this.read(src.id)?.config.templates.find((x) => x.id === templateId) : undefined;
+    if (!t) return null;
+    const title = /^#\s+(.+)$/m.exec(String(text ?? ''))?.[1]?.trim() || path.basename(abs, path.extname(abs));
+    return fill(t.body, vars(title, this.now()));
   }
 
   /**

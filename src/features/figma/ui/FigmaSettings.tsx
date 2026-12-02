@@ -49,6 +49,7 @@ export default function FigmaSettings({
     if (profile.state === 'needsAuth') return { dot: 'waiting' as const, text: t('figma.needsAuth') };
     if (profile.state === 'error')
       return { dot: 'error' as const, text: t('figma.error', { error: profile.error ?? '' }) };
+    if (profile.via === 'connector') return { dot: 'done' as const, text: t('figma.viaConnector') };
     const who = profile.email ?? profile.handle ?? t('figma.unknown');
     const plan = planLabel(profile, t('figma.unknown')) ?? t('figma.unknown');
     return { dot: 'done' as const, text: t('figma.connected', { who, plan }) };

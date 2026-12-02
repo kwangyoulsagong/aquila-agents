@@ -31,7 +31,7 @@ callouts, code (with its language and a copy button) and tables. Checkboxes are 
 It stays a document while you type. Headings, lists, quotes and checkboxes keep their look on the line you're
 editing — the file still gets plain Markdown (`# `, `- `, `[ ]`). <kbd>Backspace</kbd> at the start of a heading or
 list item turns it back into a paragraph. Inline marks (`**`, `` ` ``, link targets) show only while the cursor is
-inside that bit of text. Code blocks and tables are edited as text. Click into a table to edit its cells; <kbd>Tab</kbd> and <kbd>⇧Tab</kbd> move between cells and <kbd>↩</kbd> adds a row.
+inside that bit of text — selecting text by dragging never unfolds them. Code blocks and tables are edited as text. Click into a table to edit its cells; <kbd>Tab</kbd> and <kbd>⇧Tab</kbd> move between cells and <kbd>↩</kbd> adds a row.
 
 Beside the text, **Outline and links** lists the note's headings, the notes that link here (**Backlinks**) and notes
 that mention its title without a link (**Unlinked mentions**).
@@ -76,6 +76,44 @@ On an empty line, type <kbd>/</kbd> to insert a block:
 Keep typing to filter. Korean names work too — `/할` finds **To-do** — and the menu never opens while the Korean
 input method is still composing a syllable.
 
+## Diagrams (mermaid)
+
+A ` ```mermaid ` code block shows as its diagram. Click the diagram to edit its code; move the cursor out and it draws
+again. The file keeps the code, so GitHub shows the diagram too.
+
+## Refine with AI
+
+Right-click the text or press **AI** in the head. It works on the selection, or on the paragraph the cursor is in;
+**AI** in the head also offers the **whole note**.
+
+- **Polish · Make concise · Fix spelling · Organize** — rewritten and put in at once. **Undo** in the banner, or
+  <kbd>⌘Z</kbd>, takes it back.
+- **Ask AI…** — a chat opens above the text. Say "not this wording …" or "add a flow diagram here": it rewrites and
+  puts the change in, and you can keep going. A question just gets an answer. Paste or drop an image to attach it and
+  say where it goes. Diagrams are drawn as mermaid, other pictures as SVG files.
+
+Each run is one hidden Claude call (no tools, nothing kept). The editor puts the text in and saves it as usual.
+
+<Shot id="refine" caption="Ask AI: “turn these steps into a flow chart” puts a diagram in." />
+
+Ask for an architecture and it draws one with real service icons (AWS, GCP, React, Next.js, FastAPI, Claude, OpenAI, Postgres, Redis, Kafka…): zones in dashed frames, lines routed around nodes at right angles. An icon name that doesn't exist is swapped for the closest real one, or a plain box, before it goes in.
+
+## Templates
+
+Press **Templates** in the head.
+
+- **Save this note as a template…** — name it and the note becomes a template. Keep as many as you like; the same
+  name replaces the old one. The note's title (`# Title`) and frontmatter `title`, `id` and dates become variables
+  (`{{title}}`, `{{id}}`, `{{date}}`); everything else stays as written.
+- **Pick a template** to put it in this note. A note with nothing written yet (empty, or only its title) becomes the
+  whole template; otherwise its body goes in below the cursor's line (the template's frontmatter is left out).
+  <kbd>⌘Z</kbd> takes it back.
+
+<Shot id="templates" caption="Save a spec as a template, then fill a just-started spec from it." />
+
+Templates are kept in the source's settings, up to 30 per source (note folder). Edit or delete them there; new notes
+can start from them too.
+
 ## Reading mode
 
 Press <kbd>⌘E</kbd> (or click **Read** in the head) to hide all Markdown and lock editing. Links and checkboxes still
@@ -86,7 +124,7 @@ work. Press <kbd>⌘E</kbd> again to edit.
 ## Note explorer
 
 The **Files** column to the left of the editor shows the current tab's project notes as a folder tree. Open it with
-**▤** in the editor head, <kbd>⇧⌘O</kbd>, or **Note explorer** in <kbd>⌘K</kbd>.
+**☰ Explorer** in the tab bar (next to Graph), **▤** in the editor head, <kbd>⇧⌘O</kbd>, or **Note explorer** in <kbd>⌘K</kbd>.
 
 <Shot id="explorer" caption="The Files column: notes as a tree, with the next ID suggested for a new note." />
 

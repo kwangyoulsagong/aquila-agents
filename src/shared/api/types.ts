@@ -195,6 +195,27 @@ export type ProjectEdit =
   | { op: 'removeGroup'; id: string }
   | { op: 'moveGroup'; id: string; index: number };
 
+/** How "Refine with AI" rewrites: smoother, shorter, spelling only, organized, or the user's own instruction. */
+export type RefineMode = 'polish' | 'concise' | 'spelling' | 'structure' | 'custom';
+
+export interface NoteRefineRequest {
+  text: string;
+  mode: RefineMode;
+  /** `custom` ("Ask"): what the user typed, in their words. */
+  instruction?: string;
+  /** `custom`: the conversation so far (the user's asks and the replies), oldest first. */
+  history?: { role: 'user' | 'assistant'; text: string }[];
+  /** The whole note body (else a part of it: the selection or the paragraph). */
+  whole: boolean;
+  /** The note: images the AI draws (SVG) are saved next to it, in `attachments/`. */
+  notePath?: string;
+}
+
+/** The rewritten text (absent when "Ask" got only an answer), and for "Ask" a short reply to show in the chat. */
+export type NoteRefineResult =
+  | { text?: string; reply?: string }
+  | { error: 'empty' | 'tooLong' | 'failed'; detail?: string };
+
 /** A native context-menu item. Clicking one resolves `showContextMenu` with its `id`. */
 export interface ContextMenuItem {
   id?: string;
@@ -799,6 +820,17 @@ export interface GraphSnapshot {
   version: number;
 }
 
+/** The note index part of the graph with a hash of its content (the same key: nothing moved). */
+export interface GraphIndexPart extends GraphSnapshot {
+  key: string;
+}
+
+/** The app's part of the graph (sessions, files, applies, T70): small, joined to the index in the window. */
+export interface GraphAppPart {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
 /** A folder of Markdown files (in a repo or not). Files stay where they are and are never written to. */
 export interface GraphSource {
   id: string;
@@ -836,6 +868,8 @@ export interface GraphStatus {
   /** Offered as groups in Settings → Sources ("looks like an ID"). */
   idGroups: GraphIdGroup[];
   version: number;
+  /** The index's own version (`version` also moves with the app's part): the big part refetches only when it moves. */
+  indexVersion?: number;
   /** T68: rules, rule proposals and AI extraction per source (absent until the index runs). */
   links?: GraphLinksState;
 }
@@ -1489,6 +1523,10 @@ export interface AquilaApi {
    * (quick open).
    */
   graphSnapshot(opts?: { notesOnly?: boolean }): Promise<GraphSnapshot>;
+  /** The index part, or null when its content key is still `since`. */
+  graphIndexPart(since?: string): Promise<GraphIndexPart | null>;
+  /** The app's part (sessions, files, applies) alone. */
+  graphAppPart(): Promise<GraphAppPart>;
   /** Opens a note of an enabled source in the default app (T66, until the editor T67). Other paths are refused. */
   graphOpenNote(path: string): Promise<boolean>;
   /** T68: accept / reject a suggestion. `inserted`: the `[[link]]` was written (false when asked and refused). */
@@ -1510,6 +1548,8 @@ export interface AquilaApi {
   onNoteChanged(cb: (c: NoteChange) => void): Unsubscribe;
   /** A pasted image saved as `attachments/<note>-<time>.<ext>` next to the note: the relative path, or null. */
   noteAttach(notePath: string, data: Uint8Array, ext: string): Promise<string | null>;
+  /** "Refine with AI": the text rewritten by a hidden `claude -p` (nothing is written; the editor applies it). */
+  noteRefine(req: NoteRefineRequest): Promise<NoteRefineResult>;
   /** A link in a note: opened in the browser (http/https only). */
   noteOpenUrl(url: string): Promise<void>;
   /** T70: the local project a file is in (a note's "Handle with Claude" opens there), or null. */
@@ -1548,6 +1588,10 @@ export interface AquilaApi {
   vaultEdit(path: string, text: string, edit: VaultEdit): Promise<VaultEditResult | null>;
   /** T69: a new note from a template (the source's `newNotes` one when null): its path, or null. */
   vaultCreateNote(sourceId: string, templateId: string | null, title: string): Promise<string | null>;
+  /** The open note's text saved as a template of its source (same name: replaced). Its templates after, or null. */
+  vaultSaveTemplate(path: string, name: string, text: string): Promise<{ id: string; name: string }[] | null>;
+  /** A template of the note's source, filled in for this note (to insert in the editor), or null. */
+  vaultTemplateText(path: string, templateId: string, text: string): Promise<string | null>;
   /** T69: a source's settings changed (saved here, or the shared file changed on disk). */
   onVaultChanged(cb: (sourceId: string) => void): Unsubscribe;
   /** T81 "What is this?": what would be sent (sanitized, capped) for this input — nothing runs. */
@@ -1919,6 +1963,8 @@ export interface FigmaProfile {
   handle?: string;
   plans: FigmaPlan[];
   error?: string;
+  /** Connected through the account's claude.ai Figma connector (not the server this app adds). */
+  via?: 'connector';
 }
 
 /** IPC channel names — single source for main, preload and renderer. */
@@ -2033,6 +2079,8 @@ export const IPC = {
   graphSetSourceEnabled: 'graph:set-source-enabled',
   graphIndexNow: 'graph:index-now',
   graphSnapshot: 'graph:snapshot',
+  graphIndexPart: 'graph:index-part',
+  graphAppPart: 'graph:app-part',
   graphOpenNote: 'graph:open-note',
   graphDecide: 'graph:decide',
   graphRule: 'graph:rule',
@@ -2044,6 +2092,7 @@ export const IPC = {
   noteWrite: 'note:write',
   noteChanged: 'note:changed',
   noteAttach: 'note:attach',
+  noteRefine: 'note:refine',
   noteOpenUrl: 'note:open-url',
   revealFile: 'file:reveal',
   noteProject: 'note:project',
@@ -2063,6 +2112,8 @@ export const IPC = {
   vaultEdit: 'vault:edit',
   perfStall: 'perf:stall',
   vaultCreateNote: 'vault:create-note',
+  vaultSaveTemplate: 'vault:save-template',
+  vaultTemplateText: 'vault:template-text',
   vaultChanged: 'vault:changed',
   briefPrepare: 'brief:prepare',
   briefRun: 'brief:run',

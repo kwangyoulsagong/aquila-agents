@@ -1,0 +1,4 @@
+{
+ "diagram": "flowchart LR\n  cart[장바구니 합계 확인] --> coupon[쿠폰 적용] --> pay[결제 요청]\n  pay -->|실패| cart",
+ "reply": "순서 아래에 흐름도를 넣었어요."
+}

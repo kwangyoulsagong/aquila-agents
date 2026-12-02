@@ -17,7 +17,7 @@ body {
 
 /* ── Status dot ───────────────────────────────────────────── */
 .c-dot { width: var(--size-dot); height: var(--size-dot); border-radius: 50%; flex: none; background: var(--color-status-idle); }
-.c-dot[data-status='working'] { background: var(--color-status-working); animation: c-pulse var(--motion-pulse) ease-in-out infinite; }
+.c-dot[data-status='working'] { background: var(--color-status-working); animation: c-pulse var(--motion-pulse) var(--motion-ease-loop) infinite; }
 .c-dot[data-status='waiting'] { background: var(--color-status-waiting); box-shadow: 0 0 0 3px var(--color-status-waiting-halo); }
 /* Done and error carry a shape too, so status reads without telling green from red (T44):
    done = disc with a check cut out, error = rounded square with a ! cut out. The cut-out shows
@@ -195,7 +195,7 @@ body {
 .c-badge--host { gap: var(--space-inline-xs); text-transform: none; letter-spacing: 0; }
 .c-badge__conn { width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: 50%; flex: none; background: var(--color-status-idle); }
 .c-badge__conn[data-conn='connected'] { background: var(--color-status-done); }
-.c-badge__conn[data-conn='reconnecting'] { background: var(--color-status-waiting); animation: c-pulse var(--motion-pulse) ease-in-out infinite; }
+.c-badge__conn[data-conn='reconnecting'] { background: var(--color-status-waiting); animation: c-pulse var(--motion-pulse) var(--motion-ease-loop) infinite; }
 .c-badge__conn[data-conn='lost'] { background: var(--color-status-error); }
 
 /* ── Meter ────────────────────────────────────────────────── */
@@ -326,9 +326,8 @@ body {
   padding: 0 var(--space-inset-sm) 0 var(--space-inset-md); border-radius: var(--radius-control) var(--radius-control) 0 0;
   font-size: var(--font-size-label); color: var(--color-text-secondary); cursor: pointer;
 }
-/* A full bar scrolls sideways (no visible scrollbar); tabs shrink to a minimum first and the trailing controls stay
-   pinned at the right edge, never squeezed. */
-.c-tabbar { overflow-x: auto; scrollbar-width: none; padding-right: 0; container: tabbar / inline-size; }
+/* A full bar scrolls sideways (no visible scrollbar); tabs shrink to a minimum first. */
+.c-tabbar { overflow-x: auto; scrollbar-width: none; }
 .c-tabbar::-webkit-scrollbar { display: none; }
 .c-tab { flex: 0 1 auto; min-width: calc(var(--size-control) * 3); overflow: hidden; }
 .c-tab:hover { background: var(--color-bg-hover); }
@@ -351,7 +350,15 @@ body {
   background: none; color: var(--color-text-tertiary); cursor: pointer;
 }
 .c-tab:hover .c-tab__close, .c-tab[aria-selected='true'] .c-tab__close { opacity: 1; }
-.c-tabbar__trailing { flex: none; position: sticky; right: 0; margin-left: auto; padding: 0 var(--space-inset-sm); background: var(--color-bg-surface); align-self: stretch; display: flex; align-items: center; gap: var(--space-inline-sm); }
+/* The band above the tabs: a title band (drag region, level with the sidebar's and the panel heads) holding the
+   main column's controls at the right, so the tabs below get the whole width. */
+.c-toolbar {
+  height: var(--size-titlebar); flex: none; display: flex; align-items: center; justify-content: flex-end;
+  gap: var(--space-inline-sm); padding: 0 var(--space-inset-sm); background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-subtle); -webkit-app-region: drag; overflow: hidden;
+  container: tabbar / inline-size;
+}
+.c-toolbar > * { -webkit-app-region: no-drag; }
 .c-tabbar__add { flex: none; align-self: center; margin-left: var(--space-inline-xs); }
 .c-tab__close:hover { background: var(--color-bg-pressed); color: var(--color-text-primary); }
 /* Drag a tab along the bar to reorder: a line on the edge it lands on (like .c-row), the dragged tab dimmed. */
@@ -1181,7 +1188,7 @@ body {
 .c-kfocus__node[data-live='done'] { --live: var(--color-status-done); }
 .c-kfocus__node[data-live='error'] { --live: var(--color-status-error); }
 .c-kfocus__node[data-live='stopped'] { --live: var(--color-status-stopped); }
-.c-kfocus__node[data-live='working'] .c-kgraph__swatch { animation: c-kfocus-live var(--motion-pulse) var(--motion-ease) infinite; }
+.c-kfocus__node[data-live='working'] .c-kgraph__swatch { animation: c-kfocus-live var(--motion-pulse) var(--motion-ease-loop) infinite; }
 @keyframes c-kfocus-live { 50% { opacity: 0.55; } }
 @keyframes c-kfocus-in { from { opacity: 0; } }
 
@@ -1291,6 +1298,18 @@ body {
 }
 .c-editor__banner[data-tone='warn'] { box-shadow: inset var(--size-focus-line) 0 0 var(--color-status-waiting); }
 .c-editor__banner-text { flex: 1; min-width: 0; }
+/* Ask AI: a short chat over the part being refined; the log scrolls, the box grows a few lines. */
+.c-editor__ask {
+  flex: none; display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: var(--space-inset-sm) var(--space-inset-md);
+  border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-surface); font-size: var(--font-size-label);
+}
+.c-editor__ask-log { display: flex; flex-direction: column; gap: var(--space-inline-xs); max-height: var(--size-palette-list); overflow: auto; }
+.c-editor__ask-msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-secondary); }
+.c-editor__ask-msg[data-role='user'] { align-self: flex-end; max-width: 85%; padding: var(--space-inline-xs) var(--space-inset-sm); border-radius: var(--radius-control); background: var(--color-bg-pressed); color: var(--color-text-primary); }
+.c-editor__ask-msg[data-busy] { color: var(--color-text-tertiary); }
+.c-editor__ask-row { display: flex; align-items: flex-end; gap: var(--space-inline-sm); }
+.c-editor__ask-row > .c-input { flex: 1; min-width: 0; resize: none; }
+.c-editor__ask-actions { flex: none; display: flex; gap: var(--space-inline-xs); }
 .c-editor__compare { flex: none; max-height: 50%; overflow: auto; border-bottom: 1px solid var(--color-border-subtle); }
 /* Review bar (T80): "changed since you last looked" — who, +/− line counts, when; a hunk's revert asks first. */
 .c-review__counts { font-family: var(--font-family-mono); white-space: nowrap; }
@@ -1337,6 +1356,30 @@ body {
 .c-editor .cm-md-callout-kind { margin-right: var(--space-inline-sm); font-size: var(--font-size-caption); color: var(--color-action-primary); text-transform: uppercase; }
 .c-editor .cm-md-hr { background: linear-gradient(var(--color-border-default), var(--color-border-default)) center / 100% 1px no-repeat; }
 .c-editor .cm-md-frontmatter { font-family: var(--font-family-mono); font-size: var(--font-size-label); color: var(--color-text-tertiary); }
+.c-editor .cm-md-mermaid {
+  margin: var(--space-inline-xs) 0; padding: var(--space-inset-sm); border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-control); overflow-x: auto; text-align: center; cursor: text;
+  font-size: var(--font-size-label); color: var(--color-text-tertiary);
+}
+.c-editor .cm-md-mermaid svg { max-width: 100%; height: auto; }
+/* Architecture drawings: zones as quiet dashed frames, no box behind a logo, logos that leave their colour to the
+ * page in the text colour (mermaid would paint them with its node fill). */
+.c-editor .cm-md-mermaid .cluster rect {
+  fill: transparent !important; stroke-dasharray: var(--space-inline-sm) var(--space-inline-xs); rx: var(--radius-control);
+}
+.c-editor .cm-md-mermaid .icon-shape > g:first-child path { fill: none !important; stroke: none !important; }
+.c-editor .cm-md-mermaid .icon-shape svg path:not([fill]), .c-editor .cm-md-mermaid .icon-shape svg circle:not([fill]) {
+  fill: var(--color-text-primary) !important;
+}
+.c-editor .cm-md-mermaid .icon-shape .label .labelBkg, .c-editor .cm-md-mermaid .icon-shape .label p { background: transparent !important; }
+/* An edge label sits on the page colour, so its line stops at the label instead of running through the words. */
+.c-editor .cm-md-mermaid .edgeLabel p, .c-editor .cm-md-mermaid .edgeLabel .labelBkg {
+  background: var(--color-bg-canvas) !important; padding: 0 var(--space-inline-xs);
+}
+.c-editor .cm-md-mermaid .edgeLabel rect { fill: var(--color-bg-canvas) !important; opacity: 1 !important; }
+.c-editor .cm-md-mermaid[data-state='error'] { text-align: left; }
+.c-editor .cm-md-mermaid-error { color: var(--color-status-error); margin-bottom: var(--space-inline-xs); }
+.c-editor .cm-md-mermaid pre { margin: 0; font-family: var(--font-family-mono); white-space: pre-wrap; }
 .c-editor .cm-md-table { padding: var(--space-inline-xs) 0; overflow-x: auto; }
 .c-editor .cm-md-table table { border-collapse: collapse; font-size: var(--font-size-body); }
 .c-editor .cm-md-table th, .c-editor .cm-md-table td { padding: var(--space-inline-xs) var(--space-inset-sm); border: 1px solid var(--color-border-subtle); cursor: text; }
@@ -1862,7 +1905,7 @@ body {
 
 /* Status change: done / waiting / error dots pop once so you notice. */
 .c-dot[data-status='done'], .c-dot[data-status='error'] { animation: c-pop var(--motion-slow) var(--motion-ease-spring); }
-.c-dot[data-status='waiting'] { animation: c-pop var(--motion-slow) var(--motion-ease-spring), c-halo var(--motion-pulse) ease-in-out var(--motion-slow) infinite; }
+.c-dot[data-status='waiting'] { animation: c-pop var(--motion-slow) var(--motion-ease-spring), c-halo var(--motion-pulse) var(--motion-ease-loop) var(--motion-slow) infinite; }
 @keyframes c-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes c-halo { 50% { box-shadow: 0 0 0 5px var(--color-status-waiting-halo); } }
 

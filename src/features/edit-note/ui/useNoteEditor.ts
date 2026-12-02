@@ -6,6 +6,7 @@ import { editorExtensions, readOnly, readOnlyCompartment, type EditorOptions } f
 import { imageSrc } from '../model/images';
 import { reading, readingCompartment } from '../model/readingMode';
 import { applyChanges, docOf } from '../model/serialize';
+import { partRange, wholeRange, type RefineRange } from '../model/refine';
 
 /** Saves this long after typing stops (plus on blur, ⌘S, switching notes, closing). No timer otherwise. */
 const SAVE_AFTER_MS = 1000;
@@ -323,8 +324,36 @@ export function useNoteEditor(host: HTMLElement | null, path: string, cb: Callba
     v.dispatch({ changes: { from: a, to: cur.length - b, insert: want.slice(a, want.length - b) } });
   }, []);
 
+  /** "Refine with AI": the text that goes — the selection or paragraph (`part`), or the body after the properties. */
+  const refineRange = useCallback((whole: boolean): RefineRange | null => {
+    const v = view.current;
+    if (!v || !s.current.file || s.current.file.readOnly) return null;
+    return whole ? wholeRange(v.state) : partRange(v.state);
+  }, []);
+
+  /**
+   * Puts `next` where `expect` still is (`from..to`), as one edit of only the part that differs (undo takes it back).
+   * The range it now covers, or null when that text changed meanwhile (nothing is touched then).
+   */
+  const replaceRange = useCallback((r: RefineRange, next: string): RefineRange | null => {
+    const v = view.current;
+    if (!v || !s.current.file || s.current.file.readOnly) return null;
+    if (v.state.sliceDoc(r.from, r.to) !== r.text) return null;
+    let a = 0;
+    while (a < r.text.length && a < next.length && r.text[a] === next[a]) a++;
+    let b = 0;
+    while (b < r.text.length - a && b < next.length - a && r.text[r.text.length - 1 - b] === next[next.length - 1 - b])
+      b++;
+    v.dispatch({
+      changes: { from: r.from + a, to: r.to - b, insert: next.slice(a, next.length - b) },
+      userEvent: 'input.refine',
+      scrollIntoView: true,
+    });
+    return { from: r.from, to: r.from + next.length, text: next };
+  }, []);
+
   /** T82: presentation-only effects (reading mode, the document header); never an edit. */
   const effects = useCallback((e: StateEffect<unknown>[]) => view.current?.dispatch({ effects: e }), []);
 
-  return { ...state, save, resolve, goToLine, mine, replace, effects };
+  return { ...state, save, resolve, goToLine, mine, replace, effects, refineRange, replaceRange, view };
 }

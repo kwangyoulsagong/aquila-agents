@@ -17,6 +17,7 @@ export { Segment, type SegmentOption } from './Segment';
 export { Range } from './Range';
 export { ResizeHandle } from './ResizeHandle';
 export { EmptyState } from './EmptyState';
+export { Toolbar } from './Toolbar';
 export { Dialog, DialogCheck, DialogCode, DialogForm, DialogGroup } from './Dialog';
 export { ChangeRow } from './ChangeRow';
 export { Checklist, ChecklistItem, ChecklistCommand } from './Checklist';
@@ -80,6 +81,7 @@ export { SuggestionList, SuggestionItem, SuggestionProposal } from './Suggestion
 export {
   NoteEditor,
   EditorBanner,
+  EditorAsk,
   EditorCompare,
   EditorSection,
   EditorItem,

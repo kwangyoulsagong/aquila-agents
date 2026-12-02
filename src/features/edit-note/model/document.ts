@@ -137,6 +137,9 @@ export interface DocLook {
   /** Code-block copy button labels. */
   copy: string;
   copied: string;
+  /** A ```mermaid diagram while it draws, and when it can't. */
+  drawing?: string;
+  drawFailed?: string;
 }
 
 /** Sets what the header and the code-block buttons show (the panel sends it: names and dates are its to format). */

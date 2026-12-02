@@ -6,10 +6,12 @@
 // canvas WebP, so no external encoder is needed.
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, nativeImage, type NativeImage, type Rectangle } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeImage, type NativeImage, type Rectangle } from 'electron';
+import { showContextMenu } from './menu';
 import type { SessionManager } from './sessions';
 import type { PreviewViews } from './preview';
-import type { Config } from '../src/shared/api/types';
+import type { ExtensionHost } from './extensions';
+import { IPC, type Config } from '../src/shared/api/types';
 import { translator } from '../src/shared/i18n/dictionary';
 import './hidden';
 
@@ -90,6 +92,7 @@ export async function runCapture(
   sessions: SessionManager,
   config: Config,
   previews?: PreviewViews | null,
+  extensions?: ExtensionHost | null,
 ) {
   const outDir = process.env.AQUILA_CAPTURE ?? '';
   const lang = config.language;
@@ -227,6 +230,28 @@ export async function runCapture(
     await waitFor(`!document.querySelector('${NOTE_ASIDE}')`, 3000);
     await wait(200);
   };
+  /**
+   * The next native menu (not in the page's pixels, can't be clicked in a capture) answers `id` as if picked; the
+   * one after that is the real menu again.
+   */
+  const menuPicks = (id: string) => {
+    ipcMain.removeHandler(IPC.uiContextMenu);
+    ipcMain.handle(IPC.uiContextMenu, () => {
+      ipcMain.removeHandler(IPC.uiContextMenu);
+      ipcMain.handle(IPC.uiContextMenu, (e, items) => showContextMenu(BrowserWindow.fromWebContents(e.sender), items));
+      return id;
+    });
+  };
+  /** The explorer column (left open by an earlier scene) would leave the editor too narrow. */
+  const hideExplorer = async () => {
+    await js(`(() => {
+      if (!document.querySelector('.c-explorer')) return;
+      document.querySelector('${NOTE_ASIDE} button[aria-label=${JSON.stringify(t('explorer.toggle'))}]')?.click();
+    })()`);
+    await wait(300);
+  };
+  const draftTitle = lang === 'ko' ? 'FE-REQ-036 로그인 알림' : 'FE-REQ-036 Sign-in alerts';
+  const tplName = lang === 'ko' ? '로그인 스펙' : 'Login spec';
   /** Cursor at the first offset of `find` plus `plus` (or right after it), editor focused. */
   const cursorAt = (find: string, plus: number | 'end' = 0) =>
     js(`(() => {
@@ -638,6 +663,8 @@ export async function runCapture(
           localStorage.setItem('aquila.graph.hintSeen.v2', '1');
         })()`);
         await press('N', ['meta', 'shift'], 400);
+        // The graph opens on This week (T74): the Map is picked.
+        await click('.c-segment__item', t('graph.mode.map'));
         await waitFor(`document.querySelectorAll('.c-kgroups__bubble').length > 3`, 20_000);
         await wait(600);
       },
@@ -870,6 +897,148 @@ export async function runCapture(
         await closeNote();
       },
     },
+    {
+      // AI → Ask AI on the guide's steps: "turn this into a flow chart" → the canned answer puts a mermaid diagram in.
+      id: 'refine',
+      rect: FULL,
+      ms: 6500,
+      stage: async () => {
+        await openNote(guideTitle);
+        await hideExplorer();
+        await cursorAt(firstStep, 'end');
+        await wait(300);
+      },
+      act: async () => {
+        await wait(500);
+        menuPicks('ask:part');
+        await click(`${NOTE_ASIDE} .c-panel__actions button`, t('note.ai'));
+        await waitFor(`!!document.querySelector('${NOTE_ASIDE} .c-editor__ask textarea')`);
+        await wait(500);
+        await type(lang === 'ko' ? '이 순서를 흐름도로 바꿔줘' : 'Turn these steps into a flow chart', 70);
+        await wait(400);
+        await press('Enter', [], 0);
+        await waitFor(`!!document.querySelector('.c-editor .cm-md-mermaid[data-state="drawn"]')`, 15_000);
+        await wait(1800);
+      },
+      after: async () => {
+        await click(`${NOTE_ASIDE} .c-editor__ask button`, t('note.ai.undo'));
+        await wait(200);
+        await js(`document.querySelector('${NOTE_ASIDE} .c-editor__ask textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+        await wait(200);
+        await closeNote();
+      },
+    },
+    {
+      // Templates: save a spec as a template (by name), then fill a just-started spec from it.
+      id: 'templates',
+      rect: FULL,
+      ms: 7000,
+      stage: async () => {
+        await openNote(specTitle(0));
+        await hideExplorer();
+      },
+      act: async () => {
+        await wait(400);
+        menuPicks('save');
+        await click(`${NOTE_ASIDE} .c-panel__actions button`, t('note.tpl'));
+        await waitFor(`!!document.querySelector('${NOTE_ASIDE} .c-editor__banner input')`);
+        await type(tplName, 70);
+        await wait(300);
+        await press('Enter', [], 1200);
+        await openNote(draftTitle);
+        await wait(700);
+        const id = await js<string>(`window.aquila.vaultNoteInfo(${JSON.stringify(notePath('specs/login/FE-REQ-036.md'))})
+          .then((i) => i?.templates.find((x) => x.name === ${JSON.stringify(tplName)})?.id ?? '')`);
+        menuPicks(`tpl:${id}`);
+        await click(`${NOTE_ASIDE} .c-panel__actions button`, t('note.tpl'));
+        await waitFor(`${VIEW}.state.doc.toString().includes('- [ ]')`);
+        await wait(1800);
+      },
+      after: async () => {
+        await js(`${VIEW}.focus()`);
+        await press('Z', ['meta'], 300);
+        await closeNote();
+      },
+    },
+    {
+      // Folder settings (T69): web-shop's source, Basic preset, then a status board for the login specs → the board.
+      id: 'folderSettings',
+      rect: FULL,
+      ms: 6500,
+      stage: async () => {
+        await openPalette();
+        await type(lang === 'ko' ? '폴더 설정' : 'folder settings', 60);
+        await wait(300);
+        await click('.c-palette__item', t('vault.menu'));
+        await waitFor(`!!document.querySelector('.c-modal[open] .c-modal__item')`, 8000);
+        await click('.c-modal[open] .c-modal__item', 'web-shop').catch(() => undefined);
+        await wait(600);
+      },
+      act: async () => {
+        await wait(600);
+        await click('.c-modal[open] button', t('vault.preset.basic'));
+        await wait(900);
+        await js(`(() => {
+          const ta = document.querySelector('.c-modal[open] textarea[aria-label=${JSON.stringify(t('vault.text'))}]');
+          const c = JSON.parse(ta.value);
+          c.properties = [...(c.properties || []).filter((p) => p.key !== 'status'),
+            { key: 'status', type: 'select', options: ['todo', 'doing', 'done'] }];
+          c.views = [{ id: 'login', name: ${JSON.stringify(lang === 'ko' ? '로그인 보드' : 'Login board')}, kind: 'board',
+            folder: 'specs/login', group: 'property', key: 'status', order: ['todo', 'doing', 'done'] }, ...(c.views || [])];
+          const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+          set.call(ta, JSON.stringify(c, null, 2));
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`);
+        await wait(700);
+        await click('.c-modal[open] button', t('vault.save'));
+        await waitFor(`[...document.querySelectorAll('.c-modal[open] button')].some((b) => b.textContent.trim() === ${JSON.stringify(lang === 'ko' ? '로그인 보드' : 'Login board')})`, 8000);
+        await wait(700);
+        await click('.c-modal[open] button', lang === 'ko' ? '로그인 보드' : 'Login board');
+        await wait(2200);
+      },
+      after: async () => {
+        await press('Escape', [], 400);
+        await press('Escape', [], 400);
+      },
+    },
+    {
+      // Extensions (T71): the user's own panel (here a focus timer) is reviewed, enabled, then runs in the panel.
+      id: 'extensions',
+      rect: FULL,
+      ms: 5000,
+      stage: async () => {
+        if (!extensions) throw new Error('extensions: no host');
+        const { id, dir } = extensions.create(lang === 'ko' ? '집중 타이머' : 'Focus timer');
+        fs.writeFileSync(
+          path.join(dir, 'manifest.json'),
+          JSON.stringify({
+            name: lang === 'ko' ? '집중 타이머' : 'Focus timer',
+            description: lang === 'ko' ? '25분 집중, 답을 기다리는 탭이 생기면 멈춰요' : '25-minute focus; pauses when a tab waits for you',
+            glyph: '◷',
+            permissions: ['sessions:status', 'storage'],
+            commands: [{ id: 'start', title: lang === 'ko' ? '시작' : 'Start' }],
+          }),
+        );
+        fs.writeFileSync(path.join(dir, 'index.html'), focusTimerPage(lang));
+        extensions.setEnabled(id, false);
+        extensions.reload(id);
+        await openPalette();
+        await type(lang === 'ko' ? '확장' : 'extensions', 60);
+        await wait(300);
+        await click('.c-palette__item', t('ext.toggle'));
+        await waitFor(`!!document.querySelector('.c-ext .c-ext__actions')`, 8000);
+        await wait(400);
+      },
+      act: async () => {
+        await wait(1400);
+        await click('.c-ext .c-ext__actions button', t('ext.enable'));
+        await wait(2600);
+      },
+      after: async () => {
+        await click('.c-ext .c-panel__head button', '×').catch(() => undefined);
+        await wait(300);
+      },
+    },
     { id: 'restore', rect: FULL },
     { id: 'power', rect: TOP_LEFT },
     {
@@ -894,7 +1063,13 @@ export async function runCapture(
 
   const grabBoth = async (rect: Rectangle): Promise<{ png: Buffer; hd?: Buffer }> => {
     const img = await retryViz(async () =>
-      withViews(await win.webContents.capturePage(rect), rect, previews?.visible() ?? []),
+      withViews(await win.webContents.capturePage(rect), rect, [
+        ...(previews?.visible() ?? []),
+        ...(extensions?.visibleViews() ?? []).map((v) => ({
+          bounds: v.bounds,
+          capture: () => v.webContents.capturePage(),
+        })),
+      ]),
     );
     return {
       png: img.resize({ ...OUT, quality: 'best' }).toPNG(),
@@ -1108,4 +1283,45 @@ async function encodeClip(
     return b64(new Blob(chunks, { type: 'video/webm' }));
   })()`);
   return Buffer.from(b64, 'base64');
+}
+
+/** The guide's demo extension (a focus timer that pauses while a session waits): plain HTML + the client. */
+function focusTimerPage(lang: string): string {
+  const ko = lang === 'ko';
+  return `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { color-scheme: dark; font: 13px/1.5 -apple-system, system-ui, sans-serif; }
+      body { margin: 0; padding: 20px; text-align: center; }
+      .t { font-size: 44px; font-weight: 600; letter-spacing: 1px; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
+      .s { opacity: 0.6; }
+      .bar { height: 4px; border-radius: 2px; background: #ffffff22; margin: 16px 0; overflow: hidden; }
+      .bar i { display: block; height: 100%; width: 0; background: #7aa2f7; }
+    </style>
+    <script src="aquila.js"></script>
+  </head>
+  <body>
+    <div class="s">${ko ? '집중' : 'Focus'}</div>
+    <div class="t" id="t">25:00</div>
+    <div class="bar"><i id="b"></i></div>
+    <div class="s" id="w">${ko ? '답을 기다리는 탭 없음' : 'No tab waiting'}</div>
+    <script>
+      let left = 25 * 60 - 7 * 60 - 12;
+      const show = () => {
+        document.getElementById('t').textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+        document.getElementById('b').style.width = (100 - (left / 15)) + '%';
+        aquila.chip(Math.floor(left / 60) + 'm');
+      };
+      show();
+      setInterval(() => { left = Math.max(0, left - 1); show(); }, 1000);
+      aquila.sessions().then((s) => {
+        const n = (s && s.counts && s.counts.waiting) || 0;
+        if (n) document.getElementById('w').textContent = ${JSON.stringify(ko ? '답을 기다리는 탭 ' : 'Tabs waiting: ')} + n;
+      }).catch(() => {});
+    </script>
+  </body>
+</html>
+`;
 }

@@ -99,12 +99,15 @@ export const GUIDE_ITEMS: readonly GuideItem[] = [
   { id: 'noteReview', titleKey: 'guide.noteReview.title', bodyKey: 'guide.noteReview.body' },
   { id: 'whatIsThis', titleKey: 'guide.whatIsThis.title', bodyKey: 'guide.whatIsThis.body' },
   { id: 'reading', titleKey: 'guide.reading.title', bodyKey: 'guide.reading.body' },
+  { id: 'refine', titleKey: 'guide.refine.title', bodyKey: 'guide.refine.body' },
+  { id: 'templates', titleKey: 'guide.templates.title', bodyKey: 'guide.templates.body' },
   {
     id: 'explorer',
     titleKey: 'guide.explorer.title',
     bodyKey: 'guide.explorer.body',
     shortcuts: ['noteExplorer'],
   },
+  { id: 'folderSettings', titleKey: 'guide.folderSettings.title', bodyKey: 'guide.folderSettings.body' },
   { id: 'figma', titleKey: 'guide.figma.title', bodyKey: 'guide.figma.body' },
   { id: 'designer', titleKey: 'guide.designer.title', bodyKey: 'guide.designer.body' },
   {
@@ -122,6 +125,7 @@ export const GUIDE_ITEMS: readonly GuideItem[] = [
     shortcuts: ['history'],
   },
   { id: 'commands', titleKey: 'guide.commands.title', bodyKey: 'guide.commands.body' },
+  { id: 'extensions', titleKey: 'guide.extensions.title', bodyKey: 'guide.extensions.body' },
   { id: 'trends', titleKey: 'guide.trends.title', bodyKey: 'guide.trends.body' },
   { id: 'accounts', titleKey: 'guide.accounts.title', bodyKey: 'guide.accounts.body' },
   { id: 'restore', titleKey: 'guide.restore.title', bodyKey: 'guide.restore.body' },

@@ -100,8 +100,6 @@ export interface KnowledgeGraphPanelProps {
   activeSessionId?: string | null;
   /** T81: opens "What is this?" (a file / text dropped on the button comes with it). */
   onWhatIsThis?: (seed?: BriefSeed) => void;
-  /** Opens the note explorer (files: new notes and folders, rename, move). */
-  onExplorer?: () => void;
 }
 
 type Mode = 'week' | 'focus' | 'map';
@@ -183,7 +181,6 @@ export default function KnowledgeGraphPanel({
   activeProjectId = null,
   activeSessionId = null,
   onWhatIsThis,
-  onExplorer,
 }: KnowledgeGraphPanelProps) {
   const t = useT();
   const width = usePanelWidth('aquila.panel.graph');
@@ -577,11 +574,6 @@ export default function KnowledgeGraphPanel({
         )}
         <div className="c-panel__actions">
           {onWhatIsThis && <WhatIsThisButton onOpen={onWhatIsThis} />}
-          {onExplorer && enabled.length > 0 && (
-            <Button variant="ghost" onClick={onExplorer} title={t('graph.explorerHint')}>
-              {t('explorer.open')}
-            </Button>
-          )}
           {enabled.length > 0 && (
             <Button
               variant="ghost"

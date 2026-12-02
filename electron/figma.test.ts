@@ -10,6 +10,7 @@ import {
   figmaArgv,
   parsePlans,
   parseProbe,
+  connectorListed,
   readProfiles,
   writeProfile,
 } from './figma';
@@ -164,5 +165,20 @@ describe('profile cache', () => {
     expect(Object.keys(readProfiles(file))).toEqual(['shared', 'work']);
     fs.writeFileSync(file, JSON.stringify({ a: { state: 'weird' }, b: { state: 'error', plans: 'x' } }));
     expect(readProfiles(file)).toEqual({ b: { state: 'error', checkedAt: 0, plans: [] } });
+  });
+});
+
+describe('connectorListed', () => {
+  it('sees a connected claude.ai Figma connector in `claude mcp list`', () => {
+    const out = [
+      'claude.ai Gmail: https://gmailmcp.googleapis.com/mcp/v1 - ✔ Connected',
+      'claude.ai Figma: https://mcp.figma.com/mcp - ✔ Connected',
+    ].join('\n');
+    expect(connectorListed(out)).toBe(true);
+    expect(connectorListed('claude.ai Figma: https://mcp.figma.com/mcp - ✗ Needs authentication')).toBe(false);
+    expect(connectorListed('claude.ai Gmail: x - ✔ Connected')).toBe(false);
+    expect(connectorListed('claude.ai Figma: https://mcp.figma.com/mcp - ✗ Disconnected')).toBe(false);
+    expect(connectorListed('claude.ai Figma: https://mcp.figma.com/mcp - Not connected')).toBe(false);
+    expect(connectorListed('claude.ai Figma: https://mcp.figma.com/mcp - Connected')).toBe(true);
   });
 });
