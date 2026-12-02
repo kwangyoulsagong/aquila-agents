@@ -115,6 +115,8 @@ const FIXTURES: Record<string, string> = {
     '',
     '- [ ] tick me',
     '',
+    '![moving](moving.svg)',
+    '',
   ]),
 };
 
@@ -143,6 +145,11 @@ interface Ctx {
  * T77–T82 on one throwaway note source: each feature its own check (below), each ending with a screenshot
  * `dist/smoke-<feature>.png` and a `[smoke] <feature>: …` line. Returns an error or null.
  */
+/** A picture of how something works: one shape that slides (SMIL), shown with ↻, served still on `?still`. */
+const MOVING_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><rect width="200" height="60" rx="12" fill="#f6f7f9"/>' +
+  '<rect x="10" y="20" width="20" height="20" fill="#5b6b82"><animate attributeName="x" to="170" dur="2s" repeatCount="3"/></rect></svg>';
+
 export async function checkNoteFeatures(
   win: BrowserWindow,
   config: Config,
@@ -160,6 +167,7 @@ export async function checkNoteFeatures(
   };
   const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'aquila-smoke-notefeat-'));
   for (const [name, text] of Object.entries(FIXTURES)) fs.writeFileSync(path.join(dir, name), text);
+  fs.writeFileSync(path.join(dir, 'moving.svg'), MOVING_SVG); // not a note: next to them
   const file = (name: string) => path.join(dir, name);
   const read = (name: string) => fs.readFileSync(file(name), 'utf8');
   const noteAside = `aside[aria-label=${JSON.stringify(t('note.title'))}]`;
@@ -765,6 +773,20 @@ async function checkLook(c: Ctx): Promise<string | null> {
   for (const sel of ['.cm-md-dochead', '.cm-md-callout', '.cm-md-table', '.cm-md-codehead'])
     if (!(await c.until(has(sel), 4000))) return `look: no ${sel} in the editor`;
   if (await c.js<boolean>(has('.cm-reading'))) return 'look: opened in reading mode';
+  // A moving SVG: drawn with its replay button; ↻ restarts it with a fresh URL; the still copy loads too.
+  if (!(await c.until(`(() => { const i = document.querySelector('.c-editor .cm-md-motion img'); return !!i && i.complete && i.naturalWidth > 0; })()`, 4000)))
+    return 'look: the moving SVG did not load';
+  if (!(await c.js<boolean>(has('.cm-md-motion .cm-md-replay')))) return 'look: no replay button on the moving SVG';
+  await c.js(`document.querySelector('.c-editor .cm-md-replay').click()`);
+  if (!(await c.until(`/[?]run=1$/.test(document.querySelector('.c-editor .cm-md-motion img').src)`, 2000)))
+    return 'look: ↻ did not restart the moving SVG';
+  const still = await c.js<boolean>(`new Promise((done) => {
+    const i = new Image();
+    i.onload = () => done(i.naturalWidth > 0);
+    i.onerror = () => done(false);
+    i.src = document.querySelector('.c-editor .cm-md-motion img').src.replace(/[?].*$/, '') + '?still';
+  })`);
+  if (!still) return 'look: the still copy of the moving SVG did not load';
   const editShot = await c.shot('look');
   const before = c.read(name);
 
@@ -790,7 +812,7 @@ async function checkLook(c: Ctx): Promise<string | null> {
   c.h.press(c.win, 'E', ['meta']);
   if (!(await c.until(`!${has('.cm-reading')}`, 3000))) return 'look: ⌘E did not switch back to editing';
   console.log(
-    `[smoke] look: header, callout / table / code cards; ⌘E reading mode (typing / Backspace / ⌥⇧↓ ignored, checkbox wrote [x]) and back, screenshots: ${editShot}, ${readShot}`,
+    `[smoke] look: header, callout / table / code cards, a moving SVG (↻ replays, still copy served); ⌘E reading mode (typing / Backspace / ⌥⇧↓ ignored, checkbox wrote [x]) and back, screenshots: ${editShot}, ${readShot}`,
   );
   return null;
 }

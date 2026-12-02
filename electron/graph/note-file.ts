@@ -108,6 +108,15 @@ export function attachmentName(
 }
 
 /** Saves a pasted image next to the note; returns the path to write in the link (relative, `/`), or null. */
+/** SMIL animation elements (`<animate>`, `<animateTransform>`, `<animateMotion>`, `<set>`). */
+const SVG_ANIMATION = /<(animate|animateTransform|animateMotion|set)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g;
+
+/**
+ * An SVG with its animations taken out: what a moving picture shows when motion is off (reduced motion, power
+ * saver) — every shape at its written attributes, the start of the explanation.
+ */
+export const stillSvg = (svg: string): string => svg.replace(SVG_ANIMATION, '');
+
 export function saveAttachment(note: string, data: Uint8Array, ext: string, now = new Date()): string | null {
   const e = ext.toLowerCase().replace(/^\./, '').replace(/\+xml$/, '');
   if (!IMAGE_EXT.has(e) || !data.byteLength || data.byteLength > 20 * 1024 * 1024) return null;

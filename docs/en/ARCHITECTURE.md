@@ -768,6 +768,17 @@ small panels; **nothing is bundled** — `~/.aquila/extensions/<id>/` holds what
 - **Mermaid:** ` ```mermaid ` off the cursor is a block widget (`model/mermaid.ts`, in the table field). The library
   loads on the first diagram (own chunk), `securityLevel: strict`; drawn SVGs are cached per source + theme.
 - **Architecture drawings:** "Ask" draws them as flowcharts (dagre: layered, Brandes–Köpf, straight segments) with Iconify `logos` icon nodes (`@iconify-json/logos`, loaded on the first diagram) and subgraphs as dashed zones. `electron/diagram-icons.ts` checks each icon against the real set before the text goes in: the closest real name (square mark first), else a plain node; logos drawn with `<mask>` count as missing (the sanitizer blanks them).
+- **Moving pictures:** a picture of how something works (map tiles around a viewport, a cache filling) is an SVG
+  animated with SMIL only, so it runs inside `<img>` with no script. `cleanSvg` caps every `repeatCount` at 3, drops
+  `repeatDur` and CSS animations / `@keyframes` (they can't be told to stop). The editor wraps SVG images
+  (`ImageWidget`): ↻ replays with a fresh `?run=n` URL (the protocol ignores the query); with reduced motion or the
+  power saver it asks for `?still`, which the `aquila-note:` handler serves through `stillSvg` (animation elements
+  removed: the start state). SVGs drawn with only a `viewBox` take the column's width.
+- **Tokens:** a run is `claude -p`'s own ~2.5k cached prefix plus our prompt. The drawing rules (~1.7k tokens) go only
+  with "Ask"; the fixed modes never draw (spelling fix $0.0096 → $0.0042). Output is the cost of a picture and grows
+  with its length, not with thinking (`--effort` changed nothing), so the SVG rule asks for ~2,500 compact
+  characters: patterns / `<use>` for repeats, shared style on a `<g>`, no whitespace. Map-tile picture: 4,832 →
+  ~3,500 output tokens, 36 → ~26 s, same look (frames compared).
 - **Selection keeps the look:** inline marks / raw lines show only for empty cursors (`editingRanges`), never while
   the mouse is held.
 

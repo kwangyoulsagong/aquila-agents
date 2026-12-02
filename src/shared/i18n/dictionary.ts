@@ -509,6 +509,7 @@ const ko = {
   'explorer.links.pref.never': '고치지 않기',
   'note.openDefault': '기본 앱으로 열기',
   'note.diagram.drawing': '다이어그램 그리는 중…',
+  'note.image.replay': '다시 재생',
   'note.diagram.failed': '다이어그램을 그릴 수 없어요',
   'note.tpl': '템플릿',
   'note.tpl.hint': '템플릿 넣기 · 지금 노트를 템플릿으로 저장',
@@ -1076,7 +1077,7 @@ const ko = {
     '에디터는 노트를 문서처럼 보여 줘요: 가운데 단, 제목과 폴더·수정일, 콜아웃·코드·표 카드, 체크박스, [[링크]] 알약. 읽기 모드(⌘E)는 Markdown 기호를 모두 숨기고 편집을 잠가요. 링크와 체크박스는 그대로 눌러져요. 한 번 더 누르면 편집으로 돌아와요.',
   'guide.refine.title': 'AI로 다듬기 · 다이어그램',
   'guide.refine.body':
-    '에디터 머리의 AI나 우클릭으로 선택한 글(없으면 커서 문단, 또는 노트 전체)을 다듬어요. 다듬기·간결하게·맞춤법·보기 좋게 정리는 바로 고쳐 넣고 되돌리기(⌘Z)로 돌아가요. AI에게 물어보기는 채팅으로 "이 문구 말고…", "흐름도로 바꿔줘"처럼 말하면 고쳐 넣어요. 이미지를 붙여넣거나 끌어다 놓으면 첨부돼요. 도식은 mermaid로 그려서 에디터 안에서 그림으로 보이고(클릭하면 코드), 아키텍처는 실제 서비스 아이콘(AWS, React, Claude…)으로 그려요. 파일에는 Markdown 코드로 저장돼요.',
+    '에디터 머리의 AI나 우클릭으로 선택한 글(없으면 커서 문단, 또는 노트 전체)을 다듬어요. 다듬기·간결하게·맞춤법·보기 좋게 정리는 바로 고쳐 넣고 되돌리기(⌘Z)로 돌아가요. AI에게 물어보기는 채팅으로 "이 문구 말고…", "흐름도로 바꿔줘"처럼 말하면 고쳐 넣어요. 이미지를 붙여넣거나 끌어다 놓으면 첨부돼요. 도식은 mermaid로 그려서 에디터 안에서 그림으로 보이고(클릭하면 코드), 아키텍처는 실제 서비스 아이콘(AWS, React, Claude…)으로 그려요. "지도 타일이 어떻게 로드되는지" 같은 동작 그림은 움직이는 그림으로 넣고, 몇 번 재생된 뒤 멈춰요(↻로 다시). 도식은 Markdown 코드, 그림은 노트 옆 SVG 파일로 저장돼요.',
   'guide.templates.title': '템플릿',
   'guide.templates.body':
     '에디터 머리의 템플릿 → "지금 노트를 템플릿으로 저장…"에 이름을 적으면 템플릿이 돼요(여러 개, 같은 이름은 바꿔 써요). 제목·id·날짜는 {{title}}·{{id}}·{{date}}로 바뀌어요. 템플릿 이름을 고르면 지금 노트에 넣어요: 아직 비어 있으면 템플릿 전체로, 쓰던 노트면 커서 줄 아래에. 소스 설정에서 고치고 지우며, 새 노트를 만들 때도 써요.',
@@ -1985,6 +1986,7 @@ const en = {
   'explorer.links.pref.never': 'Never fix',
   'note.openDefault': 'Open in default app',
   'note.diagram.drawing': 'Drawing the diagram…',
+  'note.image.replay': 'Play again',
   'note.diagram.failed': "Can't draw this diagram",
   'note.tpl': 'Templates',
   'note.tpl.hint': 'Insert a template · save this note as one',
@@ -2558,7 +2560,7 @@ const en = {
     'The editor shows a note like a document: a centred column, the title with its folder and edit date, callout, code and table cards, checkboxes and [[link]] pills. Reading mode (⌘E) hides all Markdown and locks editing; links and checkboxes still work. Press it again to edit.',
   'guide.refine.title': 'Refine with AI · diagrams',
   'guide.refine.body':
-    'AI in the editor head, or right-click: refine the selection (else the paragraph, or the whole note). Polish, Make concise, Fix spelling and Organize go in at once; Undo (⌘Z) takes them back. Ask AI is a chat: say "not this wording…" or "turn this into a flow chart" and it rewrites the text. Paste or drop images to attach them. Diagrams are drawn as mermaid and show as pictures in the editor (click for the code); architectures get real service icons (AWS, React, Claude…). The file keeps the Markdown code.',
+    'AI in the editor head, or right-click: refine the selection (else the paragraph, or the whole note). Polish, Make concise, Fix spelling and Organize go in at once; Undo (⌘Z) takes them back. Ask AI is a chat: say "not this wording…" or "turn this into a flow chart" and it rewrites the text. Paste or drop images to attach them. Diagrams are drawn as mermaid and show as pictures in the editor (click for the code); architectures get real service icons (AWS, React, Claude…). A picture of how something works ("how map tiles load") moves, plays a few times and rests (↻ plays it again). Diagrams stay Markdown code; pictures are SVG files next to the note.',
   'guide.templates.title': 'Templates',
   'guide.templates.body':
     'Templates in the editor head → "Save this note as a template…": name it and it is one (keep many; the same name replaces). The title, id and dates become {{title}}, {{id}} and {{date}}. Pick a template to put it in this note: a note with nothing written yet becomes it, otherwise it goes in below the cursor line. Edit or delete them in the source settings; new notes use them too.',

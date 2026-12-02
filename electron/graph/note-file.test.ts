@@ -10,6 +10,7 @@ import {
   isWebUrl,
   NoteWatcher,
   readNote,
+  stillSvg,
   saveAttachment,
   writeNote,
 } from './note-file';
@@ -153,5 +154,15 @@ describe('large notes', () => {
     expect(Buffer.byteLength(big.text)).toBeLessThanOrEqual(1000);
     expect(big.text.endsWith('\n')).toBe(true);
     expect(big.text).not.toContain('�');
+  });
+});
+
+describe('stillSvg', () => {
+  it('takes out SMIL animations, self-closing or with children, and keeps the shapes', () => {
+    const svg =
+      '<svg><rect x="0"><animate attributeName="x" to="40" dur="3s"/></rect>' +
+      '<g><animateTransform type="translate" to="10 0"></animateTransform><set attributeName="fill" to="red"/></g>' +
+      '<circle><animateMotion path="M0 0L9 9"><mpath href="#p"/></animateMotion></circle></svg>';
+    expect(stillSvg(svg)).toBe('<svg><rect x="0"></rect><g></g><circle></circle></svg>');
   });
 });
