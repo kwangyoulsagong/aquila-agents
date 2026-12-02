@@ -15,6 +15,11 @@ describe('checkDue', () => {
     expect(checkDue(5 * H, 1, 'tick')).toBe(false);
     expect(checkDue(6 * H + 1, 1, 'tick')).toBe(true);
   });
+  it('a failed check is tried again after 15 min, whatever woke it', () => {
+    expect(checkDue(10 * 60 * 1000, 1, 'tick', true)).toBe(false);
+    expect(checkDue(15 * 60 * 1000 + 1, 1, 'tick', true)).toBe(true);
+    expect(checkDue(15 * 60 * 1000 + 1, 1, 'wake', true)).toBe(true);
+  });
   it('a wake checks after an hour, not on every lid open', () => {
     expect(checkDue(30 * 60 * 1000, 1, 'wake')).toBe(false);
     expect(checkDue(H + 1, 1, 'wake')).toBe(true);

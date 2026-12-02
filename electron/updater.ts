@@ -13,15 +13,19 @@ const RELEASES = 'https://github.com/kwangyoulsagong/aquila-agents/releases';
 const EVERY_MS = 6 * 60 * 60 * 1000;
 /** A wake from sleep checks when the last check is at least this old (a lid opened every few minutes stays quiet). */
 const ON_WAKE_MS = 60 * 60 * 1000;
-/** How often the clock is looked at: cheap (no request unless a check is due). */
+/** How often the clock is looked at: cheap (no request unless a check is due). Also the retry after a failed check. */
 const TICK_MS = 15 * 60 * 1000;
+/** Right after a wake the network is often still coming up: wait before asking GitHub. */
+const WAKE_DELAY_MS = 30 * 1000;
 
 /**
  * Whether to check now. Measured on the wall clock, not by a 6 h timer: timers stop while the Mac sleeps, so an app
- * left open for days drifted hours behind a release. A wake checks sooner (after an hour), a tick after 6 h.
+ * left open for days drifted hours behind a release. A wake checks sooner (after an hour), a tick after 6 h. A
+ * failed check (offline, rate-limited) doesn't count as done: it is tried again on the next tick.
  */
-export function checkDue(now: number, last: number, reason: 'tick' | 'wake'): boolean {
+export function checkDue(now: number, last: number, reason: 'tick' | 'wake', failed = false): boolean {
   if (!last) return true;
+  if (failed) return now - last >= TICK_MS;
   return now - last >= (reason === 'wake' ? ON_WAKE_MS : EVERY_MS);
 }
 
@@ -69,12 +73,16 @@ export function startUpdater(t: () => Translate): void {
   // Offline, no release yet, rate-limited: try again next time, quietly.
   autoUpdater.on('error', () => {});
   let last = 0;
+  let failed = false;
   const check = (reason: 'tick' | 'wake') => {
-    if (!checkDue(Date.now(), last, reason)) return;
+    if (!checkDue(Date.now(), last, reason, failed)) return;
     last = Date.now();
-    void autoUpdater.checkForUpdates().catch(() => {});
+    failed = false;
+    autoUpdater.checkForUpdates().catch(() => {
+      failed = true;
+    });
   };
   check('tick');
   setInterval(() => check('tick'), TICK_MS).unref();
-  powerMonitor.on('resume', () => check('wake'));
+  powerMonitor.on('resume', () => setTimeout(() => check('wake'), WAKE_DELAY_MS).unref());
 }
