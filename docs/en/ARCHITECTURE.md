@@ -950,7 +950,7 @@ on an explicit click, append `claude-<id>() { … }` to `~/.zshrc` — skipped i
   passed in by the page), "How to use" → `guide.show(guideId)` (`GuideModal` `initialId`). `?` in the sidebar is a
   native menu (Guide ⌘/ · What's new); ⌘K → "What's new" too. Both list every bundled version.
 - Updates: `electron/updater.ts` (packaged builds only, not smoke/capture) asks electron-updater about the GitHub
-  release in `electron-builder.yml` → `publish`, at launch and every 6 h, and notifies; the notification opens the
+  release in `electron-builder.yml` → `publish`, at launch, on a wake from sleep (last check over an hour ago) and every 6 h of clock time (`checkDue`, the clock looked at every 15 min: a 6 h timer stops while the Mac sleeps and left a long-open app hours behind a release), and notifies; the notification opens the
   release page. Unsigned builds can't self-install on macOS (Squirrel.Mac), so nothing is downloaded there. On Windows
   (T20) the NSIS updater installs unsigned builds (signature checked only with `publisherName`; sha512 always), so it
   downloads in the background, installs on quit, and the notification offers a restart (`quitAndInstall`).
