@@ -774,6 +774,11 @@ small panels; **nothing is bundled** — `~/.aquila/extensions/<id>/` holds what
   (`ImageWidget`): ↻ replays with a fresh `?run=n` URL (the protocol ignores the query); with reduced motion or the
   power saver it asks for `?still`, which the `aquila-note:` handler serves through `stillSvg` (animation elements
   removed: the start state). SVGs drawn with only a `viewBox` take the column's width.
+- **Tokens:** a run is `claude -p`'s own ~2.5k cached prefix plus our prompt. The drawing rules (~1.7k tokens) go only
+  with "Ask"; the fixed modes never draw (spelling fix $0.0096 → $0.0042). Output is the cost of a picture and grows
+  with its length, not with thinking (`--effort` changed nothing), so the SVG rule asks for ~2,500 compact
+  characters: patterns / `<use>` for repeats, shared style on a `<g>`, no whitespace. Map-tile picture: 4,832 →
+  ~3,500 output tokens, 36 → ~26 s, same look (frames compared).
 - **Selection keeps the look:** inline marks / raw lines show only for empty cursors (`editingRanges`), never while
   the mouse is held.
 

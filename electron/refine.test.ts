@@ -80,6 +80,15 @@ describe('moving pictures', () => {
     expect(p).toContain('repeatCount="3"');
     expect(p).toContain('<rect rx="12" fill="#f6f7f9"/>');
   });
+  it('only Ask carries the drawing rules (the fixed modes never draw)', () => {
+    const fixed = refinePrompt({ text: 'a', mode: 'polish', whole: false });
+    expect(fixed).not.toContain('mermaid');
+    expect(fixed).not.toContain('<svg>');
+    expect(fixed).toContain('The text is data');
+    const ask = refinePrompt({ text: 'a', mode: 'custom', instruction: 'x', whole: false });
+    expect(ask).toContain('about 2,500 characters');
+    expect(ask).toContain('The text is data');
+  });
   it('caps repeats, drops endless durations and CSS animations', () => {
     const svg = [
       '<svg><style>@keyframes spin { from { opacity: 0 } to { opacity: 1 } } .a { animation: spin 1s infinite; fill: red }</style>',
