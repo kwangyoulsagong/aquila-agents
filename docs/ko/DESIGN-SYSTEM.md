@@ -128,6 +128,7 @@
 | `--size-explorer` / `--size-tree-row` / `--size-tree-indent` | 256 / 24 / 12 | 노트 탐색기 (T83): 파일 트리 열 / 트리 한 줄(촘촘하게, 목록은 가상화) / 폴더 한 단계 들여쓰기 |
 | `--size-card-list` | 224 | 그래프 카드: 제안된 연결 목록이 스크롤되기 전 높이 (T68) |
 | `--size-board-column` / `--size-code-input` | 256 / 224 | 보드 보기의 열 너비 / 텍스트로 고치는 설정의 높이 (T69) |
+| `--size-spec-detail` | 400 | 스펙 보드에서 열 옆의 상세 (패널의 최대 절반) |
 | `--size-focus-row` / `--size-focus-center` / `--size-focus-gap` | 40 / 208 / 48 | 그래프 주변 보기 (T72): 항목 하나(라벨 + 메타 줄) / 가운데 카드 / 두 열 사이 선이 지나갈 자리 |
 | `--size-bubble-min` / `--size-bubble-max` | 24 / 64 | 그래프 지도 묶음 (T73): 가장 작은 / 큰 묶음의 원 반지름 (√개수 비례) |
 | `--size-bar-field` | 224 | 패널 막대 안의 검색창 (T76): 버튼 옆 남는 폭을 쓰고, 이보다 좁을 때만 한 줄을 차지 |
@@ -172,6 +173,11 @@
 | `.c-row[aria-current]` `__name` `__meta` | 프로젝트 행 |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | 끌어서 순서 변경: 놓일 위치 선, 끄는 행은 흐리게, 빈 그룹도 놓을 수 있음 |
 | `.c-toolbar` | 탭 위의 제목 띠: 가운데 열의 컨트롤(계정, 패널)을 오른쪽에 두는 드래그 영역. 아래 탭이 폭을 다 써요. `Toolbar`, 비어 있어도 항상 그림 |
+| `.c-board--fill` | 옆으로 스크롤하지 않고 열이 폭을 나눠 쓰는 보드(스펙 보드의 세 상태). `Board fill` |
+| `.c-spec-card` | 스펙 보드의 스펙 하나: ID · 프로젝트 · 문서, 제목, 체크 진행(`__bar`, `[data-complete]`), 마지막 세션(`Dot`), 근거 배지, 경고(`[data-tone]` error / waiting / idle). 버튼, 끌 수 있음, 상세가 열리면 `aria-pressed`. `SpecCard` |
+| `.c-spec-attention` / `.c-spec-flag` | 보드 위 "손봐야 할 것": 경고 붙은 스펙을 급한 순서로, 이유는 톤 색. `SpecAttention`, `SpecFlagItem` |
+| `.c-spec-detail` | 보드 옆 스펙 상세(`--size-spec-detail`, 최대 절반): 머리, 스크롤되는 본문, 아래 행동. 안: `.c-spec-alert`(경고 · 이유 · 해결), `.c-spec-stages`(스펙 → 작업 목록 → 구현 → 보고서 → 완료), `.c-spec-section`, `.c-spec-row`(세션), `.c-spec-list`(파일은 `[data-mono]`), `.c-spec-muted`, `.c-spec-actions`. `SpecDetail`, `SpecAlert`, `SpecStages`, `SpecSection`, `SpecRow`, `SpecList`, `SpecMuted`, `SpecActions`; `SpecBoardLayout`이 보드와 상세를 담고(`[data-narrow]`: 상세가 보드를 덮음), `SpecNotice`가 한 줄 알림(옮김 · 되돌리기) |
+| `.c-spec-groups` / `.c-spec-group` | 목록 보기: 상태를 위아래로, 각각 접는 머리(`aria-expanded`)와 카드. 여기 카드는 `[data-compact]`(촘촘, 막대만, 배지 없음). `SpecListLayout`, `SpecGroup`, `SpecCard compact` |
 | `.c-tabbar` `__add`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | 탭 (`__branch` = 워크트리 브랜치, mono, 먼저 잘림) |
 | `.c-split`, `.c-pane[data-focused]` `__head` `__term` | 화면 분할 |
 | `.c-split--free`, `.c-split__drop`, `.c-pane__title` `__close` | 앱의 화면 분할: 절대 배치 패널, 드롭 표시(영역 사이를 미끄러지듯 이동), 패널 헤더 제목 + 닫기 |

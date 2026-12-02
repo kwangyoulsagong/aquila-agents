@@ -23,6 +23,10 @@ const FENCE = '`'.repeat(3);
 
 /** The fixture notes (file name → bytes). Titles are unique, so ⌘O finds each by its title. */
 const FIXTURES: Record<string, string> = {
+  // Spec board: every box ticked but still in progress (flagged), its report bundled; a done spec gives the folder.
+  'specs/in-progress/SB-001 Board smoke.md': '---\nid: SB-001\n---\n# SB-001 Board smoke\n\n- [x] one\n- [x] two\n',
+  'reports/SB-001 report.md': '# SB-001 report\n\nShipped.\n',
+  'specs/done/SB-000 Shipped.md': '# SB-000 Shipped\n',
   'blocks.md': CRLF([
     '# Blocks smoke',
     '',
@@ -141,15 +145,15 @@ interface Ctx {
   noteAside: string;
 }
 
-/**
- * T77–T82 on one throwaway note source: each feature its own check (below), each ending with a screenshot
- * `dist/smoke-<feature>.png` and a `[smoke] <feature>: …` line. Returns an error or null.
- */
 /** A picture of how something works: one shape that slides (SMIL), shown with ↻, served still on `?still`. */
 const MOVING_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><rect width="200" height="60" rx="12" fill="#f6f7f9"/>' +
   '<rect x="10" y="20" width="20" height="20" fill="#5b6b82"><animate attributeName="x" to="170" dur="2s" repeatCount="3"/></rect></svg>';
 
+/**
+ * T77–T82 on one throwaway note source: each feature its own check (below), each ending with a screenshot
+ * `dist/smoke-<feature>.png` and a `[smoke] <feature>: …` line. Returns an error or null.
+ */
 export async function checkNoteFeatures(
   win: BrowserWindow,
   config: Config,
@@ -166,7 +170,10 @@ export async function checkNoteFeatures(
     return false;
   };
   const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'aquila-smoke-notefeat-'));
-  for (const [name, text] of Object.entries(FIXTURES)) fs.writeFileSync(path.join(dir, name), text);
+  for (const [name, text] of Object.entries(FIXTURES)) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), text);
+  }
   fs.writeFileSync(path.join(dir, 'moving.svg'), MOVING_SVG); // not a note: next to them
   const file = (name: string) => path.join(dir, name);
   const read = (name: string) => fs.readFileSync(file(name), 'utf8');
@@ -248,6 +255,7 @@ export async function checkNoteFeatures(
       checkReview,
       checkWhatIsThis,
       checkLook,
+      checkSpecs,
       checkExplorer,
       checkExplorer2,
     ]) {
@@ -814,6 +822,44 @@ async function checkLook(c: Ctx): Promise<string | null> {
   console.log(
     `[smoke] look: header, callout / table / code cards, a moving SVG (↻ replays, still copy served); ⌘E reading mode (typing / Backspace / ⌥⇧↓ ignored, checkbox wrote [x]) and back, screenshots: ${editShot}, ${readShot}`,
   );
+  return null;
+}
+/**
+ * Spec board: ⌘⇧N opens on it; SB-001 (every box ticked, still in progress) is in the attention row with its report
+ * bundled; its detail's fix moves the file into specs/done, and Undo moves it back.
+ */
+async function checkSpecs(c: Ctx): Promise<string | null> {
+  const from = 'specs/in-progress/SB-001 Board smoke.md';
+  const to = 'specs/done/SB-001 Board smoke.md';
+  c.h.press(c.win, 'N', ['meta', 'shift']);
+  const card = `[...document.querySelectorAll('aside .c-spec-card')].find((e) => e.textContent.includes('SB-001'))`;
+  if (!(await c.until(`!!${card}`, 8000))) return 'specs: ⌘⇧N did not show the SB-001 card on the spec board';
+  // Board or list (the panel's width picks one): the column / group the card is in.
+  const where = await c.js<string>(
+    `${card}.closest('.c-board__column, .c-spec-group')?.getAttribute('aria-label') ?? ''`,
+  );
+  if (where !== c.t('spec.col.doing')) return `specs: SB-001 is in "${where}", not "${c.t('spec.col.doing')}"`;
+  const flagged = await c.js<boolean>(
+    `[...document.querySelectorAll('aside .c-spec-flag')].some((e) => e.textContent.includes('SB-001') && e.textContent.includes(${JSON.stringify(c.t('spec.flag.checkedNotDone', { column: c.t('spec.col.doing') }))}))`,
+  );
+  if (!flagged) return 'specs: SB-001 (all ticked, in progress) is not in "Needs a look"';
+  if (!(await c.js<boolean>(`${card}.textContent.includes(${JSON.stringify(c.t('spec.docs', { n: '2' }))})`)))
+    return 'specs: the SB-001 report did not fold into its card';
+  await c.js(`${card}.click()`);
+  const fix = `[...document.querySelectorAll('aside .c-spec-detail .c-spec-alert button')].find((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.moveTo.done'))})`;
+  if (!(await c.until(`!!${fix}`, 3000))) return 'specs: the detail has no "Move to Done" fix';
+  const shot = await c.shot('specs');
+  await c.js(`${fix}.click()`);
+  if (!(await c.until(`window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(to))}))`, 8000)))
+    return 'specs: "Move to Done" did not move the file into specs/done';
+  const undo = `[...document.querySelectorAll('aside .c-spec-notice button')].find((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.undo'))})`;
+  if (!(await c.until(`!!${undo}`, 3000))) return 'specs: no Undo after the move';
+  await c.js(`${undo}.click()`);
+  if (!(await c.until(`window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(from))}))`, 8000)))
+    return 'specs: Undo did not move it back';
+  c.h.press(c.win, 'N', ['meta', 'shift']);
+  await wait(300);
+  console.log(`[smoke] specs: board, SB-001 flagged with its report bundled, Move to Done → specs/done → Undo, screenshot: ${shot}`);
   return null;
 }
 /** T83: a second throwaway source with nested folders, a `newNotes` template and a note linking to a spec. */

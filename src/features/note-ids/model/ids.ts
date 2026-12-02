@@ -80,15 +80,30 @@ export function idIndex(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
   const refs = new Map<string, GraphNode[]>();
   const defsByNote = new Map<string, string[]>();
   const sessionsByTitle = new Map<string, GraphNode[]>();
+  // IDs some note declares in its frontmatter (`id:`): those notes alone define them.
+  const declared = new Map<string, GraphNode[]>();
   for (const n of nodes) {
     if (n.kind === 'note') {
       const own = definesOf(n);
       if (own.length) defsByNote.set(n.id, own);
       for (const id of own) push(defs, id, n);
       for (const id of n.refIds ?? []) push(refs, id, n);
+      const fm = n.fmId ? LEADING_ID.exec(n.fmId.trim()) : null;
+      if (fm) push(declared, fm[1]!, n);
     } else if (n.kind === 'session') {
       for (const m of n.label.matchAll(ID_RE)) push(sessionsByTitle, m[0], n);
     }
+  }
+  // Spec-driven folders name the spec's report, checklist and retro after it (`FE-REQ-030 report.md`): when a note
+  // declares the ID in its frontmatter, the others that only start with it are its documents, not rival definitions.
+  for (const [id, owners] of declared) {
+    for (const n of defs.get(id) ?? []) {
+      if (owners.includes(n)) continue;
+      const rest = (defsByNote.get(n.id) ?? []).filter((x) => x !== id);
+      if (rest.length) defsByNote.set(n.id, rest);
+      else defsByNote.delete(n.id);
+    }
+    defs.set(id, owners);
   }
   // Note → sessions next to it; session → files it changed.
   const sessionsOf = new Map<string, GraphNode[]>();

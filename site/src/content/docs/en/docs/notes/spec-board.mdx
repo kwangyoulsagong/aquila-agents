@@ -1,0 +1,107 @@
+---
+title: Spec board
+description: See which specs are to do, in progress or done, which sessions worked on them, and what needs a look, on one screen.
+sidebar:
+  order: 0
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Shot from '~/components/docs/Shot.astro';
+
+When you write specs first and let agents implement them (spec-driven development), what matters is not how notes link
+to each other but **how far along each spec is**. The spec board shows your specs as To do / In progress / Done, and
+attaches to each one the Claude and Codex sessions that worked on it and the files they really changed.
+
+<Shot id="specs" caption="The spec board: what needs a look on top, cards by status below. Click a card for its detail." />
+
+## Open it
+
+Click **◉ Specs** in the tab bar or press <kbd>⇧⌘N</kbd>: the Specs panel opens on the board. With a spec open in the
+editor, its detail opens right away. The panel head's **This week · Around this note · Map** tabs are the
+[notes graph](/en/docs/notes/graph/).
+
+## What counts as a spec
+
+Nothing to set up. A note becomes a spec card when it is:
+
+- **In a status folder:** `specs/to-do/`, `specs/in-progress/`, `specs/done/` — the folder name is the status. Names such
+  as `todo`, `backlog`, `doing`, `wip`, `review` and `completed` work too. `README.md` is skipped.
+- **A note with an id and a status:** `id: FE-REQ-030` and `status: doing` in its frontmatter, wherever it lives.
+
+**Other notes with the same ID** in the same project (reports, checklists, retros) don't become cards of their own; they
+fold into that spec's card as "3 docs". So thousands of agent-written notes still give one card per piece of work.
+
+## What a card shows
+
+| Line | Meaning |
+|---|---|
+| ID · project · docs | The project name only when the board shows several projects. |
+| Title | |
+| Agent ticked 7/9 | Checkboxes in the spec and its documents — **as the agent ticked them**, not proof. |
+| Last session | Its status dot and "Claude · 2 h ago", or "working" / "waiting for you" while it's open. |
+| 5 files · 2 commits · Report | Files changed by the sessions that edited the spec, commits whose message names its ID (last 180 days), and whether there's a report. |
+| A flag | Why it needs a look, if it does. |
+
+Done shows the last 7 days; a button below opens the rest. Typing in the panel's search filters cards by ID or title.
+
+### Board or list
+
+**Board · List**, right of "Needs a look", switches the layout. Until you pick one, the panel's width decides: a board
+when it's wide, a list in a narrow side panel. The list stacks To do · In progress · Done as compact cards, with Done
+folded. Your pick is remembered.
+
+## Needs a look
+
+The top of the board gathers flagged specs, most urgent first. **Only what is certain** is flagged; nothing guessed
+(similar words) raises a flag or changes a status.
+
+| Flag | When |
+|---|---|
+| A session is waiting for you | A session working on this spec is waiting for your answer. **Go to tab** takes you there. |
+| Done · N boxes open | It's in Done but has unticked boxes. |
+| All ticked · no file changed | The agent ticked every box, but no session on this spec changed a code file and no commit names its ID. |
+| Spec changed after it was done | The spec text changed after it moved to Done (ticks and status changes aside). Check the build still matches, then click **Re-checked**. |
+| Work finished · still in progress | The session that edited it has finished, and there's a report or every box is ticked. |
+| All ticked · still in progress | Every box is ticked but it hasn't moved. |
+| Folder says … · status says … | The folder and the frontmatter status disagree. |
+| Another spec has this ID | Two specs in one project share an ID. |
+| No activity for N days | In progress, and neither the note nor a session moved for 7 days. |
+
+While a session on it is working or waiting for you, the "finished" flags stay quiet. Three show at first; **+N more**
+opens the rest. **Later** in the detail hides a flag only until the spec moves again (its note or a session changes);
+**Show N put off with Later** brings them back.
+
+## A spec's detail
+
+Click a card and its detail opens over the board's right side (covering it in a narrow panel). <kbd>↑</kbd>/<kbd>↓</kbd>
+(or <kbd>K</kbd>/<kbd>J</kbd>) step to the previous or next spec; <kbd>Esc</kbd> closes it and returns to the card.
+
+- **The flag and its fix:** why, and the button that fixes it (e.g. **Move to Done**).
+- **Stages:** spec → tasks → built → report → done, each with what proves it (boxes, sessions, the report's time).
+- **Left to do:** unticked boxes from the spec and its checklists.
+- **Sessions on this spec:** edited or only mentioned, files changed. **Go to tab** while it's open, **Resume** after.
+- **Tests:** test runs (npm test, vitest, pytest, go test…) in the Claude sessions that edited it, passed or failed — or that none ran.
+- **Commits:** commits whose message names the ID (`feat: FE-REQ-030 …`). Put the ID in your commits and they count as evidence.
+- **Changed files, same-ID documents:** click a document to open it in the editor.
+- **Handle with Claude:** pastes the spec with its flag, what's left and the last session into a new Claude tab. Nothing
+  is sent until you press Enter.
+- **Open its neighbourhood:** the [Around view](/en/docs/notes/graph/) with this spec in the middle.
+
+## Moving a spec
+
+Drag a card to another column (or <kbd>⌥</kbd>+<kbd>←</kbd>/<kbd>→</kbd>), right-click it, or use **Move to …** in the detail: **the file
+moves into that status folder**, named the way the project names it (`Done` stays `Done`). **Undo** shows right above,
+and if relative links point at the note you're asked whether to fix them too.
+
+<Aside>
+  A spec whose column comes from its status (outside status folders) isn't moved from the board. Change its status in
+  the note and it follows.
+</Aside>
+
+## How it differs from the explorer
+
+- **Explorer:** *where* a file is. The folder tree; create, rename, move.
+- **Spec board:** *how far along* the work is. Status, evidence, flags.
+
+The board view in [Folder settings](/en/docs/notes/folder-settings/) groups any folder by any property; the spec board is
+the view that knows IDs and sessions.

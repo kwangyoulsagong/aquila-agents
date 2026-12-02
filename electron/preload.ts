@@ -154,6 +154,7 @@ const api: AquilaApi = {
   noteSeenMark: (path) => ipcRenderer.invoke(IPC.noteSeenMark, path),
   noteSeenChanged: () => ipcRenderer.invoke(IPC.noteSeenChanged),
   graphDailyNote: (sourceId) => ipcRenderer.invoke(IPC.graphDailyNote, sourceId),
+  specCommits: (projectIds) => ipcRenderer.invoke(IPC.specCommits, projectIds),
   vaultGet: (id) => ipcRenderer.invoke(IPC.vaultGet, id),
   vaultSave: (id, config, scope) => ipcRenderer.invoke(IPC.vaultSave, { id, config, scope }),
   vaultRemovePersonal: (id) => ipcRenderer.invoke(IPC.vaultRemovePersonal, id),

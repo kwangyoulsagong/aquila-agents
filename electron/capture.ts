@@ -692,6 +692,31 @@ export async function runCapture(
       },
     },
     {
+      // Spec board: ⌘⇧N opens on it (web-shop's specs by status, what needs a look on top); a flagged spec opens its
+      // detail (the flag and its fix, stages, what is left, sessions, same-ID documents).
+      id: 'specs',
+      rect: FULL,
+      ms: 5500,
+      stage: async () => {
+        await js(`localStorage.setItem('aquila.graph.project', '*')`);
+        await press('N', ['meta', 'shift'], 400);
+        await waitFor(`!!document.querySelector('aside .c-spec-board .c-spec-card')`, 20_000);
+        await wait(600);
+      },
+      act: async () => {
+        await wait(1200);
+        await js(`document.querySelector('aside .c-spec-flag')?.click()`);
+        await waitFor(`!!document.querySelector('aside .c-spec-detail')`);
+        await wait(1800);
+        await js(`[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.textContent.includes('FE-REQ-030'))?.click()`);
+        await wait(1500);
+      },
+      after: async () => {
+        await press('N', ['meta', 'shift'], 400);
+        await js(`localStorage.removeItem('aquila.graph.project')`);
+      },
+    },
+    {
       // T77: hover shows ⋮⋮, ⌥⇧↓ moves a numbered step (renumbered), `/` on a new line opens the block menu.
       id: 'blocks',
       rect: FULL,

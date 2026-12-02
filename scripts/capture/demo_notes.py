@@ -103,6 +103,14 @@ for i, (topic, status, owner, due) in enumerate(LOGIN):
     raw(f'web-shop/specs/login/{rid}.md',
         front([f'id: {rid}', f'status: {status}', f'owner: {owner}', f'due: {due}']) +
         f'# {rid} {topic}\n\n{SPEC_BODY.format(topic=topic)}\n\n## {CHECK}\n\n{ticks}')
+# Spec board (guide scene): FE-REQ-030's report folds into its card; FE-REQ-037 sits in done with a box open.
+raw('web-shop/reports/FE-REQ-030 report.md',
+    ('# FE-REQ-030 구현 보고서\n\n체크박스와 30일 토큰을 넣었어요. 남은 건 API 계약 검토예요.\n' if KO else
+     '# FE-REQ-030 build report\n\nAdded the checkbox and 30-day tokens. The API contract review is left.\n'))
+raw('web-shop/specs/login/FE-REQ-037.md',
+    front(['id: FE-REQ-037', 'status: done', 'owner: ' + ('준' if KO else 'jun')]) +
+    ('# FE-REQ-037 로그인 오류 문구\n\n## 체크리스트\n\n- [x] 문구 정리\n- [x] 화면 반영\n- [ ] 영어 번역\n' if KO else
+     '# FE-REQ-037 Sign-in error copy\n\n## Checklist\n\n- [x] Copy written\n- [x] On screen\n- [ ] Korean translation\n'))
 # A spec just started (only its title): the guide's template scene fills it from a template.
 raw('web-shop/specs/login/FE-REQ-036.md',
     front(['id: FE-REQ-036', 'status: todo']) + ('# FE-REQ-036 로그인 알림\n' if KO else '# FE-REQ-036 Sign-in alerts\n'))

@@ -28,7 +28,9 @@ A note **defines** an ID when:
 - its frontmatter has `id: FE-REQ-030`, or
 - its file name or title starts with the ID, like `FE-REQ-030-login.md` or `# FE-REQ-030 Login`.
 
-Every other place the ID appears is a **mention**.
+Every other place the ID appears is a **mention**. When a note has `id:` in its frontmatter, only that note defines it:
+a report or checklist named after it (`FE-REQ-030 report.md`) is its document, not a duplicate (the
+[spec board](/en/docs/notes/spec-board/) folds it into the card).
 
 ## ID states
 

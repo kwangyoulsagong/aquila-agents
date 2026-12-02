@@ -118,6 +118,22 @@ describe('parseNote', () => {
   });
 });
 
+describe('tasks', () => {
+  it('counts checkboxes outside code, any list marker, and leaves notes with none without', () => {
+    const n = parseNote('a.md', ['- [x] one', '* [ ] two', '  1. [X] three', '```', '- [ ] in code', '```', '- not a task'].join('\n'));
+    expect(n.tasks).toEqual({ done: 2, total: 3 });
+    expect(parseNote('b.md', '# Plain\n\n- item').tasks).toBeUndefined();
+  });
+});
+
+describe('bodyKey', () => {
+  it('ignores frontmatter, tick marks and trailing spaces; changes with the text', () => {
+    const a = parseNote('a.md', '---\nstatus: doing\n---\n# A\n\n- [ ] one\n').bodyKey;
+    expect(parseNote('a.md', '---\nstatus: done\n---\n# A  \n\n- [x] one\n').bodyKey).toBe(a);
+    expect(parseNote('a.md', '---\nstatus: done\n---\n# A\n\n- [ ] one, now with two\n').bodyKey).not.toBe(a);
+  });
+});
+
 describe('codeish', () => {
   it('accepts camel/Pascal humps, snake_case and code files; not plain words', () => {
     for (const s of ['useWorkspace', 'SessionTabs', 'HTMLElement', 'parse_note', 'apply.ts', 'tokens.css'])

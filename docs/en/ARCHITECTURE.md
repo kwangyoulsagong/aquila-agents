@@ -617,6 +617,45 @@ index) or a `[[link]]` / backlink. `useGraphData` moved to `entities/note` so th
   `##` headings — never note bodies) and the request, both quoted as data, go to a hidden `claude -p` (sonnet);
   the first JSON object in the reply is validated and shown as a draft. Nothing is saved until Save.
 
+## Spec board (the Specs panel's first view)
+
+`widgets/knowledge-graph` (`model/specs.ts`, `ui/SpecBoardView.tsx`) + `SpecCard` & co. in the design system. The graph
+panel is now **Specs**: it opens on a board of specs by status; This week, Around this note and the Map are its other
+tabs. Research behind it: `reports/SDD 관점 스펙 보드 설계.md` (spec-driven tools keep status in files but none gathers
+it; node-link views only win for neighbours and paths; agent-ticked boxes are self-reports).
+
+- **Specs:** a note in a status folder (`to-do|todo|backlog…`, `in-progress|doing|wip|review…`, `done|completed…`, the
+  deepest on its path; `README`/`index`/templates skipped), or a note with an ID (`id:`, else the ID its file name starts
+  with) and a status in the same vocabulary. Same source + same ID, not a spec: a document bundled into the card (report,
+  checklist, retro) — the inferred shared-ID edges that made the Map a hairball become containment.
+- **Evidence:** checkbox counts come from the index (`ParsedNote.tasks`, outside code; index cache v3). Sessions from the
+  app part (T70): `changed` session → note = edited, `session` note → session = mentioned; files = what the editing
+  sessions changed. Live status from `useLiveSessions`.
+- **Flags** (certain only, most urgent first): done with open boxes · all ticked and no file changed (only when a session
+  is known) · work finished (an editing session ended, and a report or every box) · all ticked but not done · folder vs
+  `status:` · duplicate ID · in progress with no activity for 7 days. A live working / waiting session holds the
+  "finished" ones back. Nothing inferred raises a flag or moves a status.
+- **Moves:** dragging a card (or ⌥←/→, or the detail's fix) runs `noteFsMove` into the sibling status folder named the
+  way that parent already names it (default `to-do` / `in-progress` / `done`), keeping sub-folders; the notice offers
+  Undo (move back) and the link fix the explorer uses. Status-only specs aren't moved (their column is their status).
+- **Detail:** stages with their evidence, open boxes read from the spec and its first documents (`noteRead`, on demand),
+  sessions (Go to tab / Resume), changed files, same-ID documents, Handle with Claude (prompt carries the flag, what is
+  left and the last session), Open its neighbourhood (Around, centred there).
+- **Comfort (checked by `reports/스펙 보드 사용성 검증.md`):** board and list are two layouts of one view (Segment, remembered in
+  `aquila.specs.layout`; until picked, under 640 px wide → list); the detail is a drawer (covers the board when narrow),
+  ↑↓ / j k step, Esc closes and focus returns to the card (`data-spec`); a waiting session is the first flag (fix: Go to
+  tab); the attention row shows 3 then "+N more"; Later lasts until the spec's last activity changes; right-click a card
+  for the moves (dragging is never the only way); the detail always lists the other moves.
+- **Evidence beyond the ticks:** `electron/spec-commits.ts` reads each local project's `git log` (180 days, 3,000
+  commits, subjects only, cached 30 s) for IDs (`spec:commits`); a spec's commits are those in its project naming its
+  ID, and they also count against "all ticked, no file changed". The detail reads the editing Claude sessions'
+  transcripts (`historyTranscript`, T59 commands) for test runs (`testRuns`: npm/pnpm/yarn test·check, vitest, jest,
+  pytest, go/cargo/dotnet/swift test, rspec, phpunit, make test…) and their outcome.
+- **Changed after it was done:** notes carry `bodyKey` (FNV over the body without frontmatter, tick marks or trailing
+  spaces). The first time a spec is seen in Done its key is kept (`aquila.specs.doneKeys`, by `<source>:<ID>`); a
+  different key later flags it; "Re-checked" takes the new one; leaving Done drops it.
+- Smoke (notes): SB-001 all ticked in progress → flagged with its report bundled → Move to Done moves the file → Undo.
+
 ## The app in the graph (T70)
 
 `electron/graph/app-nodes.ts` (+ `HandleWithClaude` in `features/edit-note`). Sessions, the files they changed,
@@ -768,8 +807,9 @@ small panels; **nothing is bundled** — `~/.aquila/extensions/<id>/` holds what
 - **Mermaid:** ` ```mermaid ` off the cursor is a block widget (`model/mermaid.ts`, in the table field). The library
   loads on the first diagram (own chunk), `securityLevel: strict`; drawn SVGs are cached per source + theme.
 - **Architecture drawings:** "Ask" draws them as flowcharts (dagre: layered, Brandes–Köpf, straight segments) with Iconify `logos` icon nodes (`@iconify-json/logos`, loaded on the first diagram) and subgraphs as dashed zones. `electron/diagram-icons.ts` checks each icon against the real set before the text goes in: the closest real name (square mark first), else a plain node; logos drawn with `<mask>` count as missing (the sanitizer blanks them).
-- **Moving pictures:** a picture of how something works (map tiles around a viewport, a cache filling) is an SVG
-  animated with SMIL only, so it runs inside `<img>` with no script. `cleanSvg` caps every `repeatCount` at 3, drops
+- **Explanatory figures:** a figure of how something works or is built is a still SVG by default: layers stacked as an
+  exploded view, the explained part taken out beside it on a leader line, numbered panels for change over time. Only
+  when the user asks for an animation is it animated, with SMIL only, so it runs inside `<img>` with no script. `cleanSvg` caps every `repeatCount` at 3, drops
   `repeatDur` and CSS animations / `@keyframes` (they can't be told to stop). The editor wraps SVG images
   (`ImageWidget`): ↻ replays with a fresh `?run=n` URL (the protocol ignores the query); with reduced motion or the
   power saver it asks for `?still`, which the `aquila-note:` handler serves through `stillSvg` (animation elements

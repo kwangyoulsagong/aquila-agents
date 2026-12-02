@@ -32,6 +32,13 @@ export interface ParsedNote {
   /** T79: frontmatter `id:` / `status:` when they're short scalars. */
   fmId?: string;
   status?: string;
+  /** Spec board: Markdown checkboxes outside code (`- [x]` done / all). Absent when the note has none. */
+  tasks?: { done: number; total: number };
+  /**
+   * Spec board: a fingerprint of the body that ignores the frontmatter, tick marks and trailing spaces — so ticking a
+   * box or changing `status:` doesn't count as the spec changing, and editing its text does.
+   */
+  bodyKey: string;
   /** Words that look like code (`useWorkspace`, `parse_note`, `apply.ts`): matched against project code names. */
   idents: string[];
   /** Lowercased body (no frontmatter, no `[[links]]`) to find other notes' titles in. */
@@ -39,6 +46,8 @@ export interface ParsedNote {
 }
 
 const FENCE = /^(\s{0,3})(`{3,}|~{3,})/;
+/** A task list item: `- [ ]`, `* [x]`, `1. [X]` (any indent). */
+const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s/;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const WIKI = /!?\[\[([^\]\n]+?)\]\]/g;
 const MD_LINK = /\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*["')])?\s*\)/g;
@@ -157,6 +166,22 @@ function mdTarget(href: string): string | null {
 
 const tagKey = (key: string) => /^tags?$/i.test(key);
 
+/** FNV-1a over the body with tick marks cleared and lines right-trimmed (16 hex chars: two 32-bit passes). */
+export function bodyKey(body: string): string {
+  const text = body
+    .replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[xX]\]/gm, '$1[ ]')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x01000197) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
 /**
  * Parses one note. `fileName` (`2026-11-20 sync.md`) is the title fallback when there's no frontmatter `title`
  * and no `# H1`.
@@ -167,6 +192,8 @@ export function parseNote(fileName: string, src: string): ParsedNote {
   const prose: string[] = [];
   const code: string[] = [];
   let fence: string | null = null;
+  let tasksDone = 0;
+  let tasksTotal = 0;
   for (const line of body.split(/\r?\n/)) {
     const f = FENCE.exec(line);
     if (fence) {
@@ -180,6 +207,11 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     }
     const h = HEADING.exec(line);
     if (h) headings.push({ level: h[1].length, text: h[2] });
+    const task = TASK.exec(line);
+    if (task) {
+      tasksTotal++;
+      if (task[1] !== ' ') tasksDone++;
+    }
     prose.push(line);
   }
   // Inline code: no links or tags inside, but code names are.
@@ -267,6 +299,8 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     ids: [...ids],
     ...(fmId ? { fmId } : {}),
     ...(status ? { status } : {}),
+    ...(tasksTotal ? { tasks: { done: tasksDone, total: tasksTotal } } : {}),
+    bodyKey: bodyKey(body),
     idents: [...idents],
     text: body.replace(WIKI, ' ').toLowerCase(),
   };

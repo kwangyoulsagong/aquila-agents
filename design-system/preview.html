@@ -530,6 +530,40 @@
         <section class="c-board__column"><div class="c-board__head">done<span class="c-board__count">0</span></div><div class="c-board__cards"></div></section>
       </div>
     </div>
+    <!-- Spec board: attention row, three columns that share the width, a spec's detail beside them -->
+    <div class="mock" style="display:flex; height:520px; padding:0;">
+      <div class="c-spec-board">
+        <div class="c-spec-board__main">
+          <section class="c-spec-attention" aria-label="Needs a look">
+            <div class="c-spec-attention__head"><span class="c-spec-attention__title">Needs a look</span><span class="c-spec-attention__count">2</span></div>
+            <div class="c-spec-attention__items">
+              <button type="button" class="c-spec-flag" data-tone="waiting"><span class="c-spec-flag__reason">Work finished · still In progress</span><span class="c-spec-flag__id">FE-REQ-034</span><span class="c-spec-flag__title">Sign-in history</span></button>
+              <button type="button" class="c-spec-flag" data-tone="error"><span class="c-spec-flag__reason">Done · 2 boxes open</span><span class="c-spec-flag__id">FE-REQ-032</span><span class="c-spec-flag__title">Password rules</span></button>
+            </div>
+          </section>
+          <div class="c-board c-board--fill" role="group" aria-label="Spec board">
+            <section class="c-board__column"><div class="c-board__head">To do<span class="c-board__count">1</span></div><div class="c-board__cards">
+              <button type="button" class="c-spec-card"><span class="c-spec-card__head"><span class="c-spec-card__id">FE-REQ-036</span></span><span class="c-spec-card__title">Sign-in alerts</span><span class="c-spec-card__session"><i class="c-dot" data-status="idle"></i><span class="c-spec-card__session-text">No session yet</span></span></button>
+            </div></section>
+            <section class="c-board__column" data-drop="true"><div class="c-board__head">In progress<span class="c-board__count">1</span></div><div class="c-board__cards">
+              <button type="button" class="c-spec-card" aria-pressed="true"><span class="c-spec-card__head"><span class="c-spec-card__id">FE-REQ-034</span><span class="c-spec-card__docs">3 docs</span></span><span class="c-spec-card__title">Sign-in history</span><span class="c-spec-card__progress"><span class="c-spec-card__bar"><span style="width:78%"></span></span>Agent ticked 7/9</span><span class="c-spec-card__session"><i class="c-dot" data-status="done"></i><span class="c-spec-card__session-text">Claude · 2 h ago</span><span class="c-spec-card__badges"><span class="c-spec-card__badge">5 files</span><span class="c-spec-card__badge">Report</span></span></span><span class="c-spec-card__flag" data-tone="waiting"><svg class="c-spec-glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 10.5H1z"/><path d="M6 5v2.5"/></svg>Work finished · still In progress</span></button>
+            </div></section>
+            <section class="c-board__column"><div class="c-board__head">Done<span class="c-board__count">1</span></div><div class="c-board__cards">
+              <button type="button" class="c-spec-card"><span class="c-spec-card__head"><span class="c-spec-card__id">FE-REQ-035</span></span><span class="c-spec-card__title">Account lockout</span><span class="c-spec-card__progress"><span class="c-spec-card__bar" data-complete="true"><span style="width:100%"></span></span>Agent ticked 6/6</span></button>
+            </div></section>
+          </div>
+        </div>
+        <aside class="c-spec-detail" aria-label="Spec detail">
+          <div class="c-spec-detail__head"><div class="c-spec-detail__meta"><span class="c-spec-card__id">FE-REQ-034</span><span class="c-spec-detail__place">specs/in-progress</span><button type="button" class="c-spec-detail__close" aria-label="Close">×</button></div><div class="c-spec-detail__title">Sign-in history</div></div>
+          <div class="c-spec-detail__body">
+            <div class="c-spec-alert" data-tone="waiting" role="status"><div class="c-spec-alert__title"><svg class="c-spec-glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 10.5H1z"/><path d="M6 5v2.5"/></svg>Work finished · still In progress</div><div class="c-spec-alert__text">The session that edited this spec has finished, and the report is in.</div><div class="c-spec-alert__actions"><button class="c-btn" type="button">Move to Done</button></div></div>
+            <ol class="c-spec-stages" aria-label="Stages"><li class="c-spec-stages__item" data-done="true"><span class="c-spec-stages__bar"></span><span class="c-spec-stages__label">Spec</span></li><li class="c-spec-stages__item" data-done="true"><span class="c-spec-stages__bar"></span><span class="c-spec-stages__label">Tasks</span><span class="c-spec-stages__meta">7/9</span></li><li class="c-spec-stages__item" data-done="true"><span class="c-spec-stages__bar"></span><span class="c-spec-stages__label">Built</span></li><li class="c-spec-stages__item" data-done="true"><span class="c-spec-stages__bar"></span><span class="c-spec-stages__label">Report</span></li><li class="c-spec-stages__item"><span class="c-spec-stages__bar"></span><span class="c-spec-stages__label">Done</span></li></ol>
+            <section class="c-spec-section"><div class="c-spec-section__label">Sessions on this spec</div><div class="c-spec-row"><i class="c-dot" data-status="done"></i><span class="c-spec-row__title">Claude</span><span class="c-spec-row__meta">edited · 5 files · 2 h ago</span><span class="c-spec-row__action"><button class="c-btn c-btn--ghost" type="button">Resume</button></span></div></section>
+            <section class="c-spec-section"><div class="c-spec-section__label">Changed files (2)</div><ul class="c-spec-list" data-mono="true"><li>src/auth/history.ts</li><li>tests/history.test.ts</li></ul></section>
+          </div>
+        </aside>
+      </div>
+    </div>
     <div class="mock" style="display:block; padding:16px;">
       <div class="c-ntable" role="table" aria-label="By priority" style="--ntable-cols: 2; flex: none; height: 128px;">
         <div class="c-ntable__head" role="row"><div class="c-ntable__th" role="columnheader" aria-sort="none"><button class="c-ntable__sort">제목<span class="c-ntable__arrow"></span></button></div><div class="c-ntable__th" role="columnheader" aria-sort="ascending"><button class="c-ntable__sort">labels<span class="c-ntable__arrow">↑</span></button></div><div class="c-ntable__th" role="columnheader" aria-sort="none"><button class="c-ntable__sort">revised<span class="c-ntable__arrow"></span></button></div></div>

@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   EmptyState,
@@ -70,6 +70,7 @@ import { NewNoteDialog } from './NewNoteDialog';
 import { attentionChips, attentionRows } from '../model/attention';
 import { noteFolder, type NoteFolder } from '../model/newNote';
 import { WeekView } from './WeekView';
+import { SpecBoardView } from './SpecBoardView';
 import { tabWork, WEEK_KINDS, weekList, type WeekKind } from '../model/week';
 import { isEnter } from '@/shared/lib/keys';
 
@@ -102,7 +103,7 @@ export interface KnowledgeGraphPanelProps {
   onWhatIsThis?: (seed?: BriefSeed) => void;
 }
 
-type Mode = 'week' | 'focus' | 'map';
+type Mode = 'board' | 'week' | 'focus' | 'map';
 const HINT_KEY = 'aquila.graph.hintSeen.v2';
 const MODE_KEY = 'aquila.graph.mode';
 const FOLLOW_KEY = 'aquila.graph.follow';
@@ -195,10 +196,9 @@ export default function KnowledgeGraphPanel({
   // T74: "This week" first; opened beside a note, the graph is about that note (what people keep using is the local
   // view next to the editor). The Map is a view you pick, not where the graph opens: a remembered Map choice made
   // every later open start on bubbles (research: no notes tool opens on its whole graph).
-  const [mode, setModeState] = useState<Mode>(() => {
-    const m = stored(MODE_KEY);
-    return activeNotePath || m === 'focus' ? 'focus' : 'week';
-  });
+  // Spec board first (spec-driven work: "how far along is each spec" beats a picture of every link); the spec open
+  // in the editor opens in its detail there. Around / This week / Map are a click away and aren't remembered.
+  const [mode, setModeState] = useState<Mode>('board');
   const [follow, setFollowState] = useState(() => stored(FOLLOW_KEY) !== '0');
   const [trail, setTrail] = useState<string[]>([]);
   const [shown, setShown] = useState<Partial<Record<FocusColumnKey, number>>>({});
@@ -513,7 +513,7 @@ export default function KnowledgeGraphPanel({
   });
 
   const notes = view.nodes.filter((n) => n.kind === 'note').length;
-  const sources = status?.sources ?? [];
+  const sources = useMemo(() => status?.sources ?? [], [status?.sources]);
   const enabled = sources.filter((s) => s.enabled);
   const indexing = enabled.some((s) => s.state === 'indexing');
   const set = (patch: Partial<GraphFilter>) => setFilter((f) => ({ ...f, ...patch }));
@@ -554,7 +554,27 @@ export default function KnowledgeGraphPanel({
   const crumbs = trail
     .slice(-CRUMBS)
     .map((id) => ({ id, label: nodeLabel(byId.get(id) ?? { id, kind: 'note', label: id }) }));
-  const showResults = searching && deferredQuery.trim().length > 0 && results.length > 0;
+  // On the board the search filters the cards instead of listing nodes to jump to.
+  const showResults = mode !== 'board' && searching && deferredQuery.trim().length > 0 && results.length > 0;
+  const projectName = useCallback(
+    (sourceId: string) => {
+      const pid = owners.get(sourceId);
+      const p = pid ? projects.find((x) => x.id === pid) : undefined;
+      const src = sources.find((x) => x.id === sourceId);
+      return p?.name ?? (src ? sourceName(src.path) : undefined);
+    },
+    [owners, projects, sources],
+  );
+  const projectOfSource = useCallback((sourceId: string) => owners.get(sourceId), [owners]);
+  // The board ignores the map's filters (time, tag, kinds, strength): only the project scope narrows it, else a
+  // "this week" filter would drop older specs and hiding sessions would change every flag.
+  const boardView = useMemo(
+    () =>
+      mode === 'board' && snapshot
+        ? filterSnapshot(snapshot, DEFAULT_FILTER, Date.now(), scope, liveIds)
+        : { nodes: [], edges: [] },
+    [mode, snapshot, scope, liveIds],
+  );
 
   return (
     <aside
@@ -660,6 +680,7 @@ export default function KnowledgeGraphPanel({
           value={mode}
           onChange={(v) => setMode(v)}
           options={[
+            { value: 'board', label: t('graph.mode.board') },
             { value: 'week', label: t('graph.mode.week') },
             { value: 'focus', label: t('graph.mode.focusNote') },
             { value: 'map', label: t('graph.mode.map') },
@@ -684,6 +705,8 @@ export default function KnowledgeGraphPanel({
             } else if (e.key === 'ArrowUp' && results.length) {
               e.preventDefault();
               setResultAt((i) => Math.max(0, i - 1));
+            } else if (mode === 'board') {
+              if (e.key === 'Escape') setQuery('');
             } else if (isEnter(e) && results.length) {
               recentre(results[Math.min(resultAt, results.length - 1)]!.id);
               setQuery('');
@@ -912,6 +935,23 @@ export default function KnowledgeGraphPanel({
         onClose={() => setRulesOpen(false)}
       />
       <GraphStage canvasRef={setHost}>
+        {!empty && mode === 'board' && (
+          <SpecBoardView
+            nodes={boardView.nodes}
+            edges={boardView.edges}
+            live={live}
+            query={deferredQuery}
+            projectName={projectName}
+            projectId={projectOfSource}
+            activeNotePath={activeNotePath ?? null}
+            onOpenNote={onOpenNote}
+            {...(onShowSession ? { onShowSession } : {})}
+            onResume={resume}
+            onClaude={onClaude}
+            onNeighbours={recentre}
+            onError={onError}
+          />
+        )}
         {showResults && (
           <GraphResults label={t('graph.results')}>
             {results.map((n, i) => (
@@ -992,7 +1032,7 @@ export default function KnowledgeGraphPanel({
             }}
           />
         )}
-        {hint && !empty && !showResults && mode !== 'week' && (
+        {hint && !empty && !showResults && (mode === 'focus' || mode === 'map') && (
           <GraphHint
             close={
               <Button

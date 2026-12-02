@@ -759,6 +759,10 @@ export interface GraphNode {
   /** Notes (T79): frontmatter `id:` and `status:` (short scalars). */
   fmId?: string;
   status?: string;
+  /** Notes (spec board): Markdown checkboxes outside code, `done` of `total`. */
+  tasks?: { done: number; total: number };
+  /** Notes (spec board): body fingerprint without frontmatter or tick marks (a spec edited after it was done). */
+  bodyKey?: string;
 }
 
 /**
@@ -829,6 +833,18 @@ export interface GraphIndexPart extends GraphSnapshot {
 export interface GraphAppPart {
   nodes: GraphNode[];
   edges: GraphEdge[];
+}
+
+/** Spec board: a commit whose subject names requirement IDs (`FE-REQ-030`), from a local project's git log. */
+export interface SpecCommit {
+  projectId: string;
+  /** Short hash. */
+  sha: string;
+  /** Commit time (ms). */
+  at: number;
+  subject: string;
+  /** IDs in the subject, upper-cased. */
+  ids: string[];
 }
 
 /** A folder of Markdown files (in a repo or not). Files stay where they are and are never written to. */
@@ -1567,6 +1583,8 @@ export interface AquilaApi {
    * enabled) — its date template when it has one, else `<date> sessions.md` — only lines it doesn't have yet. The note's path, or null.
    */
   graphDailyNote(sourceId: string | null): Promise<string | null>;
+  /** Spec board: commits naming a requirement ID in these local projects (subjects only, newest first). */
+  specCommits(projectIds: string[]): Promise<SpecCommit[]>;
   /** T69: a source's settings (personal wins over shared). */
   vaultGet(sourceId: string): Promise<VaultState>;
   /** T69: validated and saved as mine or shared (shared writes `.aquila-vault.json` and drops mine). */
@@ -2100,6 +2118,7 @@ export const IPC = {
   noteSeenMark: 'note:seen-mark',
   noteSeenChanged: 'note:seen-changed',
   graphDailyNote: 'graph:daily-note',
+  specCommits: 'spec:commits',
   vaultGet: 'vault:get',
   vaultSave: 'vault:save',
   vaultRemovePersonal: 'vault:remove-personal',

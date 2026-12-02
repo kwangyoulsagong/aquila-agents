@@ -567,6 +567,39 @@ import하지 않음).
   안 보냄)와 요청을 둘 다 데이터로 감싸 숨은 `claude -p`(sonnet)에 보냄. 답의 첫 JSON 객체를 검사해 초안으로
   보여 줌. 저장 전까지는 아무것도 쓰지 않음.
 
+## 스펙 보드 (스펙 패널의 첫 화면)
+
+`widgets/knowledge-graph`(`model/specs.ts`, `ui/SpecBoardView.tsx`) + 디자인 시스템의 `SpecCard` 등. 그래프 패널은 이제
+**스펙**이고, 상태별 스펙 보드로 열려요. 이번 주, 이 노트 주변, 전체 지도는 다른 탭이에요. 근거 조사:
+`reports/SDD 관점 스펙 보드 설계.md`(SDD 도구는 상태를 파일에 쓰지만 모아 보는 화면이 없음, 노드-링크는 이웃·경로에서만
+나음, 에이전트가 체크한 박스는 자기 보고).
+
+- **스펙:** 상태 폴더(`to-do|todo|backlog…`, `in-progress|doing|wip|review…`, `done|completed…`, 경로에서 가장 깊은 것.
+  `README`/`index`/템플릿 제외) 안의 노트, 또는 ID(`id:`, 없으면 파일 이름 앞의 ID)와 같은 어휘의 status가 있는 노트. 같은
+  소스·같은 ID인데 스펙이 아닌 노트는 카드에 묶이는 문서(보고서, 체크리스트, 회고). 전체 지도를 덩어리로 만들던 공유 ID
+  추론 엣지가 포함 관계가 됨.
+- **근거:** 체크 개수는 색인에서(`ParsedNote.tasks`, 코드 밖, 색인 캐시 v3). 세션은 앱 부분(T70)에서: `changed`
+  세션 → 노트 = 편집, `session` 노트 → 세션 = 언급. 파일 = 편집한 세션이 바꾼 것. 실시간 상태는 `useLiveSessions`.
+- **경고**(확실한 것만, 급한 순): 완료인데 체크 남음 · 다 체크했는데 바뀐 파일 없음(세션이 있을 때만) · 작업 끝남(편집한
+  세션이 끝났고 보고서나 체크 완료) · 다 체크했는데 완료 아님 · 폴더 vs `status:` · ID 중복 · 7일간 움직임 없는 진행 중.
+  작업 중·대기 중인 세션이 있으면 "끝남" 계열은 띄우지 않음. 추론으로는 경고도 상태 변경도 하지 않음.
+- **옮기기:** 카드 끌기(⌥←/→, 상세의 해결 버튼)는 `noteFsMove`로 형제 상태 폴더(그 부모가 쓰는 이름, 없으면 `to-do` /
+  `in-progress` / `done`)로 옮기고 하위 폴더는 유지. 알림에 되돌리기(다시 옮김)와 탐색기와 같은 링크 고치기. status로만
+  정해지는 스펙은 옮기지 않음.
+- **상세:** 근거가 붙은 단계, 스펙과 앞쪽 문서에서 읽은 남은 체크(`noteRead`, 열 때), 세션(탭으로 / 이어 하기), 바뀐
+  파일, 같은 ID 문서, Claude로 처리(경고·남은 체크·최근 세션을 프롬프트에), 이웃 그래프 보기(그 노트 중심의 주변 보기).
+- **편하게(`reports/스펙 보드 사용성 검증.md`로 확인):** 보드와 목록은 한 보기의 두 모양(Segment, `aquila.specs.layout`에 기억,
+  고르기 전엔 폭 640px 미만이면 목록). 상세는 서랍(좁으면 보드를 덮음), ↑↓ / j k로 넘김, Esc로 닫고 카드로 포커스 복귀
+  (`data-spec`). 답을 기다리는 세션이 첫 경고(해결: 탭으로). 손봐야 할 것은 3개 뒤 "+N개 더". 나중에는 스펙의 마지막 활동이
+  바뀔 때까지. 카드 오른쪽 클릭으로 옮기기(끌기만 유일한 방법이 아님). 상세는 다른 칸으로 옮기기를 늘 보여줌.
+- **체크 말고 근거:** `electron/spec-commits.ts`가 로컬 프로젝트마다 `git log`(180일, 커밋 3,000개, 제목만, 30초 캐시)에서
+  ID를 읽음(`spec:commits`). 스펙의 커밋은 그 프로젝트에서 그 ID가 적힌 것이고, "다 체크했는데 바뀐 파일 없음"도 막음. 상세는
+  편집한 Claude 세션의 기록(`historyTranscript`, T59 명령)에서 테스트 실행(`testRuns`: npm/pnpm/yarn test·check, vitest,
+  jest, pytest, go/cargo/dotnet/swift test, rspec, phpunit, make test…)과 결과를 읽음.
+- **완료 뒤 바뀜:** 노트에 `bodyKey`(frontmatter·체크 표시·줄 끝 공백을 뺀 본문의 FNV). 스펙을 완료에서 처음 볼 때 그 키를
+  보관(`aquila.specs.doneKeys`, `<소스>:<ID>`), 나중에 다르면 경고, "다시 확인함"이 새 키로, 완료를 떠나면 지움.
+- 스모크(notes): 진행 중인데 다 체크한 SB-001 → 경고, 보고서 묶임 → 완료로 옮기기로 파일 이동 → 되돌리기.
+
 ## 그래프 안의 앱 (T70)
 
 `electron/graph/app-nodes.ts`(+ `features/edit-note`의 `HandleWithClaude`). 세션, 세션이 바꾼 파일, 트렌드와 적용
@@ -704,8 +737,8 @@ import하지 않음).
 - **Mermaid:** 커서 밖 ` ```mermaid `는 블록 위젯(`model/mermaid.ts`, 표 필드 안). 라이브러리는 첫 다이어그램 때
   로드(별도 청크), `securityLevel: strict`. 그린 SVG는 소스+테마별 캐시.
 - **아키텍처 그림:** "물어보기"는 flowchart(dagre: 층 배치, Brandes–Köpf, 직선 구간)에 Iconify `logos` 아이콘 노드(`@iconify-json/logos`, 첫 다이어그램 때 로드)와 점선 구역(subgraph)으로 그림. 글을 넣기 전에 `electron/diagram-icons.ts`가 아이콘 이름을 실제 목록과 맞춰 가장 가까운 이름(정사각 마크 먼저)으로, 없으면 일반 노드로 바꿈. `<mask>`로 그린 로고는 보안 필터가 지워 비므로 없는 것으로 봄.
-- **움직이는 그림:** 동작을 설명하는 그림(뷰포트 주변 지도 타일, 채워지는 캐시)은 SMIL로만 움직이는 SVG라 스크립트 없이
-  `<img>` 안에서 돌아감. `cleanSvg`가 `repeatCount`를 최대 3으로 줄이고 `repeatDur`, CSS 애니메이션·`@keyframes`(멈출
+- **설명 그림:** 동작·구조를 설명하는 그림은 기본이 멈춘 SVG: 층을 쌓은 분해도, 설명할 부분은 옆으로 꺼내 지시선으로 연결,
+  시간 변화는 같은 배치의 단계 칸. 애니메이션을 요청할 때만 SMIL로만 움직여 스크립트 없이 `<img>` 안에서 돌아감. `cleanSvg`가 `repeatCount`를 최대 3으로 줄이고 `repeatDur`, CSS 애니메이션·`@keyframes`(멈출
   수 없음)는 지움. 에디터는 SVG 이미지를 감싸서(`ImageWidget`) ↻로 새 `?run=n` URL을 붙여 다시 재생(프로토콜은 쿼리를
   무시). 동작 줄이기나 배터리 절약 중에는 `?still`을 요청하고, `aquila-note:` 핸들러가 `stillSvg`(애니메이션 요소 제거 =
   시작 상태)로 내줌. `viewBox`만 있는 SVG는 글 단 폭을 따름.

@@ -435,8 +435,18 @@ async function measureGraph(win: BrowserWindow, ids: string[]) {
   const mainWithApp = browserMB();
 
   // The map (the whole graph, WebGL + layout worker) is what has a budget; the focus view is a few dozen DOM nodes.
-  await js(`(() => { localStorage.setItem('aquila.graph.mode', 'map'); window.__graphSettled = null; })()`);
+  await js(`window.__graphSettled = null`);
   press(win, 'N', ['meta', 'shift']);
+  // It opens on the spec board: pick the Map.
+  for (let i = 0; i < 50; i++) {
+    await wait(100);
+    const clicked = await js<boolean>(`(() => {
+      const b = [...document.querySelectorAll('aside .c-segment__item')].find((e) => ['Map', '전체 지도'].includes(e.textContent.trim()));
+      b?.click();
+      return !!b;
+    })()`);
+    if (clicked) break;
+  }
   let settled: { nodes: number; ms: number; iterations: number; via: string } | null = null;
   for (let i = 0; i < 200 && !settled; i++) {
     await wait(100);
