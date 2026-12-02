@@ -196,20 +196,65 @@ class ImageWidget extends WidgetType {
   eq(other: ImageWidget) {
     return other.src === this.src && other.alt === this.alt;
   }
-  toDOM() {
+  toDOM(view: EditorView) {
     const img = document.createElement('img');
     img.className = 'cm-md-img';
-    img.src = this.src;
     img.alt = this.alt;
     img.draggable = false;
-    // A missing file shows its Markdown instead of a broken image.
-    img.onerror = () => img.replaceWith(document.createTextNode(`![${this.alt}]`));
-    return img;
+    if (!isSvgSrc(this.src)) {
+      img.src = this.src;
+      // A missing file shows its Markdown instead of a broken image.
+      img.onerror = () => img.replaceWith(document.createTextNode(`![${this.alt}]`));
+      return img;
+    }
+    // An SVG may move (a picture of how something works). With motion off it is served still (main strips its
+    // animations); otherwise it plays its few runs and ↻ plays it again (a fresh URL restarts its timeline).
+    const wrap = document.createElement('span');
+    wrap.className = 'cm-md-motion';
+    img.onerror = () => wrap.replaceWith(document.createTextNode(`![${this.alt}]`));
+    if (motionOff()) {
+      img.src = `${this.src}?still`;
+      wrap.append(img);
+      return wrap;
+    }
+    img.src = this.src;
+    const replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'cm-md-replay';
+    replay.tabIndex = -1;
+    replay.textContent = '↻';
+    const label = view.state.field(docLookField, false)?.replay ?? '';
+    replay.title = label;
+    replay.setAttribute('aria-label', label);
+    let run = 0;
+    replay.onmousedown = (e) => e.preventDefault();
+    replay.onclick = (e) => {
+      e.preventDefault();
+      img.src = `${this.src}?run=${++run}`;
+    };
+    wrap.append(img, replay);
+    return wrap;
   }
-  ignoreEvent() {
+  /** The replay button handles its own clicks. */
+  ignoreEvent(e: Event) {
+    return e.target instanceof Element && !!e.target.closest('.cm-md-replay');
+  }
+}
+
+/** An image URL whose file is an SVG (the only kind that can move by itself here). */
+export function isSvgSrc(src: string): boolean {
+  if (/^data:image\/svg\+xml/i.test(src)) return false; // no file to serve still: shown as is
+  try {
+    return /\.svg$/i.test(decodeURIComponent(src.split(/[?#]/)[0]!));
+  } catch {
     return false;
   }
 }
+
+/** Reduced motion or the power saver (App sets `data-power`): moving pictures stay still. */
+const motionOff = () =>
+  document.documentElement.dataset.power === 'saver' ||
+  (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 const CALLOUT = /^(\s*>\s*)\[!([A-Za-z-]+)\][+-]?/;
 

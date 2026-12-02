@@ -207,10 +207,11 @@ export default function NoteEditorPanel({
   const copied = t('note.readCopied');
   const drawing = t('note.diagram.drawing');
   const drawFailed = t('note.diagram.failed');
+  const replay = t('note.image.replay');
   const { effects } = ed;
   useEffect(() => {
-    if (ed.file) effects([setDocLook.of({ name: title, meta, copy, copied, drawing, drawFailed })]);
-  }, [ed.file, effects, title, meta, copy, copied, drawing, drawFailed]);
+    if (ed.file) effects([setDocLook.of({ name: title, meta, copy, copied, drawing, drawFailed, replay })]);
+  }, [ed.file, effects, title, meta, copy, copied, drawing, drawFailed, replay]);
   const saveLabel =
     ed.saveState === 'saving'
       ? t('note.saving')

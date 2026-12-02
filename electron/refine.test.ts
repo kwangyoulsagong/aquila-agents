@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChat, parseRefined, placeImages, refine, refinePrompt } from './refine';
+import { cleanSvg, parseChat, parseRefined, placeImages, refine, refinePrompt } from './refine';
 
 describe('refine', () => {
   it('fences the note text and names the instruction', () => {
@@ -70,5 +70,27 @@ describe('drawn images', () => {
     expect(saved).toEqual(['<svg><rect/></svg>']);
     expect(out).toEqual({ text: '흐름\n\n![흐름도](attachments/a.svg)\n', reply: '그렸어요' });
     expect(placeImages('![x]({{image:gone}})', {})).toBe('x');
+  });
+});
+
+describe('moving pictures', () => {
+  it('asks for SMIL motion with an end, and its own background', () => {
+    const p = refinePrompt({ text: 'a', mode: 'custom', instruction: '타일 동작 그림', whole: false });
+    expect(p).toContain('map tiles around a viewport');
+    expect(p).toContain('repeatCount="3"');
+    expect(p).toContain('<rect rx="12" fill="#f6f7f9"/>');
+  });
+  it('caps repeats, drops endless durations and CSS animations', () => {
+    const svg = [
+      '<svg><style>@keyframes spin { from { opacity: 0 } to { opacity: 1 } } .a { animation: spin 1s infinite; fill: red }</style>',
+      '<rect class="a"><animate attributeName="x" repeatCount="indefinite" repeatDur="indefinite"/></rect>',
+      "<circle><animate repeatCount='10'/><animate repeatCount=\"2\"/></circle></svg>",
+    ].join('');
+    const out = cleanSvg(svg);
+    expect(out).not.toContain('indefinite');
+    expect(out).not.toContain('@keyframes');
+    expect(out).not.toMatch(/animation\s*:/);
+    expect(out).toContain('fill: red');
+    expect(out.match(/repeatCount="(\d+)"/g)).toEqual(['repeatCount="3"', 'repeatCount="3"', 'repeatCount="2"']);
   });
 });

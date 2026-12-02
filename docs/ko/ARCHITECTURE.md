@@ -704,6 +704,11 @@ import하지 않음).
 - **Mermaid:** 커서 밖 ` ```mermaid `는 블록 위젯(`model/mermaid.ts`, 표 필드 안). 라이브러리는 첫 다이어그램 때
   로드(별도 청크), `securityLevel: strict`. 그린 SVG는 소스+테마별 캐시.
 - **아키텍처 그림:** "물어보기"는 flowchart(dagre: 층 배치, Brandes–Köpf, 직선 구간)에 Iconify `logos` 아이콘 노드(`@iconify-json/logos`, 첫 다이어그램 때 로드)와 점선 구역(subgraph)으로 그림. 글을 넣기 전에 `electron/diagram-icons.ts`가 아이콘 이름을 실제 목록과 맞춰 가장 가까운 이름(정사각 마크 먼저)으로, 없으면 일반 노드로 바꿈. `<mask>`로 그린 로고는 보안 필터가 지워 비므로 없는 것으로 봄.
+- **움직이는 그림:** 동작을 설명하는 그림(뷰포트 주변 지도 타일, 채워지는 캐시)은 SMIL로만 움직이는 SVG라 스크립트 없이
+  `<img>` 안에서 돌아감. `cleanSvg`가 `repeatCount`를 최대 3으로 줄이고 `repeatDur`, CSS 애니메이션·`@keyframes`(멈출
+  수 없음)는 지움. 에디터는 SVG 이미지를 감싸서(`ImageWidget`) ↻로 새 `?run=n` URL을 붙여 다시 재생(프로토콜은 쿼리를
+  무시). 동작 줄이기나 배터리 절약 중에는 `?still`을 요청하고, `aquila-note:` 핸들러가 `stillSvg`(애니메이션 요소 제거 =
+  시작 상태)로 내줌. `viewBox`만 있는 SVG는 글 단 폭을 따름.
 - **선택해도 모양 유지:** 인라인 기호·원문 줄은 빈 커서일 때만(`editingRanges`), 마우스를 누르는 동안엔 안 보임.
 
 ## 한글 IME

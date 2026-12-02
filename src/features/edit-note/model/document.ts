@@ -140,6 +140,8 @@ export interface DocLook {
   /** A ```mermaid diagram while it draws, and when it can't. */
   drawing?: string;
   drawFailed?: string;
+  /** The replay button on a moving picture. */
+  replay?: string;
 }
 
 /** Sets what the header and the code-block buttons show (the panel sends it: names and dates are its to format). */

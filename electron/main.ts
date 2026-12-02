@@ -127,6 +127,7 @@ import {
   NoteWatcher,
   readNote,
   saveAttachment,
+  stillSvg,
   writeNote,
 } from './graph/note-file';
 import { noteReaders } from './graph/note-open';
@@ -1239,7 +1240,16 @@ app.whenReady().then(async () => {
   protocol.handle('aquila-note', (req) => {
     const p = imageUrlPath(req.url);
     const file = p ? graph.sourceFile(p, IMAGE_FILE) : null;
-    return file ? net.fetch(pathToFileURL(file).toString()) : new Response(null, { status: 404 });
+    if (!file) return new Response(null, { status: 404 });
+    // `?still`: a moving SVG without its animations (the editor asks for it when motion is off).
+    if (/\.svg$/i.test(file) && new URL(req.url).searchParams.has('still')) {
+      try {
+        return new Response(stillSvg(fs.readFileSync(file, 'utf8')), { headers: { 'content-type': 'image/svg+xml' } });
+      } catch {
+        return new Response(null, { status: 404 });
+      }
+    }
+    return net.fetch(pathToFileURL(file).toString());
   });
   // "Refine with AI": one hidden run per click (sonnet, the default account); smoke echoes the text back.
   ipcMain.handle(IPC.noteRefine, (_e, req: NoteRefineRequest) => {
