@@ -193,3 +193,44 @@ describe('evidence', () => {
     expect(testRuns(cmds).map((c) => c.command)).toEqual(['cargo test -p core', 'npx vitest run src/a.test.ts', 'npm test']);
   });
 });
+
+describe('review fixes', () => {
+  it('a report kept beside its spec in the status folder is its document, not a second spec', () => {
+    const spec = note('specs/done/FE-20.md', { refIds: ['FE-20'], fmId: 'FE-20' });
+    const report = note('specs/done/FE-20 report.md', { refIds: ['FE-20'] });
+    const d = buildSpecs([spec, report], [], { now: NOW });
+    expect(d.specs.map((s) => s.id)).toEqual([spec.id]);
+    expect(d.specs[0]!.docs.map((n) => n.id)).toEqual([report.id]);
+    expect(d.specs[0]!.hasReport).toBe(true);
+    expect(d.specs[0]!.flags).toEqual([]);
+    // Without a frontmatter id the report is still told apart by its name.
+    const plain = note('specs/done/FE-21 Login.md', { refIds: ['FE-21'] });
+    const retro = note('specs/done/FE-21 retro.md', { refIds: ['FE-21'] });
+    expect(buildSpecs([plain, retro], [], { now: NOW }).specs.map((s) => s.id)).toEqual([plain.id]);
+  });
+
+  it('an everyday folder name is a status only beside another status folder', () => {
+    const meeting = note('meetings/review/2026-11-20.md');
+    expect(buildSpecs([meeting], [], { now: NOW }).specs).toEqual([]);
+    const inReview = note('specs/review/FE-22.md', { refIds: ['FE-22'] });
+    const done = note('specs/done/FE-23.md', { refIds: ['FE-23'] });
+    expect(buildSpecs([inReview, done], [], { now: NOW }).specs.map((s) => [s.specId, s.column])).toEqual(
+      expect.arrayContaining([
+        ['FE-22', 'doing'],
+        ['FE-23', 'done'],
+      ]),
+    );
+  });
+
+  it('"no file changed" needs a session that edited it, not one that only mentioned it', () => {
+    const spec = note('specs/in-progress/FE-24.md', { refIds: ['FE-24'], tasks: { done: 2, total: 2 } });
+    const s = session('s24');
+    expect(buildSpecs([spec, s], [sent(spec.id, s.id)], { now: NOW }).specs[0]!.flags).not.toContain('noDiff');
+  });
+
+  it('a spec without an ID keeps its key when it moves between status folders', () => {
+    const a = buildSpecs([note('specs/done/login.md')], [], { now: NOW }).specs[0]!;
+    const b = buildSpecs([note('specs/in-progress/login.md')], [], { now: NOW }).specs[0]!;
+    expect(a.key).toBe(b.key);
+  });
+});

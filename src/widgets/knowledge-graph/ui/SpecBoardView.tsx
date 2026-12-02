@@ -40,6 +40,7 @@ import {
   moveTarget,
   openTasks,
   SPEC_COLUMNS,
+  isReport,
   testRuns,
   type SpecBoardData,
   type SpecColumn,
@@ -126,6 +127,8 @@ type Notice =
       text: string;
       sourceId: string;
       undo: NoteFsMove;
+      /** Absolute paths before / after (the editor follows the note back on Undo). */
+      paths: { from: string; to: string };
       links: NoteFsLinkNote[];
       files: NoteFsMove[];
     }
@@ -246,9 +249,10 @@ export function SpecBoardView({
         changed = true;
       }
     }
-    // Left Done (moved back): its baseline goes; it is taken again when it returns.
+    // Left Done, renamed or gone (in a source on the board): its baseline goes; it is taken again when it returns.
+    const sources = new Set(data.specs.map((s) => s.sourceId));
     for (const k of [...next.keys()])
-      if (!inDone.has(k) && data.specs.some((s) => s.key === k)) {
+      if (!inDone.has(k) && sources.has(k.slice(0, k.indexOf(':')))) {
         next.delete(k);
         changed = true;
       }
@@ -283,7 +287,7 @@ export function SpecBoardView({
   const [notice, setNotice] = useState<Notice | null>(null);
   // "Later" lasts until the spec moves on (its last activity changes), not forever.
   const [later, setLater] = useState<ReadonlySet<string>>(() => new Set());
-  const laterKey = (s: SpecItem) => `${s.id}@${s.lastActivity}`;
+  const laterKey = (s: SpecItem) => `${s.key}@${s.lastActivity}`;
   const [allAttention, setAllAttention] = useState(false);
   // Board or list: picked once and remembered; until then the width decides (a side panel is often too narrow for
   // three columns, and a list scales to hundreds of specs).
@@ -308,11 +312,12 @@ export function SpecBoardView({
   useEffect(() => {
     if (!activeNotePath) return;
     const s = data.specs.find((x) => x.path === activeNotePath);
-    if (s) setSelected(s.id);
+    if (s) setSelected(s.key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeNotePath]);
 
-  const spec = selected ? (data.specs.find((s) => s.id === selected) ?? null) : null;
+  // By key, not node id: a spec moved to another status folder stays open.
+  const spec = selected ? (data.specs.find((s) => s.key === selected) ?? null) : null;
   const multiProject = useMemo(
     () => new Set(data.specs.map((s) => projectName(s.sourceId) ?? s.sourceId)).size > 1,
     [data.specs, projectName],
@@ -354,6 +359,7 @@ export function SpecBoardView({
       text: t('spec.moved', { title: s.specId ?? s.title, column: t(`spec.col.${column}`) }),
       sourceId: s.sourceId,
       undo: { from: s.rel, to },
+      paths: { from: s.path, to: s.path.slice(0, s.path.length - s.rel.length) + to },
       links: res.links,
       files: res.files,
     });
@@ -364,7 +370,12 @@ export function SpecBoardView({
   const undo = async (n: Extract<Notice, { kind: 'moved' }>) => {
     setNotice(null);
     const res = await api.noteFsMove(n.sourceId, [n.undo.to], dirOf(n.undo.from)).catch(() => null);
-    if (!res || !res.ok) onError(t('spec.moveFailed', { error: res && !res.ok ? res.error : 'failed' }));
+    if (!res || !res.ok) {
+      onError(t('spec.moveFailed', { error: res && !res.ok ? res.error : 'failed' }));
+      return;
+    }
+    // The editor had followed the note: it follows it back.
+    if (activeNotePath === n.paths.to) onOpenNote(n.paths.from);
   };
   const fixLinks = async (n: Extract<Notice, { kind: 'moved' }>) => {
     setNotice(null);
@@ -401,7 +412,7 @@ export function SpecBoardView({
     return (
       <SpecCard
         key={s.id}
-        cardKey={s.id}
+        cardKey={s.key}
         compact={compact}
         {...(s.specId ? { specId: s.specId } : {})}
         {...(multiProject && projectName(s.sourceId) ? { project: projectName(s.sourceId) } : {})}
@@ -421,9 +432,9 @@ export function SpecBoardView({
         {...(flag
           ? { flag: { tone: FLAG_TONE[flag] as SpecTone, text: flagText(t, flag, s, byId.get(s.id), now) } }
           : {})}
-        selected={selected === s.id}
+        selected={selected === s.key}
         moving={dragging === s.id}
-        onOpen={() => (selected === s.id ? close() : setSelected(s.id))}
+        onOpen={() => (selected === s.key ? close() : setSelected(s.key))}
         onContextMenu={(e) => {
           e.preventDefault();
           void cardMenu(s);
@@ -463,9 +474,9 @@ export function SpecBoardView({
   const hidden = flagged.length - attention.length;
   const attentionShown = allAttention ? attention : attention.slice(0, ATTENTION_SHOWN);
   const step = (dir: 1 | -1) => {
-    const i = order.findIndex((s) => s.id === selected);
+    const i = order.findIndex((s) => s.key === selected);
     const next = order[i + dir];
-    if (next) setSelected(next.id);
+    if (next) setSelected(next.key);
   };
   const detail = spec ? (
     <SpecDetailPane
@@ -558,7 +569,7 @@ export function SpecBoardView({
             reason={flagText(t, s.flags[0]!, s, byId.get(s.id), now)}
             {...(s.specId ? { specId: s.specId } : {})}
             title={s.title}
-            onOpen={() => setSelected(s.id)}
+            onOpen={() => setSelected(s.key)}
           />
         ))}
         {attention.length > ATTENTION_SHOWN && (
@@ -727,7 +738,7 @@ function SpecDetailPane({
   }, [testsKey]);
 
   const flag = spec.flags[0];
-  const report = spec.docs.find((d) => /(report|retro|summary|회고|보고)/i.test(d.path ?? d.label));
+  const report = spec.docs.find(isReport);
   const editors = spec.sessions.filter((s) => s.edited);
   const stages = [
     { label: t('spec.stage.spec'), meta: ago(node?.mtime ?? 0, now, t, locale), done: true },

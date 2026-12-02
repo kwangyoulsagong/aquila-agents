@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import type { SpecCommit } from '../src/shared/api/types';
 
 /** Ticket-like tokens, read whole (`FE-REQ-030`, `DB-6891`): the same shape the note index reads. */
-const ID_RE = /\b[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d+\b/g;
+const ID_RE = /\b[A-Z][A-Z0-9]+(?:-[A-Z][A-Z0-9]*)*-\d+\b/g;
 /** How far back and how many commits are read per project. */
 const SINCE_DAYS = 180;
 const MAX_COMMITS = 3000;
@@ -59,10 +59,11 @@ export async function specCommits(
 ): Promise<SpecCommit[]> {
   const out = await Promise.all(
     projects.map(async (p) => {
-      const hit = cache.get(p.root);
+      const key = `${p.id}\0${p.root}`;
+      const hit = cache.get(key);
       if (hit && now - hit.at < TTL_MS) return hit.commits;
       const commits = parseCommits(await gitLog(p.root), p.id);
-      cache.set(p.root, { at: now, commits });
+      cache.set(key, { at: now, commits });
       return commits;
     }),
   );

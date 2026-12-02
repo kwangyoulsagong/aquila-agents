@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   EmptyState,
@@ -513,7 +513,7 @@ export default function KnowledgeGraphPanel({
   });
 
   const notes = view.nodes.filter((n) => n.kind === 'note').length;
-  const sources = status?.sources ?? [];
+  const sources = useMemo(() => status?.sources ?? [], [status?.sources]);
   const enabled = sources.filter((s) => s.enabled);
   const indexing = enabled.some((s) => s.state === 'indexing');
   const set = (patch: Partial<GraphFilter>) => setFilter((f) => ({ ...f, ...patch }));
@@ -556,16 +556,25 @@ export default function KnowledgeGraphPanel({
     .map((id) => ({ id, label: nodeLabel(byId.get(id) ?? { id, kind: 'note', label: id }) }));
   // On the board the search filters the cards instead of listing nodes to jump to.
   const showResults = mode !== 'board' && searching && deferredQuery.trim().length > 0 && results.length > 0;
-  const projectName = (sourceId: string) => {
-    const pid = owners.get(sourceId);
-    const p = pid ? projects.find((x) => x.id === pid) : undefined;
-    return (
-      p?.name ??
-      (sources.find((x) => x.id === sourceId)
-        ? sourceName(sources.find((x) => x.id === sourceId)!.path)
-        : undefined)
-    );
-  };
+  const projectName = useCallback(
+    (sourceId: string) => {
+      const pid = owners.get(sourceId);
+      const p = pid ? projects.find((x) => x.id === pid) : undefined;
+      const src = sources.find((x) => x.id === sourceId);
+      return p?.name ?? (src ? sourceName(src.path) : undefined);
+    },
+    [owners, projects, sources],
+  );
+  const projectOfSource = useCallback((sourceId: string) => owners.get(sourceId), [owners]);
+  // The board ignores the map's filters (time, tag, kinds, strength): only the project scope narrows it, else a
+  // "this week" filter would drop older specs and hiding sessions would change every flag.
+  const boardView = useMemo(
+    () =>
+      mode === 'board' && snapshot
+        ? filterSnapshot(snapshot, DEFAULT_FILTER, Date.now(), scope, liveIds)
+        : { nodes: [], edges: [] },
+    [mode, snapshot, scope, liveIds],
+  );
 
   return (
     <aside
@@ -928,12 +937,12 @@ export default function KnowledgeGraphPanel({
       <GraphStage canvasRef={setHost}>
         {!empty && mode === 'board' && (
           <SpecBoardView
-            nodes={view.nodes}
-            edges={view.edges}
+            nodes={boardView.nodes}
+            edges={boardView.edges}
             live={live}
             query={deferredQuery}
             projectName={projectName}
-            projectId={(sid) => owners.get(sid)}
+            projectId={projectOfSource}
             activeNotePath={activeNotePath ?? null}
             onOpenNote={onOpenNote}
             {...(onShowSession ? { onShowSession } : {})}

@@ -116,10 +116,20 @@ export interface SpecOptions {
 export const STALE_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Folder names that are a status on their own. */
 const FOLDER: Record<SpecColumn, RegExp> = {
-  todo: /^(to-?do|todo|backlog|planned|open|ready|대기|할[ _-]?일)$/i,
-  doing: /^(in[ _-]?progress|doing|wip|active|ongoing|review|진행|진행[ _-]?중)$/i,
-  done: /^(done|completed?|closed|finished|shipped|완료)$/i,
+  todo: /^(to-?do|todo|backlog|할[ _-]?일)$/i,
+  doing: /^(in[ _-]?progress|doing|wip|진행[ _-]?중)$/i,
+  done: /^(done|completed?|완료)$/i,
+};
+/**
+ * Everyday words (`meetings/review/`, `open/`): a status only next to another status folder under the same parent
+ * (`specs/review` beside `specs/done`), else every note in such a folder would turn into a spec.
+ */
+const VAGUE_FOLDER: Record<SpecColumn, RegExp> = {
+  todo: /^(planned|open|ready|대기)$/i,
+  doing: /^(active|ongoing|review|진행)$/i,
+  done: /^(closed|finished|shipped)$/i,
 };
 const STATUS: Record<SpecColumn, RegExp> = {
   todo: /^(to-?do|todo|backlog|planned|open|ready|not[ _-]?started|대기|할 ?일)$/i,
@@ -139,22 +149,29 @@ export function noteRel(id: string): { sourceId: string; rel: string } | null {
   return m ? { sourceId: m[1]!, rel: m[2]! } : null;
 }
 
-/** The deepest status folder on a note's path, if any. */
-export function statusFolder(
-  rel: string,
-): { column: SpecColumn; parent: string; name: string; rest: string } | null {
+type StatusFolder = { column: SpecColumn; parent: string; name: string; rest: string; vague?: boolean };
+
+/** The deepest status folder on a note's path, if any (`vague`: an everyday word, see VAGUE_FOLDER). */
+export function statusFolder(rel: string): StatusFolder | null {
   const dirs = rel.split('/').slice(0, -1);
   for (let i = dirs.length - 1; i >= 0; i--) {
-    const column = columnOf(FOLDER, dirs[i]);
+    const strong = columnOf(FOLDER, dirs[i]);
+    const column = strong ?? columnOf(VAGUE_FOLDER, dirs[i]);
     if (column)
       return {
         column,
         parent: dirs.slice(0, i).join('/'),
         name: dirs[i]!,
         rest: dirs.slice(i + 1).join('/'),
+        ...(strong ? {} : { vague: true }),
       };
   }
   return null;
+}
+
+/** A report, retro or summary of a spec, by its file name or title. */
+export function isReport(n: Pick<GraphNode, 'path' | 'label'>): boolean {
+  return REPORT.test(baseName(n.path ?? n.label)) || REPORT.test(n.label);
 }
 
 const baseName = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
@@ -195,12 +212,26 @@ export function buildSpecs(
   };
   const drafts: Draft[] = [];
   const others: { node: GraphNode; sourceId: string; rel: string; id?: string }[] = [];
+  // Status columns found under each parent: an everyday folder name counts only beside another status.
+  const columnsUnder = new Map<string, Set<SpecColumn>>();
+  const folderOf = new Map<string, StatusFolder>();
+  for (const n of nodes) {
+    if (n.kind !== 'note' || !n.path) continue;
+    const r = noteRel(n.id);
+    const f = r && !SKIP.test(baseName(r.rel)) ? statusFolder(r.rel) : null;
+    if (!r || !f) continue;
+    folderOf.set(n.id, f);
+    const k = `${r.sourceId}\0${f.parent}`;
+    columnsUnder.set(k, new Set([...(columnsUnder.get(k) ?? []), f.column]));
+  }
   for (const n of nodes) {
     if (n.kind !== 'note' || !n.path) continue;
     const r = noteRel(n.id);
     if (!r) continue;
     const id = n.fmId?.trim() || fileId(n, r.rel);
-    const folder = SKIP.test(baseName(r.rel)) ? null : statusFolder(r.rel);
+    const found = folderOf.get(n.id);
+    const folder =
+      found && (!found.vague || (columnsUnder.get(`${r.sourceId}\0${found.parent}`)?.size ?? 0) > 1) ? found : null;
     const fmColumn = columnOf(STATUS, n.status);
     if (folder) {
       const key = `${r.sourceId}\0${folder.parent}`;
@@ -226,7 +257,31 @@ export function buildSpecs(
     } else others.push({ node: n, ...r, ...(id ? { id } : {}) });
   }
 
-  // 2. Same ID in one source: documents of that spec; two specs with one ID: both flagged.
+  // 2. Same ID in one source. A report kept beside its spec (`specs/done/FE-1.md` + `specs/done/FE-1 report.md`) is
+  // its document, not a second spec: when one note declares the ID in its frontmatter the others are documents, and
+  // among the rest a report / retro / summary is one. Whatever is left with one ID is a real duplicate.
+  const groups = new Map<string, Draft[]>();
+  for (const d of drafts)
+    if (d.specId) {
+      const k = `${d.sourceId}\0${d.specId.toUpperCase()}`;
+      groups.set(k, [...(groups.get(k) ?? []), d]);
+    }
+  const demoted = new Set<Draft>();
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const declared = list.filter((d) => d.node.fmId && d.node.fmId.trim().toUpperCase() === d.specId!.toUpperCase());
+    let kept = declared.length ? declared : list;
+    for (const d of list) if (!kept.includes(d)) demoted.add(d);
+    const plain = kept.filter((d) => !isReport(d.node));
+    if (plain.length && plain.length < kept.length) {
+      for (const d of kept) if (!plain.includes(d)) demoted.add(d);
+      kept = plain;
+    }
+  }
+  for (const d of demoted) {
+    drafts.splice(drafts.indexOf(d), 1);
+    others.push({ node: d.node, sourceId: d.sourceId, rel: d.rel, ...(d.specId ? { id: d.specId } : {}) });
+  }
   const specIdCount = new Map<string, number>();
   for (const d of drafts)
     if (d.specId)
@@ -302,7 +357,7 @@ export function buildSpecs(
       total += n.tasks?.total ?? 0;
     }
     const tasks = total ? { done, total } : undefined;
-    const hasReport = docs.some((n) => REPORT.test(baseName(n.path ?? n.label)) || REPORT.test(n.label));
+    const hasReport = docs.some(isReport);
     const lastActivity = Math.max(...notes.map((n) => n.mtime ?? 0), ...sessions.map((s) => s.mtime));
 
     const flags: SpecFlag[] = [];
@@ -318,8 +373,15 @@ export function buildSpecs(
     const commits = d.specId
       ? (commitsById.get(d.specId.toUpperCase()) ?? []).filter((c) => !project || c.projectId === project)
       : [];
-    if (allTicked && sessions.length > 0 && files.length === 0 && commits.length === 0 && !active) flags.push('noDiff');
-    const specKey = `${d.sourceId}:${d.specId ? d.specId.toUpperCase() : d.rel}`;
+    if (allTicked && editors.length > 0 && files.length === 0 && commits.length === 0 && !active) flags.push('noDiff');
+    // Stable across moves between status folders: the ID, else the path with the status folder left out.
+    const specKey = `${d.sourceId}:${
+      d.specId
+        ? d.specId.toUpperCase()
+        : d.folder
+          ? [d.folder.parent, '*', d.folder.rest, baseName(d.rel)].filter(Boolean).join('/')
+          : d.rel
+    }`;
     const baseline = opts.doneKeys?.get(specKey);
     const bodyKey = d.node.bodyKey;
     if (d.column === 'done' && baseline && bodyKey && baseline !== bodyKey) flags.push('changedAfterDone');
