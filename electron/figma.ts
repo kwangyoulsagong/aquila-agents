@@ -18,6 +18,8 @@ export const FIGMA_PROFILE_PATH = path.join(APP_DIR, 'figma-profile.json');
 
 const PROBE_TIMEOUT_MS = 90_000;
 const NO_TOOL = 'NO_FIGMA_TOOL';
+/** The server this app adds, and the claude.ai connector's. */
+export const PROBE_TOOLS = ['mcp__figma__whoami', 'mcp__claude_ai_Figma__whoami'];
 const PROBE_PROMPT =
   'Call the figma whoami tool exactly once and reply with only its raw result, nothing else. ' +
   `If no figma tool is available, reply exactly ${NO_TOOL}.`;
@@ -196,23 +198,61 @@ export function writeProfile(account: string, profile: FigmaProfile, file = FIGM
   fs.renameSync(tmp, file);
 }
 
+/** `claude mcp list` shows the account's claude.ai Figma connector as connected. */
+export function connectorListed(out: string): boolean {
+  // The status after the last ` - `: `✔ Connected` (not `✗ Disconnected`, `Not connected`, `Needs authentication`).
+  return out.split('\n').some((l) => {
+    const line = l.trim();
+    const status = line.slice(line.lastIndexOf(' - ') + 3);
+    return /^claude\.ai\b[^:]*figma[^:]*:/i.test(line) && line.includes(' - ') && /^(✔\s*)?connected\b/i.test(status.trim());
+  });
+}
+
+/** The account's claude.ai connectors (no model run): is Figma there and connected? */
+function hasConnector(env: NodeJS.ProcessEnv): Promise<boolean> {
+  return new Promise((resolve) =>
+    execFile(binaryFor('claude'), ['mcp', 'list'], { cwd: os.homedir(), env, timeout: 45_000 }, (_err, stdout) =>
+      resolve(connectorListed(String(stdout))),
+    ),
+  );
+}
+
 /**
  * Runs the hidden probe with the account's Claude config dir (so it sees that account's `/mcp` login) and caches
- * the result. Only the Figma server is loaded (`--strict-mcp-config` is fine here: it's not a user session).
+ * the result.
  */
-export function connect(account: string, configDir: string | undefined): Promise<FigmaProfile> {
-  const mcp = ensureMcpConfig();
+export async function connect(account: string, configDir: string | undefined): Promise<FigmaProfile> {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.CLAUDE_CONFIG_DIR;
   if (configDir) env.CLAUDE_CONFIG_DIR = configDir;
+  // Both at once: the probe gives the plans, the list sees a claude.ai connector even when the probe can't answer
+  // (no Figma tool in a hidden run, a slow MCP server timing it out).
+  const [probed, connector] = await Promise.all([probe(env), hasConnector(env)]);
+  const profile: FigmaProfile =
+    probed.state !== 'connected' && connector
+      ? { state: 'connected', checkedAt: Date.now(), plans: [], via: 'connector' }
+      : probed;
+  try {
+    writeProfile(account, profile);
+  } catch (e) {
+    console.error('[figma] cache', e);
+  }
+  return profile;
+}
+
+/**
+ * The hidden whoami call. Not `--strict-mcp-config`: that would hide the account's claude.ai Figma connector, which
+ * is how many people connect Figma; either whoami tool may answer (only those two are allowed, nothing else runs).
+ */
+function probe(env: NodeJS.ProcessEnv): Promise<FigmaProfile> {
+  const mcp = ensureMcpConfig();
   const args = [
     '-p',
     PROBE_PROMPT,
     '--mcp-config',
     mcp,
-    '--strict-mcp-config',
     '--allowedTools',
-    'mcp__figma__whoami',
+    PROBE_TOOLS.join(','),
     '--output-format',
     'json',
     '--no-session-persistence',
@@ -226,23 +266,12 @@ export function connect(account: string, configDir: string | undefined): Promise
       binaryFor('claude'),
       args,
       { cwd: os.homedir(), env, timeout: PROBE_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 },
-      (err, stdout, stderr) => {
-        const profile =
+      (err, stdout, stderr) =>
+        resolve(
           err && !String(stdout).trim()
-            ? {
-                state: 'error' as const,
-                checkedAt: Date.now(),
-                plans: [],
-                error: firstLine(String(stderr)) || err.message,
-              }
-            : parseProbe(String(stdout));
-        try {
-          writeProfile(account, profile);
-        } catch (e) {
-          console.error('[figma] cache', e);
-        }
-        resolve(profile);
-      },
+            ? { state: 'error', checkedAt: Date.now(), plans: [], error: firstLine(String(stderr)) || err.message }
+            : parseProbe(String(stdout)),
+        ),
     );
   });
 }

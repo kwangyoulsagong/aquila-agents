@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api, type GraphSnapshot, type GraphStatus } from '@/shared/api';
+import { api, type GraphIndexPart, type GraphSnapshot, type GraphStatus } from '@/shared/api';
+import { mergeGraphParts } from '@/shared/lib/graphParts';
 import { usePowerSaver } from '@/shared/lib/usePowerSaver';
 
 /**
@@ -52,6 +53,10 @@ const store = (() => {
     let alive = true;
     let fetched = -1;
     let wanted = -1;
+    /** The index part held (with its content key), the index version it was asked at, and the app part's JSON. */
+    let index: GraphIndexPart | null = null;
+    let indexVersion: number | undefined;
+    let lastAppJson = '';
     let timer: ReturnType<typeof setTimeout> | null = null;
     let firstWanted = 0;
     let inFlight = false;
@@ -71,15 +76,21 @@ const store = (() => {
       inFlight = true;
       firstWanted = 0;
       const v = wanted;
-      void api
-        .graphSnapshot()
-        .then((snap) => {
+      const iv = data.status?.indexVersion;
+      // The index part (tens of MB) only when the index moved; a turn's end moves the small app part alone.
+      const indexMoved = !index || iv === undefined || iv !== indexVersion;
+      void Promise.all([indexMoved ? api.graphIndexPart(index?.key) : Promise.resolve(null), api.graphAppPart()])
+        .then(([nextIndex, app]) => {
           if (!alive) return;
           fetched = v;
+          if (indexMoved) indexVersion = iv;
+          const appJson = JSON.stringify(app);
           // Often nothing a view shows moved (a save that kept the links): keep the old object, so nothing redraws.
-          const prev = data.snapshot;
-          if (prev && sameSnapshot(prev, snap)) return;
-          set({ snapshot: snap });
+          if (!nextIndex && appJson === lastAppJson && data.snapshot) return;
+          if (nextIndex) index = nextIndex;
+          lastAppJson = appJson;
+          if (!index) return;
+          set({ snapshot: mergeGraphParts(index, app, v) });
         })
         .finally(() => {
           inFlight = false;
@@ -161,16 +172,6 @@ const store = (() => {
     },
   };
 })();
-
-/** Same nodes and edges (the version aside). */
-export function sameSnapshot(a: GraphSnapshot, b: GraphSnapshot): boolean {
-  if (a.nodes.length !== b.nodes.length || a.edges.length !== b.edges.length) return false;
-  return (
-    JSON.stringify(a.nodes) === JSON.stringify(b.nodes) &&
-    JSON.stringify(a.edges) === JSON.stringify(b.edges) &&
-    JSON.stringify(a.idGroups) === JSON.stringify(b.idGroups)
-  );
-}
 
 /**
  * Sources status and the index snapshot while a view that needs them is open. Asking for the status is what starts

@@ -118,6 +118,8 @@ import { linkable, withLink } from './graph/rules';
 import { VaultService } from './graph/vault';
 import { NoteFs } from './graph/note-fs';
 import { runClaudeHaiku } from './graph/extract';
+import { logosHas } from './diagram-icons';
+import { refine } from './refine';
 import {
   IMAGE_FILE,
   imageUrlPath,
@@ -180,6 +182,9 @@ import {
   type ApplyStep,
   type NewsSourceId,
   type NoteWriteResult,
+  type NoteRefineRequest,
+  type NoteRefineResult,
+  type RefineMode,
   type GraphDecision,
   type GraphRuleOp,
   type VaultConfig,
@@ -1073,6 +1078,8 @@ app.whenReady().then(async () => {
     appNodes.invalidate();
     graph.appChanged();
   };
+  // The real-notes check ends "turns" through this (what a session's Stop does) to time the graph refetch.
+  if (isSmoke) (globalThis as { __aquilaTurnEnded?: () => void }).__aquilaTurnEnded = appTouched;
   onGraphHook = (hook) => {
     if (hook.sessionId && hook.cwd && graph.hasEnabled()) {
       if (hook.event === 'UserPromptSubmit') turns.start(hook.sessionId, hook.cwd);
@@ -1159,6 +1166,10 @@ app.whenReady().then(async () => {
   ipcMain.handle(IPC.graphSnapshot, (_e, opts?: { notesOnly?: boolean }) =>
     graph.snapshot({ app: opts?.notesOnly !== true }),
   );
+  ipcMain.handle(IPC.graphIndexPart, (_e, since?: unknown) =>
+    graph.indexPart(typeof since === 'string' ? since : undefined),
+  );
+  ipcMain.handle(IPC.graphAppPart, () => graph.appPart());
   // T68: decisions and rules go to the index worker; the only file write is an asked-for `[[link]]` at the end of a
   // note of an enabled source (refused when the note isn't plain UTF-8).
   ipcMain.handle(IPC.graphDecide, (_e, d: GraphDecision) => {
@@ -1230,6 +1241,30 @@ app.whenReady().then(async () => {
     const file = p ? graph.sourceFile(p, IMAGE_FILE) : null;
     return file ? net.fetch(pathToFileURL(file).toString()) : new Response(null, { status: 404 });
   });
+  // "Refine with AI": one hidden run per click (sonnet, the default account); smoke echoes the text back.
+  ipcMain.handle(IPC.noteRefine, (_e, req: NoteRefineRequest) => {
+    const r = req && typeof req === 'object' ? req : ({} as NoteRefineRequest);
+    const modes: RefineMode[] = ['polish', 'concise', 'spelling', 'structure', 'custom'];
+    if (typeof r.text !== 'string' || !modes.includes(r.mode)) return { error: 'empty' } satisfies NoteRefineResult;
+    const run = isSmoke
+      ? async (prompt: string) => /<text>\n([\s\S]*?)\n<\/text>/.exec(prompt)?.[1] ?? ''
+      : runClaudeHaiku(binaryFor('claude'), undefined, 'sonnet');
+    const note = typeof r.notePath === 'string' ? graph.notePath(r.notePath) : null;
+    const saveSvg = (svg: string) => (note ? saveAttachment(note, new TextEncoder().encode(svg), 'svg') : null);
+    return refine(run, {
+      text: r.text,
+      mode: r.mode,
+      whole: !!r.whole,
+      ...(typeof r.instruction === 'string' ? { instruction: r.instruction.slice(0, 2000) } : {}),
+      ...(Array.isArray(r.history)
+        ? {
+            history: r.history
+              .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
+              .map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
+          }
+        : {}),
+    }, saveSvg, logosHas);
+  });
   ipcMain.handle(IPC.noteAttach, (_e, a: { notePath: string; data: Uint8Array; ext: string }) => {
     const file = graph.notePath(String(a.notePath));
     return file && a.data instanceof Uint8Array ? saveAttachment(file, a.data, String(a.ext)) : null;
@@ -1276,6 +1311,14 @@ app.whenReady().then(async () => {
   ipcMain.handle(IPC.vaultEdit, (_e, a: { path: string; text: string; edit: VaultEdit }) =>
     a?.edit && typeof a.edit === 'object' ? vault.edit(String(a.path), a.text, a.edit) : null,
   );
+  ipcMain.handle(IPC.vaultSaveTemplate, (_e, a: { path: string; name: string; text: string }) => {
+    const file = graph.notePath(String(a.path));
+    return file && typeof a.text === 'string' ? vault.saveTemplate(file, String(a.name ?? ''), a.text) : null;
+  });
+  ipcMain.handle(IPC.vaultTemplateText, (_e, a: { path: string; templateId: string; text: string }) => {
+    const file = graph.notePath(String(a.path));
+    return file ? vault.templateText(file, String(a.templateId), String(a.text ?? '')) : null;
+  });
   ipcMain.handle(IPC.vaultCreateNote, (_e, a: { id: string; templateId: string | null; title: string }) =>
     vault.createNote(String(a.id), a.templateId ? String(a.templateId) : null, String(a.title ?? '')),
   );

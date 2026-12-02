@@ -1,4 +1,4 @@
-import { Button, RiskMark } from '@design-system/react';
+import { Button, RiskMark, Toolbar } from '@design-system/react';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { api, type Config, type Session, type SessionKind, type Worktree } from '@/shared/api';
 import { kindLabel, sessionTitle, useT } from '@/shared/i18n';
@@ -97,13 +97,12 @@ export default function SessionTabs({
     const next = moves ? at : null;
     setDrop((d) => (d?.id === next?.id && d?.side === next?.side ? d : next));
   };
-  // A full bar scrolls sideways: keep the selected tab in view, clear of the pinned trailing controls.
+  // A full bar scrolls sideways: keep the selected tab in view.
   useEffect(() => {
     const bar = barRef.current;
     const tab = bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (!bar || !tab) return;
-    const trailing = bar.querySelector<HTMLElement>('.c-tabbar__trailing');
-    const right = trailing ? trailing.getBoundingClientRect().left : bar.getBoundingClientRect().right;
+    const right = bar.getBoundingClientRect().right;
     // The last tab brings the + button (right after it) into view too.
     const next = tab.nextElementSibling;
     const r = tab.getBoundingClientRect();
@@ -138,8 +137,12 @@ export default function SessionTabs({
     else if (id === 'worktree-cleanup') worktrees?.onCleanup();
     else if (id === 'claude' || id === 'codex' || id === 'shell') onNew(id);
   };
+  // Two bands: the panel buttons on top (the title band, level with the sidebar's), the tabs under it on their own
+  // full width — beside the buttons a narrow terminal column left room for one tab.
   return (
-    <div ref={barRef} className="c-tabbar" role="tablist">
+    <>
+      <Toolbar>{trailing}</Toolbar>
+      <div ref={barRef} className="c-tabbar" role="tablist">
       {sessions.map((s) => {
         const title = sessionTitle(t, s);
         const renaming = renamingId === s.id;
@@ -228,7 +231,7 @@ export default function SessionTabs({
       >
         +
       </Button>
-      {trailing && <div className="c-tabbar__trailing">{trailing}</div>}
-    </div>
+      </div>
+    </>
   );
 }

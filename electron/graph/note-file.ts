@@ -65,7 +65,8 @@ export function writeNote(file: string, text: string, bom: boolean, baseMtime: n
   }
 }
 
-const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
+// SVG too (drawn by "Refine with AI", or pasted): only ever shown through <img>, where its scripts never run.
+const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']);
 /** Images the editor may show inline (through `aquila-note://`). */
 export const IMAGE_FILE = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 /** `aquila-note://local/<encoded absolute path>` → the absolute path (the renderer builds these, main checks them). */
@@ -108,7 +109,7 @@ export function attachmentName(
 
 /** Saves a pasted image next to the note; returns the path to write in the link (relative, `/`), or null. */
 export function saveAttachment(note: string, data: Uint8Array, ext: string, now = new Date()): string | null {
-  const e = ext.toLowerCase().replace(/^\./, '');
+  const e = ext.toLowerCase().replace(/^\./, '').replace(/\+xml$/, '');
   if (!IMAGE_EXT.has(e) || !data.byteLength || data.byteLength > 20 * 1024 * 1024) return null;
   const dir = path.dirname(note);
   const rel = attachmentName(note, e === 'jpeg' ? 'jpg' : e, now, (r) => fs.existsSync(path.join(dir, r)));

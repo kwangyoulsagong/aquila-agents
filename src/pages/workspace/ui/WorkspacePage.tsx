@@ -105,6 +105,13 @@ export default function WorkspacePage() {
     setExplorerRequest((n) => n + 1);
   }, []);
   const noteShown = !!notePath || explorerOnly;
+  // The tab-bar button: the explorer panel on, or the note panel off when it's showing.
+  const toggleNoteExplorer = useCallback(() => {
+    if (!noteShown) return noteExplorer();
+    setNotePath(null);
+    setExplorerOnly(false);
+    setNoteFull(false);
+  }, [noteShown, noteExplorer]);
   const [previewRequest, setPreviewRequest] = useState<{ url: string; at: number } | null>(null);
   const clearPreviewRequest = useCallback(() => setPreviewRequest(null), []);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -606,6 +613,15 @@ export default function WorkspacePage() {
                       title={withShortcut(t('graph.toggle'), 'toggleGraph')}
                       aria-label={t('graph.label')}
                     />
+                    <Button
+                      variant="ghost"
+                      glyph="☰"
+                      label={t('explorer.label')}
+                      aria-pressed={noteShown}
+                      onClick={toggleNoteExplorer}
+                      title={withShortcut(t('explorer.open'), 'noteExplorer')}
+                      aria-label={t('explorer.label')}
+                    />
                     {fullscreen.available && <FullscreenButton onClick={toggleFullscreen} />}
                   </>
                 )
@@ -864,7 +880,6 @@ export default function WorkspacePage() {
             }}
             onSources={() => setSourcesOpen(true)}
             onWhatIsThis={(seed) => setBriefOpen({ seed })}
-            onExplorer={noteExplorer}
           />
         )}
         {previewOpen && !fullscreen.on && !graphFull && !noteFull && project && !project.remote && (

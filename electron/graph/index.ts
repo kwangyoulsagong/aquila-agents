@@ -6,7 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import type {
+  GraphAppPart,
   GraphDecision,
+  GraphIndexPart,
   GraphNode,
   GraphRuleOp,
   GraphSnapshot,
@@ -16,6 +18,7 @@ import type {
   RelatedNote,
   VaultLinkRule,
 } from '../../src/shared/api/types';
+import { mergeGraphParts } from '../../src/shared/lib/graphParts';
 import type { AppGraph } from './app-nodes';
 import type { CodeProject } from './code';
 import type { EngineStatus } from './engine';
@@ -241,7 +244,9 @@ export class GraphService implements VaultGraph {
   private crashes = 0;
   private saver: boolean;
   private req = 0;
-  private waiting = new Map<number, (s: GraphSnapshot) => void>();
+  private waiting = new Map<number, (r: { snapshot: GraphSnapshot | null; key: string }) => void>();
+  /** The last index snapshot from the worker and its content key: the same content isn't sent across again. */
+  private indexCache: { key: string; snap: GraphSnapshot } | null = null;
   private waitingNotes = new Map<number, (n: VaultNote[]) => void>();
   private waitingRelated = new Map<number, (r: RelatedNote[]) => void>();
   /** T70: goes up when the app's part changed (added to the index version, so the open graph refetches). */
@@ -350,22 +355,46 @@ export class GraphService implements VaultGraph {
 
   /** `app: false`: the index alone, without the app's part (no history scan: quick open answers at once). */
   async snapshot({ app: withApp = true }: { app?: boolean } = {}): Promise<GraphSnapshot> {
+    const appVersion = this.appVersion;
+    const index = await this.indexSnapshot();
+    if (!index) return EMPTY;
+    if (!withApp || !this.opts.app) return index.snap;
+    const app = await this.opts.app(index.snap.nodes);
+    return mergeGraphParts(index.snap, app, index.snap.version + appVersion);
+  }
+
+  /**
+   * The index part alone with its content key, or null when it holds the same as `since` (the window keeps what
+   * it has: a turn's end or a save that kept the links sends nothing big).
+   */
+  async indexPart(since?: string): Promise<GraphIndexPart | null> {
+    const index = await this.indexSnapshot();
+    if (!index) return { ...EMPTY, key: '' };
+    return since && since === index.key ? null : { ...index.snap, key: index.key };
+  }
+
+  /** The app's part alone (sessions, files, applies): small, refetched when a turn ends. */
+  async appPart(): Promise<GraphAppPart> {
+    const index = await this.indexSnapshot();
+    if (!index || !this.opts.app) return { nodes: [], edges: [] };
+    const app = await this.opts.app(index.snap.nodes);
+    return { nodes: app.nodes, edges: app.edges };
+  }
+
+  /** The worker's snapshot, reusing the cached one when its content didn't change. */
+  private async indexSnapshot(): Promise<{ key: string; snap: GraphSnapshot } | null> {
     this.start();
     const w = this.worker;
-    if (!w) return EMPTY;
+    if (!w) return null;
     const req = ++this.req;
-    const appVersion = this.appVersion;
-    const snap = await new Promise<GraphSnapshot>((resolve) => {
+    const since = this.indexCache?.key;
+    const r = await new Promise<{ snapshot: GraphSnapshot | null; key: string }>((resolve) => {
       this.waiting.set(req, resolve);
-      w.postMessage({ type: 'snapshot', req } satisfies ToWorker);
+      w.postMessage({ type: 'snapshot', req, since } satisfies ToWorker);
     });
-    if (!withApp || !this.opts.app || snap === EMPTY) return snap;
-    const app = await this.opts.app(snap.nodes);
-    const ids = new Set(snap.nodes.map((n) => n.id));
-    const nodes = [...snap.nodes, ...app.nodes.filter((n) => !ids.has(n.id))];
-    for (const n of app.nodes) ids.add(n.id);
-    const edges = [...snap.edges, ...app.edges.filter((e) => ids.has(e.source) && ids.has(e.target))];
-    return { ...snap, nodes, edges, version: snap.version + appVersion };
+    if (r.snapshot) this.indexCache = { key: r.key, snap: r.snapshot };
+    else if (!this.indexCache || this.indexCache.key !== r.key) return null; // stopped meanwhile
+    return this.indexCache;
   }
 
   /**
@@ -478,7 +507,7 @@ export class GraphService implements VaultGraph {
 
   private current(): GraphStatus {
     const st = mergeStatus(this.sources, this.engine);
-    return { ...st, version: st.version + this.appVersion };
+    return { ...st, version: st.version + this.appVersion, indexVersion: st.version };
   }
 
   private save(next: GraphSource[]): void {
@@ -550,7 +579,7 @@ export class GraphService implements VaultGraph {
         this.waitingRelated.get(m.req)?.(m.related);
         this.waitingRelated.delete(m.req);
       } else {
-        this.waiting.get(m.req)?.(m.snapshot);
+        this.waiting.get(m.req)?.({ snapshot: m.snapshot, key: m.key });
         this.waiting.delete(m.req);
       }
     });
@@ -559,7 +588,8 @@ export class GraphService implements VaultGraph {
       if (this.worker !== w) return; // stopped on purpose (stopWorker cleared it first)
       this.worker = null;
       this.engine = null;
-      for (const resolve of this.waiting.values()) resolve(EMPTY);
+      this.indexCache = null;
+    for (const resolve of this.waiting.values()) resolve({ snapshot: null, key: '' });
       this.waiting.clear();
       for (const resolve of this.waitingNotes.values()) resolve([]);
       this.waitingNotes.clear();
@@ -581,7 +611,8 @@ export class GraphService implements VaultGraph {
     w.postMessage({ type: 'stop' } satisfies ToWorker);
     // Saves its index on stop; cut it off if it hangs.
     setTimeout(() => void w.terminate(), 2000).unref();
-    for (const resolve of this.waiting.values()) resolve(EMPTY);
+    this.indexCache = null;
+    for (const resolve of this.waiting.values()) resolve({ snapshot: null, key: '' });
     this.waiting.clear();
     for (const resolve of this.waitingNotes.values()) resolve([]);
     this.waitingNotes.clear();

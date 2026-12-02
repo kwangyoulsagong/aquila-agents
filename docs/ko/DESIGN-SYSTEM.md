@@ -64,7 +64,7 @@
 | idle | `--color-status-idle` | 아무 일 없음 / 이미 봄 | 기본값 |
 | live | `--color-status-done` (그냥 원) | 떠 있는 프로세스 — Run 슬롯 전용(T60), 세션 상태는 아님 | 실행 시작, 아직 안 끝남 |
 
-상태마다 모양도 달라서 파랑·초록·빨강을 구분하지 못해도 읽힌다: 깜빡임, 후광, 체크, `!` 사각형, 고리, 그냥 원. 동작이 꺼지면(동작 줄이기, 절전) working은 깜빡일 수 없어서 대신 반쯤 찬 원으로 보인다. 체크와 `!`는 알파 마스크로 뚫어서(뒤 배경이 비쳐 두 테마 모두 맞음) `--size-dot-sm`에서도 알아볼 수 있다. `preview.html`에 모든 상태를 두 크기, 컬러와 회색조로 보여 주고, 동작 끄기 토글이 있다.
+상태마다 모양도 달라서 파랑·초록·빨강을 구분하지 못해도 읽힌다: 깜빡임, 후광, 체크, `!` 사각형, 고리, 그냥 원. 끝없이 도는 표시(작업 중 깜빡임, 기다림 후광, 그래프의 작업 중 노드)는 `--motion-ease-loop`(`steps(4)`)로 단계를 끊어 움직인다. 부드럽게 돌면 세션이 일하는 내내 GPU가 매 프레임 합성해서 비용이 약 4배다(세션 15개 측정: GPU 2.6 % → 0.6 %). 동작이 꺼지면(동작 줄이기, 절전) working은 깜빡일 수 없어서 대신 반쯤 찬 원으로 보인다. 체크와 `!`는 알파 마스크로 뚫어서(뒤 배경이 비쳐 두 테마 모두 맞음) `--size-dot-sm`에서도 알아볼 수 있다. `preview.html`에 모든 상태를 두 크기, 컬러와 회색조로 보여 주고, 동작 끄기 토글이 있다.
 
 프로젝트 행은 세션 중 가장 급한 상태를 보여줍니다: `waiting > error > working > done > stopped > idle`.
 
@@ -171,7 +171,8 @@
 | `.c-ring[data-tone=warn\|danger]` `__svg` `__track` `__fill` `__value` | 탭에 들어가는 12px 원형 미터, 값 글자는 선택; 회색 → 주황 → 빨강 (컨텍스트 게이지, T31) |
 | `.c-row[aria-current]` `__name` `__meta` | 프로젝트 행 |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | 끌어서 순서 변경: 놓일 위치 선, 끄는 행은 흐리게, 빈 그룹도 놓을 수 있음 |
-| `.c-tabbar` `__add` `__trailing`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | 탭 (`__branch` = 워크트리 브랜치, mono, 먼저 잘림) |
+| `.c-toolbar` | 탭 위의 제목 띠: 가운데 열의 컨트롤(계정, 패널)을 오른쪽에 두는 드래그 영역. 아래 탭이 폭을 다 써요. `Toolbar`, 비어 있어도 항상 그림 |
+| `.c-tabbar` `__add`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | 탭 (`__branch` = 워크트리 브랜치, mono, 먼저 잘림) |
 | `.c-split`, `.c-pane[data-focused]` `__head` `__term` | 화면 분할 |
 | `.c-split--free`, `.c-split__drop`, `.c-pane__title` `__close` | 앱의 화면 분할: 절대 배치 패널, 드롭 표시(영역 사이를 미끄러지듯 이동), 패널 헤더 제목 + 닫기 |
 | `.c-split__divider[data-dir][data-active]`, `.c-split[data-resizing]`, `.c-pane__zoom[aria-pressed]` | 드래그 구분선(호버/드래그 시 강조선), 드래그 중 화면 전체 리사이즈 커서, 패널 헤더의 확대 토글 |
@@ -181,7 +182,7 @@
 | `.c-diff` `__line--add/del/hunk/file/meta`, `__file[aria-current]`, `__num`, `__actions`, `__line[data-commentable][data-commented]`, `.c-diff--split` `__row` `__line--empty`, `__comment` `__comment-actions` | diff (한 줄: 가장 긴 줄만큼 넓어짐, 나란히: 줄바꿈되는 두 칸). 줄 번호 칸, 파일/hunk 줄의 작은 버튼, 코멘트 가능/있음 표시, 줄 아래 코멘트 상자 |
 | `.c-change`, `__status[data-status]` `__path` `__dir` | 변경 파일 행: 색이 있는 git 상태 글자, 이름, 흐린 폴더 |
 | `.c-btn--ghost[aria-pressed]` | 켜진 토글 버튼 |
-| `.c-btn--labelled` `__glyph` `__label` | 글리프 + 텍스트 라벨(탭 바 변경·프리뷰, 프리뷰 DevTools). 탭 바가 640px 미만이거나 프리뷰 바가 400px 미만이면 라벨이 접히고 정사각 버튼이 된다(컨테이너 쿼리 `tabbar` / `panelbar`. 컨테이너 쿼리에는 커스텀 속성을 쓸 수 없어 길이를 직접 적는다) |
+| `.c-btn--labelled` `__glyph` `__label` | 글리프 + 텍스트 라벨(도구 띠의 변경·프리뷰, 프리뷰 DevTools). 도구 띠(`.c-toolbar`)가 640px 미만이거나 프리뷰 바가 400px 미만이면 라벨이 접히고 정사각 버튼이 된다(컨테이너 쿼리 `tabbar` / `panelbar`. 컨테이너 쿼리에는 커스텀 속성을 쓸 수 없어 길이를 직접 적는다) |
 | `.c-empty` `__title` `__path` `__actions` | 빈 화면 |
 | `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | 모달 다이얼로그 (네이티브 `<dialog>`, 아래에서 떠오름) |
 | `.c-palette` `__input` `__list` `__item[aria-selected]` `__leading` `__label` `__mark` `__hint` `__empty` `__foot` | 명령 팔레트 (화면 위쪽 네이티브 `<dialog>`, 떠오름): 입력칸은 타이틀 바 높이, 줄 32px, 매치된 글자 굵게 |

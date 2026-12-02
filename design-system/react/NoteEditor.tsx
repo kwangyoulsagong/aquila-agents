@@ -51,6 +51,47 @@ export function EditorBanner({
   );
 }
 
+/**
+ * `.c-editor__ask` — "Ask AI" over a part of the note: the chat so far (scrolls), then a box to type in with its
+ * buttons. The messages are `.c-editor__ask-msg[data-role]`; `busy` shows a working line at the end.
+ */
+export function EditorAsk({
+  label,
+  messages,
+  busy,
+  input,
+  actions,
+}: {
+  label: string;
+  messages: { role: 'user' | 'assistant'; text: ReactNode }[];
+  busy?: ReactNode;
+  input: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <section className="c-editor__ask" aria-label={label}>
+      {(messages.length > 0 || busy) && (
+        <div className="c-editor__ask-log" aria-live="polite">
+          {messages.map((m, i) => (
+            <p key={i} className="c-editor__ask-msg" data-role={m.role}>
+              {m.text}
+            </p>
+          ))}
+          {busy && (
+            <p className="c-editor__ask-msg" data-role="assistant" data-busy>
+              {busy}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="c-editor__ask-row">
+        {input}
+        <div className="c-editor__ask-actions">{actions}</div>
+      </div>
+    </section>
+  );
+}
+
 /** `.c-editor__compare` — a scrolling area under the banner (a diff). */
 export function EditorCompare({ children }: { children: ReactNode }) {
   return <div className="c-editor__compare">{children}</div>;

@@ -10,6 +10,7 @@ import {
   cleanVault,
   companionsOf,
   compileLinkRules,
+  templatize,
   insertBlock,
   matchesOf,
   movedRel,
@@ -320,6 +321,37 @@ describe('files and the service', () => {
     });
   });
   afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  it('saves a note as a template (by name, replaced on the same name) and fills it in for another note', async () => {
+    const spec = path.join(root, 'specs', 'done', 'DB-6891-downloads.md');
+    const before = svc.state('req').config.templates.length;
+    const text = '---\nid: DB-6891\ntitle: Downloads\ncreated: 2026-01-02\nstatus: done\n---\n# Downloads\n\n## Goal\n- [ ] x\n';
+    const list = svc.saveTemplate(spec, 'My spec', text);
+    expect(list?.map((t) => t.name)).toContain('My spec');
+    const tpl = svc.state('req').config.templates.find((t) => t.name === 'My spec')!;
+    expect(tpl.folder).toBe('specs/done');
+    expect(tpl.body).toBe('---\nid: {{id}}\ntitle: {{title}}\ncreated: {{date}}\nstatus: done\n---\n# {{title}}\n\n## Goal\n- [ ] x\n');
+    // Same name: replaced, not added; kept where the source's settings are (the shared file here).
+    svc.saveTemplate(spec, 'My spec', '# A\n\n## Other\n');
+    const after = svc.state('req');
+    expect(after.config.templates.length).toBe(before + 1);
+    expect(after.scope).toBe('shared');
+    expect(after.config.templates.find((t) => t.name === 'My spec')!.body).toBe('# {{title}}\n\n## Other\n');
+    // Into another note: its title (first heading) fills the variables.
+    expect(svc.templateText(spec, tpl.id, '# DB-7001 Export\n')).toBe('# DB-7001 Export\n\n## Other\n');
+    expect(svc.templateText(spec, 'nope', '')).toBeNull();
+    expect(svc.saveTemplate(spec, '  ', text)).toBeNull();
+    // A long note is kept whole (not cut to an action block's size).
+    const long = `# L\n\n${'line of a long spec\n'.repeat(800)}`;
+    svc.saveTemplate(spec, 'Long', long);
+    expect(svc.state('req').config.templates.find((t) => t.name === 'Long')!.body).toBe(long.replace('# L', '# {{title}}'));
+  });
+
+  it('templatize keeps the note but its own title, id and dates', () => {
+    expect(templatize('# Hello\n\ntext # not a title\n')).toBe('# {{title}}\n\ntext # not a title\n');
+    expect(templatize('intro\n# Later\n')).toBe('intro\n# Later\n');
+    expect(templatize('---\ntags: [a]\nupdated: "2026-03-04"\n---\n\n# T\n')).toBe('---\ntags: [a]\nupdated: {{date}}\n---\n\n# {{title}}\n');
+  });
 
   it('reads the fixture’s shared config: status board, companions, Changelog action', async () => {
     const s = svc.state('req');

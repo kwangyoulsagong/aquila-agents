@@ -692,6 +692,20 @@ import하지 않음).
   메서드 거부, `window.open` 거부, 칩, 실제 셸이 답을 기다리면 `waiting` 수신. 스크린샷 `dist/smoke-extension-review.png`,
   `dist/smoke-extension.png`(capture의 `withViews`로 네이티브 뷰 합성).
 
+## AI로 다듬기와 다이어그램 (노트 에디터)
+
+- **다듬기:** `features/edit-note`(`useRefine`, `RefineBar`, `useEditorMenu`, `model/refine.ts`) → `note:refine` →
+  `electron/refine.ts`: 클릭마다 숨은 `claude -p` 한 번(sonnet, 기본 계정, 도구 없음, 세션 파일 없음, 임시 cwd).
+  부분은 선택 영역, 없으면 문단. 노트 전체는 frontmatter 뒤 본문. 고정 모드는 글만 받고, "물어보기"는 지금까지의
+  대화를 보내 `<text>`와/또는 `<reply>`를 받음. 그린 그림은 `<image name>` SVG 블록으로 와서 스크립트·핸들러·외부 href를
+  지우고 노트 옆 `attachments/`에 저장(`saveAttachment`가 `svg`도 받음, 항상 `<img>`로만 표시). 에디터는 달라진 부분만
+  한 번의 변경으로 넣고(되돌리기 가능), 그 사이 부분이 바뀌었으면 아무것도 건드리지 않음.
+- **우클릭 메뉴:** 에디터 자체 메뉴(부분에 AI, `copyText`/`clipboardText`로 잘라내기·복사·붙여넣기).
+- **Mermaid:** 커서 밖 ` ```mermaid `는 블록 위젯(`model/mermaid.ts`, 표 필드 안). 라이브러리는 첫 다이어그램 때
+  로드(별도 청크), `securityLevel: strict`. 그린 SVG는 소스+테마별 캐시.
+- **아키텍처 그림:** "물어보기"는 flowchart(dagre: 층 배치, Brandes–Köpf, 직선 구간)에 Iconify `logos` 아이콘 노드(`@iconify-json/logos`, 첫 다이어그램 때 로드)와 점선 구역(subgraph)으로 그림. 글을 넣기 전에 `electron/diagram-icons.ts`가 아이콘 이름을 실제 목록과 맞춰 가장 가까운 이름(정사각 마크 먼저)으로, 없으면 일반 노드로 바꿈. `<mask>`로 그린 로고는 보안 필터가 지워 비므로 없는 것으로 봄.
+- **선택해도 모양 유지:** 인라인 기호·원문 줄은 빈 커서일 때만(`editingRanges`), 마우스를 누르는 동안엔 안 보임.
+
 ## 한글 IME
 
 - 한글 조합은 xterm의 `CompositionHelper`가 처리합니다(`.composition-view`에 조합 중 글자를 보여주고 확정 시 전송).

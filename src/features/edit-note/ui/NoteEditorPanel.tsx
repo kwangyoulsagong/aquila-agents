@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Extension } from '@codemirror/state';
 import {
   Button,
@@ -18,6 +18,10 @@ import { DiffView } from '@/entities/diff';
 import { useGraphData } from '@/entities/note';
 import { linkOptions, linksTo, nodeOfPath, outline, resolveLink, type LinkedNote } from '../model/links';
 import { lineDiff } from '../model/lineDiff';
+import { RefineButton, RefineTop } from './RefineBar';
+import { TemplateButton, TemplateTop, useTemplates } from './TemplateBar';
+import { useEditorMenu } from './useEditorMenu';
+import { useRefine } from './useRefine';
 import { setDocLook } from '../model/document';
 import {
   isReadingKey,
@@ -142,6 +146,20 @@ export default function NoteEditorPanel({
     ...(extension ? { extension } : {}),
   });
 
+  // "Refine with AI" (the head's AI button, the text's right-click menu).
+  const refineErr = useCallback(
+    (k: 'none' | 'changed' | 'tooLong' | 'failed', detail?: string) =>
+      t(`note.ai.err.${k}`, { detail: detail ? ` (${detail.slice(0, 120)})` : '' }),
+    [t],
+  );
+  const refineEditor = useMemo(
+    () => ({ path, refineRange: ed.refineRange, replaceRange: ed.replaceRange }),
+    [path, ed.refineRange, ed.replaceRange],
+  );
+  const refine = useRefine(refineEditor, refineErr);
+  useEditorMenu(host, ed.view, refine, t, !!ed.file && !ed.file.readOnly);
+  const tpl = useTemplates(path, ed.view, !!ed.file && !ed.file.readOnly);
+
   const toggleReading = () => {
     const on = !readingOn;
     setReadingOn(on);
@@ -187,10 +205,12 @@ export default function NoteEditorPanel({
     .join(' · ');
   const copy = t('action.copy');
   const copied = t('note.readCopied');
+  const drawing = t('note.diagram.drawing');
+  const drawFailed = t('note.diagram.failed');
   const { effects } = ed;
   useEffect(() => {
-    if (ed.file) effects([setDocLook.of({ name: title, meta, copy, copied })]);
-  }, [ed.file, effects, title, meta, copy, copied]);
+    if (ed.file) effects([setDocLook.of({ name: title, meta, copy, copied, drawing, drawFailed })]);
+  }, [ed.file, effects, title, meta, copy, copied, drawing, drawFailed]);
   const saveLabel =
     ed.saveState === 'saving'
       ? t('note.saving')
@@ -290,6 +310,8 @@ export default function NoteEditorPanel({
         )}
         <div className="c-panel__actions">
           {renderActions?.()}
+          {notePath && ed.file && !ed.file.readOnly && <RefineButton refine={refine} t={t} />}
+          {notePath && ed.file && !ed.file.readOnly && <TemplateButton tpl={tpl} t={t} />}
           {onClaude && ed.file && <HandleWithClaude notePath={path} onClaude={onClaude} />}
           {renderExplorer && (
             <Button
@@ -377,6 +399,8 @@ export default function NoteEditorPanel({
             <>
               {renderTop?.(slot)}
               {banner}
+              <RefineTop refine={refine} t={t} notePath={path} />
+              <TemplateTop tpl={tpl} t={t} />
               {comparing && conflict?.kind === 'changed' && (
                 <EditorCompare>
                   {diff ? <DiffView files={[diff]} /> : <EmptyState title={t('note.compareTooLarge')} />}

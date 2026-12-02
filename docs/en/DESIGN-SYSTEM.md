@@ -65,7 +65,7 @@ Check: `grep -rn -- '--p-' src design-system/components.css` returns only the ru
 | idle | `--color-status-idle` | Nothing happening / seen | default |
 | live | `--color-status-done` (plain disc) | A process that is up — run slot only (T60), not a session status | run started, not exited |
 
-Every status also has a shape, so it reads without telling blue, green and red apart: pulse, halo, check, `!` square, ring, plain disc. With motion off (reduced motion, power saver) working can't pulse, so it shows a half-filled disc instead. The check and `!` are cut out with an alpha mask (the background shows through, so both themes work) and stay legible at `--size-dot-sm`. `preview.html` shows every status at both sizes, in colour and greyscale, with a Motion off toggle.
+Every status also has a shape, so it reads without telling blue, green and red apart: pulse, halo, check, `!` square, ring, plain disc. Endless loops (the working pulse, the waiting halo, a live node in the graph) step with `--motion-ease-loop` (`steps(4)`): a smooth loop has the GPU composite every frame while a session works, about four times the cost (measured with 15 sessions: GPU 2.6 % → 0.6 %). With motion off (reduced motion, power saver) working can't pulse, so it shows a half-filled disc instead. The check and `!` are cut out with an alpha mask (the background shows through, so both themes work) and stay legible at `--size-dot-sm`. `preview.html` shows every status at both sizes, in colour and greyscale, with a Motion off toggle.
 
 A project row shows its most urgent session: `waiting > error > working > done > stopped > idle`.
 
@@ -172,7 +172,8 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-ring[data-tone=warn\|danger]` `__svg` `__track` `__fill` `__value` | 12px circular meter that fits in a tab, value text optional; grey → orange → red (context gauge, T31) |
 | `.c-row[aria-current]` `__name` `__meta` | Project row |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | Drag to reorder: landing line, dimmed dragged row, empty group as a drop target |
-| `.c-tabbar` `__add` `__trailing`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | Tabs (`__branch` = worktree branch, mono, truncates first) |
+| `.c-toolbar` | The title band above the tabs: the main column's controls (account, panels) at the right, drag region; the tabs below get the whole width. `Toolbar`, always drawn (empty too) |
+| `.c-tabbar` `__add`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | Tabs (`__branch` = worktree branch, mono, truncates first) |
 | `.c-split`, `.c-pane[data-focused]` `__head` `__term` | Split view |
 | `.c-split--free`, `.c-split__drop`, `.c-pane__title` `__close` | Split view in the app: absolutely placed panes, drop indicator (glides between zones), pane head title + close |
 | `.c-split__divider[data-dir][data-active]`, `.c-split[data-resizing]`, `.c-pane__zoom[aria-pressed]` | Draggable divider (accent line on hover/drag), resize cursor over the stage while dragging, zoom toggle in the pane head |
@@ -182,7 +183,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-diff` `__line--add/del/hunk/file/meta`, `__file[aria-current]`, `__num`, `__actions`, `__line[data-commentable][data-commented]`, `.c-diff--split` `__row` `__line--empty`, `__comment` `__comment-actions` | Diff (unified: as wide as its longest line; split: two wrapping halves). Line-number gutters, small actions on file/hunk lines, a marker on commentable/commented lines, a comment box under a line |
 | `.c-change`, `__status[data-status]` `__path` `__dir` | Changed file row: colored git status letter, name, dimmed dir |
 | `.c-btn--ghost[aria-pressed]` | Toggle button that's on |
-| `.c-btn--labelled` `__glyph` `__label` | Glyph + text label (tab-bar Changes / Preview, preview DevTools). The label folds away and the button turns square when the tab bar is under 640px or the preview bar under 400px (container queries `tabbar` / `panelbar`; raw lengths because custom properties can't be used in a container query) |
+| `.c-btn--labelled` `__glyph` `__label` | Glyph + text label (toolbar Changes / Preview, preview DevTools). The label folds away and the button turns square when the toolbar is under 640px or the preview bar under 400px (container queries `tabbar` / `panelbar`; raw lengths because custom properties can't be used in a container query) |
 | `.c-empty` `__title` `__path` `__actions` | Empty state |
 | `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | Modal dialog (native `<dialog>`, rises in) |
 | `.c-palette` `__input` `__list` `__item[aria-selected]` `__leading` `__label` `__mark` `__hint` `__empty` `__foot` | Command palette (native `<dialog>` near the top, rises in): input as tall as the title bar, 32px rows, matched letters bold |

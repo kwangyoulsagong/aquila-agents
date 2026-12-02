@@ -268,8 +268,9 @@ export async function runRealCheck(
     });
     if (!filterRows.length) problems.push(`explorer filter "${id}" matched nothing`);
 
-    // The largest note (through ⌘O by its file name), with the explorer open.
-    const base = path.basename(biggest, '.md');
+    // The largest note (through ⌘O by its folder and file name: names like CLAUDE.md or README.md repeat, and a
+    // note titled "CLAUDE.md …" would come first on the name alone), with the explorer open.
+    const base = `${path.basename(path.dirname(biggest))}/${path.basename(biggest, '.md')}`;
     h.press(win, 'O', ['meta']);
     await until(`!!document.querySelector('.c-palette[open] input')`);
     await js(setInput(`document.querySelector('.c-palette[open] input')`, base));
@@ -420,6 +421,37 @@ export async function runRealCheck(
     step('typing', typing);
     if (!typed) problems.push('typed text is not in the document');
     await shot('typing');
+
+    // A session's turn ends while typing (explorer + graph open): what Stop does to the graph (its app part moves,
+    // the open panel refetches). Four turns, each past the 4 s coalescing; long tasks and the longest frame gap.
+    await js(`(() => {
+      window.__long2 = []; window.__gap = 0;
+      try {
+        const po = new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long2.push(Math.round(e.duration)); });
+        po.observe({ type: 'longtask' });
+        window.__po2 = po;
+      } catch {}
+      let last = performance.now();
+      window.__raf = true;
+      const tick = (t) => { window.__gap = Math.max(window.__gap, t - last); last = t; if (window.__raf) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      ${VIEW}.focus();
+    })()`);
+    const turnEnded = (globalThis as { __aquilaTurnEnded?: () => void }).__aquilaTurnEnded;
+    for (let turn = 0; turn < 4; turn++) {
+      turnEnded?.();
+      for (let i = 0; i < 110; i++) {
+        win.webContents.sendInputEvent({ type: 'char', keyCode: 'x' });
+        await wait(KEY_GAP_MS);
+      }
+    }
+    const turnEnd = await js<{ longTasks: number[]; maxFrameGapMs: number }>(
+      `(window.__raf = false, window.__po2?.disconnect(), { longTasks: window.__long2, maxFrameGapMs: Math.round(window.__gap) })`,
+    );
+    step('turnEnd', { turns: turnEnded ? 4 : 0, ...turnEnd });
+    // The refetch's IPC copy can block without a long-task entry: the frame gap catches it (1.4.5: 425 ms).
+    if (turnEnd.maxFrameGapMs >= 200 || turnEnd.longTasks.some((ms) => ms >= 200))
+      problems.push(`a turn ending froze the window for ${turnEnd.maxFrameGapMs} ms`);
 
     // Reading mode toggle.
     await js(`${VIEW}.focus()`);
