@@ -878,7 +878,7 @@ Agentrix에서 이름이 바뀌었습니다: 처음 실행할 때 `~/.aquila/con
   "사용법 보기" → `guide.show(guideId)`(`GuideModal` `initialId`). 사이드바 `?`는 네이티브 메뉴(가이드 ⌘/ · 새로운 기능),
   ⌘K → "새로운 기능"도 있음. 둘 다 번들된 모든 버전을 보여요.
 - 업데이트: `electron/updater.ts`(패키징된 앱만, smoke/capture 제외)가 `electron-builder.yml` → `publish`의 GitHub 릴리스를
-  실행 시와 6시간마다 electron-updater로 확인하고 알림. 알림을 누르면 릴리스 페이지. 서명이 없어 자동 설치는 안 되므로
+  실행 시, 잠에서 깰 때(마지막 확인 1시간 이상 전), 시계 기준 6시간마다(`checkDue`, 15분마다 시각만 봄. 잠자는 동안 멈추는 6시간 타이머는 오래 켜 둔 앱을 몇 시간씩 늦게 만들었음) electron-updater로 확인하고 알림. 알림을 누르면 릴리스 페이지. 서명이 없어 자동 설치는 안 되므로
   (Squirrel.Mac) macOS에서는 다운로드하지 않아요. Windows(T20)는 NSIS 업데이터가 서명 없는 빌드도 설치하므로(서명은
   `publisherName`이 있을 때만 확인, sha512는 항상) 백그라운드에서 받아 종료할 때 설치하고, 알림으로 다시 시작(`quitAndInstall`)을 제안해요.
 - smoke: 전부 본 것으로 처리(자동으로 안 열림). ⌘K → "새로운 기능"이 미디어 있는 헤드라인 3개 이상을 보여 주고

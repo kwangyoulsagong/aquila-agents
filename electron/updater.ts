@@ -5,12 +5,25 @@
 //   and always checks latest.yml's sha512), so it downloads in the background, installs on quit, and the
 //   notification offers "restart now". The download carries no Mark-of-the-Web, so SmartScreen doesn't step in.
 // Packaged app only; never in dev, smoke or capture.
-import { Notification, shell } from 'electron';
+import { Notification, powerMonitor, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { Translate } from '../src/shared/i18n/dictionary';
 
 const RELEASES = 'https://github.com/kwangyoulsagong/aquila-agents/releases';
 const EVERY_MS = 6 * 60 * 60 * 1000;
+/** A wake from sleep checks when the last check is at least this old (a lid opened every few minutes stays quiet). */
+const ON_WAKE_MS = 60 * 60 * 1000;
+/** How often the clock is looked at: cheap (no request unless a check is due). */
+const TICK_MS = 15 * 60 * 1000;
+
+/**
+ * Whether to check now. Measured on the wall clock, not by a 6 h timer: timers stop while the Mac sleeps, so an app
+ * left open for days drifted hours behind a release. A wake checks sooner (after an hour), a tick after 6 h.
+ */
+export function checkDue(now: number, last: number, reason: 'tick' | 'wake'): boolean {
+  if (!last) return true;
+  return now - last >= (reason === 'wake' ? ON_WAKE_MS : EVERY_MS);
+}
 
 /** Release page of a version (`v` tag, as electron-builder publishes it). */
 export const releaseUrl = (version: string): string => `${RELEASES}/tag/v${version}`;
@@ -19,7 +32,7 @@ export const releaseUrl = (version: string): string => `${RELEASES}/tag/v${versi
 export const updateMode = (os: NodeJS.Platform): 'install' | 'notify' =>
   os === 'win32' ? 'install' : 'notify';
 
-/** Starts checking (now, then every 6 h). `t` is read per notification so the language follows the setting. */
+/** Starts checking: now, after a wake from sleep, and every 6 h of clock time. `t` is read per notification. */
 export function startUpdater(t: () => Translate): void {
   const install = updateMode(process.platform) === 'install';
   autoUpdater.autoDownload = install;
@@ -55,7 +68,13 @@ export function startUpdater(t: () => Translate): void {
   }
   // Offline, no release yet, rate-limited: try again next time, quietly.
   autoUpdater.on('error', () => {});
-  const check = () => void autoUpdater.checkForUpdates().catch(() => {});
-  check();
-  setInterval(check, EVERY_MS).unref();
+  let last = 0;
+  const check = (reason: 'tick' | 'wake') => {
+    if (!checkDue(Date.now(), last, reason)) return;
+    last = Date.now();
+    void autoUpdater.checkForUpdates().catch(() => {});
+  };
+  check('tick');
+  setInterval(() => check('tick'), TICK_MS).unref();
+  powerMonitor.on('resume', () => check('wake'));
 }
