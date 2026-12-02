@@ -1,0 +1,50 @@
+{
+  "version": "1.5.0",
+  "date": "2026-12-02",
+  "headlines": [
+    {
+      "guideId": "refine",
+      "title": {
+        "ko": "AI로 다듬고, 그림까지",
+        "en": "Refine with AI, pictures included"
+      },
+      "body": {
+        "ko": "에디터 머리의 AI나 우클릭으로 선택한 글(또는 문단, 노트 전체)을 다듬어요. 다듬기·간결하게·맞춤법·정리는 바로 들어가고 ⌘Z로 되돌려요. AI에게 물어보기에 \"흐름도로 바꿔줘\", \"이 구조를 아키텍처 그림으로\", \"지도 타일이 어떻게 로드되는지 동작 그림으로\"처럼 말하면 도식, 실제 서비스 아이콘이 들어간 아키텍처, 움직이는 설명 그림을 넣어 줘요.",
+        "en": "AI in the editor head, or right-click, refines the selection (or the paragraph, or the whole note). Polish, Make concise, Fix spelling and Organize go in at once; ⌘Z takes them back. In Ask AI, say \"turn this into a flow chart\", \"draw this as an architecture\" or \"show how map tiles load as a moving picture\" for a diagram, an architecture with real service icons, or a picture that moves."
+      }
+    },
+    {
+      "guideId": "templates",
+      "title": {
+        "ko": "노트 템플릿",
+        "en": "Note templates"
+      },
+      "body": {
+        "ko": "지금 노트를 이름을 붙여 템플릿으로 저장하고(여러 개), 템플릿을 골라 노트에 넣어요. 막 만든 노트는 템플릿 전체로, 쓰던 노트는 커서 줄 아래에 들어가요. 제목·id·날짜는 알아서 채워져요.",
+        "en": "Save the note as a named template (keep many) and pick one to put it in a note. A note with nothing written yet becomes the template; otherwise it goes in below the cursor line. Title, id and date fill themselves in."
+      }
+    },
+    {
+      "guideId": "status",
+      "title": {
+        "ko": "세션이 끝날 때 멈칫하던 문제 수정, 배터리도 아껴요",
+        "en": "No freeze when a session finishes, and less battery"
+      },
+      "body": {
+        "ko": "Claude 세션이 한 차례를 끝낼 때마다 창이 0.4초쯤 멈추던 문제를 고쳤어요(노트 그래프 전체를 다시 받던 게 원인). 작업 중 상태 점의 깜박임을 가볍게 바꿔 세션이 많이 돌 때 CPU가 2.7%에서 1.5%로 줄었어요.",
+        "en": "The window no longer freezes for about 0.4 s each time a Claude session finishes a turn (it refetched the whole note graph). The working dot now blinks in light steps: with many sessions streaming, CPU drops from 2.7 % to 1.5 %."
+      }
+    },
+    {
+      "guideId": "explorer",
+      "title": {
+        "ko": "탐색기는 탭 줄에서 바로",
+        "en": "The explorer, right in the tab bar"
+      },
+      "body": {
+        "ko": "노트 탐색기가 탭 줄의 그래프 옆 버튼이 됐어요. 패널 버튼은 탭 위 띠로 옮겨서 좁은 칸에서도 탭이 더 보여요. claude.ai에서 Figma를 연결해 둔 계정은 Figma 연결 확인만으로 연결돼요.",
+        "en": "The note explorer is now a button in the tab bar next to Graph. Panel buttons moved to a band above the tabs, so a narrow column shows more tabs. An account with the claude.ai Figma connector shows as connected after Check connection."
+      }
+    }
+  ]
+}
