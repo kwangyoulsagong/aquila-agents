@@ -1,0 +1,17 @@
+{
+  "version": "1.5.1",
+  "date": "2026-12-02",
+  "headlines": [
+    {
+      "guideId": "language",
+      "title": {
+        "ko": "새 버전 알림이 제때 와요",
+        "en": "New-version notices arrive on time"
+      },
+      "body": {
+        "ko": "오래 켜 둔 앱이 새 버전을 몇 시간 늦게 알던 문제를 고쳤어요(6시간 타이머가 Mac이 잠자는 동안 멈췄어요). 이제 켤 때, Mac이 잠에서 깰 때, 시계 기준 6시간마다 확인하고, 네트워크가 없어 실패하면 15분 뒤 다시 확인해요.",
+        "en": "An app left open no longer learns of a new version hours late (its 6-hour timer stopped while the Mac slept). It now checks at launch, when the Mac wakes and every 6 hours of clock time, and tries again 15 minutes after a check that failed offline."
+      }
+    }
+  ]
+}
