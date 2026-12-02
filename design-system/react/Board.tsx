@@ -1,9 +1,12 @@
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 
-/** `.c-board` — columns of cards side by side, scrolling sideways (a source's board view, T69). */
-export function Board({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * `.c-board` — columns of cards side by side, scrolling sideways (a source's board view, T69). `fill`: the columns
+ * share the width instead (the spec board's three statuses).
+ */
+export function Board({ label, fill, children }: { label: string; fill?: boolean; children: ReactNode }) {
   return (
-    <div className="c-board" role="group" aria-label={label}>
+    <div className={fill ? 'c-board c-board--fill' : 'c-board'} role="group" aria-label={label}>
       {children}
     </div>
   );

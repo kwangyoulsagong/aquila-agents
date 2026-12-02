@@ -32,6 +32,8 @@ export interface ParsedNote {
   /** T79: frontmatter `id:` / `status:` when they're short scalars. */
   fmId?: string;
   status?: string;
+  /** Spec board: Markdown checkboxes outside code (`- [x]` done / all). Absent when the note has none. */
+  tasks?: { done: number; total: number };
   /** Words that look like code (`useWorkspace`, `parse_note`, `apply.ts`): matched against project code names. */
   idents: string[];
   /** Lowercased body (no frontmatter, no `[[links]]`) to find other notes' titles in. */
@@ -39,6 +41,8 @@ export interface ParsedNote {
 }
 
 const FENCE = /^(\s{0,3})(`{3,}|~{3,})/;
+/** A task list item: `- [ ]`, `* [x]`, `1. [X]` (any indent). */
+const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s/;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const WIKI = /!?\[\[([^\]\n]+?)\]\]/g;
 const MD_LINK = /\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*["')])?\s*\)/g;
@@ -167,6 +171,8 @@ export function parseNote(fileName: string, src: string): ParsedNote {
   const prose: string[] = [];
   const code: string[] = [];
   let fence: string | null = null;
+  let tasksDone = 0;
+  let tasksTotal = 0;
   for (const line of body.split(/\r?\n/)) {
     const f = FENCE.exec(line);
     if (fence) {
@@ -180,6 +186,11 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     }
     const h = HEADING.exec(line);
     if (h) headings.push({ level: h[1].length, text: h[2] });
+    const task = TASK.exec(line);
+    if (task) {
+      tasksTotal++;
+      if (task[1] !== ' ') tasksDone++;
+    }
     prose.push(line);
   }
   // Inline code: no links or tags inside, but code names are.
@@ -267,6 +278,7 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     ids: [...ids],
     ...(fmId ? { fmId } : {}),
     ...(status ? { status } : {}),
+    ...(tasksTotal ? { tasks: { done: tasksDone, total: tasksTotal } } : {}),
     idents: [...idents],
     text: body.replace(WIKI, ' ').toLowerCase(),
   };

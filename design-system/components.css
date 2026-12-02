@@ -1670,6 +1670,114 @@ body {
 .c-board__card[data-moving] { opacity: 0.5; }
 .c-board__card-meta { font-size: var(--font-size-caption); color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ── Spec board (the Specs panel's first view) ─────────────── */
+/* Columns share the width (three statuses, not a sideways scroll); cards carry evidence, flags say why to look. */
+.c-board--fill .c-board__column { flex: 1 1 0; width: auto; min-width: var(--size-focus-center); }
+.c-spec-card {
+  display: flex; flex-direction: column; gap: var(--space-inline-sm); width: 100%; padding: var(--space-inset-md);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); text-align: left; cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease);
+}
+.c-spec-card:hover { border-color: var(--color-border-default); background: var(--color-bg-hover); }
+.c-spec-card[aria-pressed='true'] { border-color: var(--color-border-focus); }
+.c-spec-card[data-moving] { opacity: 0.5; }
+.c-spec-card__head { display: flex; align-items: center; gap: var(--space-inline-xs); min-width: 0; font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-card__id { flex: none; white-space: nowrap; font-family: var(--font-family-mono); font-size: var(--font-size-caption); color: var(--color-status-working); }
+@keyframes c-spec-drawer { from { transform: translateX(var(--space-stack-md)); opacity: 0; } }
+.c-spec-card__project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-card__docs { margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border: 1px solid var(--color-border-default); border-radius: var(--radius-badge); }
+.c-spec-card__title { font-size: var(--font-size-body); font-weight: 500; line-height: 1.35; }
+.c-spec-card__progress { display: flex; align-items: center; gap: var(--space-inline-sm); font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-card__bar { flex: 1; height: var(--size-meter); border-radius: var(--radius-badge); background: var(--color-bg-pressed); overflow: hidden; }
+.c-spec-card__bar > span { display: block; height: 100%; background: var(--color-status-working); }
+.c-spec-card__bar[data-complete] > span { background: var(--color-status-done); }
+.c-spec-card__session { display: flex; align-items: center; gap: var(--space-inline-xs); min-width: 0; font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-card__session-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-card__badges { margin-left: auto; display: flex; gap: var(--space-inline-xs); flex: none; }
+.c-spec-card__badge { padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge); background: var(--color-bg-pressed); }
+.c-spec-card__flag, .c-spec-flag__reason, .c-spec-alert__title { display: flex; align-items: center; gap: var(--space-inline-xs); }
+.c-spec-card__flag { font-size: var(--font-size-caption); }
+[data-tone='error'] > .c-spec-glyph, .c-spec-card__flag[data-tone='error'], .c-spec-flag[data-tone='error'] .c-spec-flag__reason, .c-spec-alert[data-tone='error'] .c-spec-alert__title { color: var(--color-status-error); }
+.c-spec-card__flag[data-tone='waiting'], .c-spec-flag[data-tone='waiting'] .c-spec-flag__reason, .c-spec-alert[data-tone='waiting'] .c-spec-alert__title { color: var(--color-status-waiting); }
+.c-spec-card__flag[data-tone='idle'], .c-spec-flag[data-tone='idle'] .c-spec-flag__reason, .c-spec-alert[data-tone='idle'] .c-spec-alert__title { color: var(--color-text-secondary); }
+.c-spec-glyph { flex: none; width: var(--font-size-caption); height: var(--font-size-caption); fill: none; stroke: currentColor; stroke-width: 1.4; }
+.c-spec-attention { flex: none; display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: var(--space-inset-md) var(--space-inset-md) 0; }
+.c-spec-attention__head { display: flex; align-items: baseline; gap: var(--space-inline-sm); font-size: var(--font-size-label); }
+.c-spec-attention__title { font-weight: 600; }
+.c-spec-attention__count { font-weight: 600; color: var(--color-status-waiting); font-variant-numeric: tabular-nums; }
+.c-spec-attention__note { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+.c-spec-attention__actions { margin-left: auto; align-self: center; display: flex; align-items: center; gap: var(--space-inline-xs); }
+.c-spec-card[data-compact] { gap: var(--space-inline-xs); padding: var(--space-inset-sm) var(--space-inset-md); }
+.c-spec-card[data-compact] .c-spec-card__title { font-size: var(--font-size-label); }
+.c-spec-card[data-compact] .c-spec-card__progress { font-size: 0; }
+.c-spec-card[data-compact] .c-spec-card__badges { display: none; }
+.c-spec-groups { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: 0 var(--space-inset-md) var(--space-inset-md); }
+.c-spec-group { display: flex; flex-direction: column; gap: var(--space-inline-xs); }
+.c-spec-group__head {
+  display: flex; align-items: center; gap: var(--space-inline-sm); height: var(--size-row); padding: 0 var(--space-inline-xs);
+  border: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); font-weight: 600; cursor: pointer; text-align: left;
+}
+.c-spec-group__chevron { display: inline-block; color: var(--color-text-secondary); transition: transform var(--motion-fast) var(--motion-ease); }
+.c-spec-group__head[aria-expanded='true'] .c-spec-group__chevron { transform: rotate(90deg); }
+.c-spec-group__cards { display: flex; flex-direction: column; gap: var(--space-inline-xs); }
+.c-spec-board[data-narrow] > .c-spec-detail { width: 100%; border-left: 0; }
+/* It takes focus for its keys (Esc, ↑ ↓); its controls show their own focus ring. */
+.c-spec-detail:focus { outline: none; }
+.c-spec-attention__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--size-focus-center), 1fr)); gap: var(--space-inline-sm); }
+.c-spec-flag {
+  display: flex; flex-direction: column; gap: var(--space-inline-xs); min-width: 0; padding: var(--space-inset-sm) var(--space-inset-md);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-canvas);
+  color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); text-align: left; cursor: pointer;
+  transition: border-color var(--motion-fast) var(--motion-ease);
+}
+.c-spec-flag:hover { border-color: var(--color-border-default); }
+.c-spec-flag__reason { font-size: var(--font-size-caption); }
+.c-spec-flag__id { font-family: var(--font-family-mono); font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-flag__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-board { position: relative; flex: 1; min-height: 0; display: flex; background: var(--color-bg-surface); }
+.c-kgraph > .c-spec-board { position: absolute; inset: 0; z-index: 1; }
+.c-spec-board__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inset-md); }
+.c-spec-board__main > .c-board { padding: 0 var(--space-inset-md) var(--space-inset-md); }
+.c-spec-notice { flex: none; padding: var(--space-inset-md) var(--space-inset-md) 0; }
+.c-spec-list { margin: 0; padding-left: var(--space-stack-md); display: flex; flex-direction: column; gap: var(--space-inline-xs); line-height: 1.45; }
+.c-spec-list[data-mono] { padding-left: 0; list-style: none; font-family: var(--font-family-mono); font-size: var(--font-size-caption); }
+.c-spec-list[data-mono] li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-muted { color: var(--color-text-secondary); font-size: var(--font-size-caption); line-height: 1.45; }
+.c-spec-actions { display: flex; flex-wrap: wrap; gap: var(--space-inline-xs); }
+.c-board__cards > .c-spec-actions { padding: 0 var(--space-inline-xs); }
+.c-spec-detail {
+  /* A drawer over the board's right side: the columns keep the whole width (a side panel is rarely wide enough). */
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: min(var(--size-spec-detail), 90%);
+  display: flex; flex-direction: column; min-height: 0;
+  border-left: 1px solid var(--color-border-default); background: var(--color-bg-surface);
+  animation: c-spec-drawer var(--motion-medium) var(--motion-ease);
+}
+.c-spec-detail__head { flex: none; display: flex; flex-direction: column; gap: var(--space-inline-xs); padding: var(--space-inset-md); border-bottom: 1px solid var(--color-border-subtle); }
+.c-spec-detail__meta { display: flex; align-items: center; gap: var(--space-inline-sm); font-size: var(--font-size-caption); color: var(--color-text-secondary); min-width: 0; }
+.c-spec-detail__place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-detail__close { margin-left: auto; flex: none; width: var(--size-badge); height: var(--size-badge); padding: 0; border: 0; border-radius: var(--radius-badge); background: none; color: var(--color-text-secondary); font: inherit; cursor: pointer; }
+.c-spec-detail__close:hover { background: var(--color-bg-pressed); color: var(--color-text-primary); }
+.c-spec-detail__title { font-size: var(--font-size-title); font-weight: 600; }
+.c-spec-detail__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-md); }
+.c-spec-detail__foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-inline-sm); padding: var(--space-inset-md); border-top: 1px solid var(--color-border-subtle); }
+.c-spec-alert { display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: var(--space-inset-md); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-canvas); }
+.c-spec-alert__title { font-weight: 600; }
+.c-spec-alert__text { line-height: 1.5; }
+.c-spec-alert__actions { display: flex; flex-wrap: wrap; gap: var(--space-inline-sm); }
+.c-spec-stages { display: flex; gap: var(--space-inline-xs); margin: 0; padding: 0; list-style: none; }
+.c-spec-stages__item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline-xs); font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-stages__bar { height: var(--size-meter); border-radius: var(--radius-badge); background: var(--color-bg-pressed); }
+.c-spec-stages__item[data-done] .c-spec-stages__bar { background: var(--color-status-done); }
+.c-spec-stages__item[data-done] .c-spec-stages__label { color: var(--color-text-primary); }
+.c-spec-stages__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-section { display: flex; flex-direction: column; gap: var(--space-inline-xs); }
+.c-spec-section__label { font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+.c-spec-row { display: flex; align-items: center; gap: var(--space-inline-sm); min-height: var(--size-row); padding: 0 var(--space-inset-sm); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-canvas); min-width: 0; }
+.c-spec-row__title { font-weight: 500; flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-row__meta { flex: 1; min-width: 0; font-size: var(--font-size-caption); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-spec-row__action { flex: none; }
+
 /* ── Properties above a note's text (T78) ─────────────────── */
 /* The frontmatter as rows: key · value control · remove. The head folds them; edits splice only that key's lines. */
 .c-props { flex: none; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-surface); }

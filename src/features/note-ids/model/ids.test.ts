@@ -105,4 +105,14 @@ describe('checklist', () => {
     expect(checklist(text)).toEqual({ done: 2, total: 4 });
     expect(checklist('')).toEqual({ done: 0, total: 0 });
   });
+
+  it('a frontmatter id wins: same-name reports and checklists are its documents, not duplicates', () => {
+    const spec: GraphNode = { id: 'note:s:specs/FE-REQ-030.md', kind: 'note', label: 'FE-REQ-030 Login', path: '/r/specs/FE-REQ-030.md', fmId: 'FE-REQ-030' };
+    const report: GraphNode = { id: 'note:s:reports/FE-REQ-030 report.md', kind: 'note', label: 'FE-REQ-030 report', path: '/r/reports/FE-REQ-030 report.md', refIds: ['FE-REQ-030'] };
+    const ix = idIndex([spec, report], []);
+    expect(ix.info('FE-REQ-030').state).toBe('defined');
+    expect(ix.info('FE-REQ-030').defs).toEqual([spec]);
+    expect(ix.info('FE-REQ-030').notes).toEqual([report]);
+    expect(ix.definedBy(report.id)).toEqual([]);
+  });
 });

@@ -129,6 +129,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `--size-explorer` / `--size-tree-row` / `--size-tree-indent` | 256 / 24 / 12 | Note explorer (T83): the file tree column / one tree row (dense, the list is virtualized) / indent per folder level |
 | `--size-card-list` | 224 | Graph card: suggested links before they scroll (T68) |
 | `--size-board-column` / `--size-code-input` | 256 / 224 | A board view's column / the height of settings edited as text (T69) |
+| `--size-spec-detail` | 400 | The spec board's detail beside the columns (at most half the panel) |
 | `--size-focus-row` / `--size-focus-center` / `--size-focus-gap` | 40 / 208 / 48 | Graph focus view (T72): one item (label + meta line) / the centre card / room for links between two columns |
 | `--size-bubble-min` / `--size-bubble-max` | 24 / 64 | Graph Map groups (T73): bubble radius of the smallest / biggest group (by √members) |
 | `--size-bar-field` | 224 | A search field sharing a panel bar (T76): it takes the room left beside the buttons, a row of its own only below this |
@@ -173,6 +174,11 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-row[aria-current]` `__name` `__meta` | Project row |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | Drag to reorder: landing line, dimmed dragged row, empty group as a drop target |
 | `.c-toolbar` | The title band above the tabs: the main column's controls (account, panels) at the right, drag region; the tabs below get the whole width. `Toolbar`, always drawn (empty too) |
+| `.c-board--fill` | A board whose columns share the width (the spec board's three statuses) instead of scrolling sideways. `Board fill` |
+| `.c-spec-card` | A spec on the spec board: ID · project · docs, title, ticked boxes (`__bar`, `[data-complete]`), last session (`Dot`), evidence badges, the flag (`[data-tone]` error / waiting / idle). A button, draggable, `aria-pressed` when its detail is open. `SpecCard` |
+| `.c-spec-attention` / `.c-spec-flag` | "Needs a look" above the board: flagged specs, most urgent first, reason coloured by tone. `SpecAttention`, `SpecFlagItem` |
+| `.c-spec-detail` | A spec's detail beside the board (`--size-spec-detail`, at most half): head, scrolling body, actions at the foot. Inside: `.c-spec-alert` (flag · why · fix), `.c-spec-stages` (spec → tasks → built → report → done), `.c-spec-section`, `.c-spec-row` (a session), `.c-spec-list` (`[data-mono]` for files), `.c-spec-muted`, `.c-spec-actions`. `SpecDetail`, `SpecAlert`, `SpecStages`, `SpecSection`, `SpecRow`, `SpecList`, `SpecMuted`, `SpecActions`; `SpecBoardLayout` holds board and detail (`[data-narrow]`: the detail covers the board), `SpecNotice` holds a one-line notice (moved · Undo) |
+| `.c-spec-groups` / `.c-spec-group` | The list layout: statuses stacked, each a header that folds it (`aria-expanded`) and its cards; cards there are `[data-compact]` (tighter, the bar without words, no badges). `SpecListLayout`, `SpecGroup`, `SpecCard compact` |
 | `.c-tabbar` `__add`, `.c-tab[aria-selected]` `__title` `__branch` `__close` | Tabs (`__branch` = worktree branch, mono, truncates first) |
 | `.c-split`, `.c-pane[data-focused]` `__head` `__term` | Split view |
 | `.c-split--free`, `.c-split__drop`, `.c-pane__title` `__close` | Split view in the app: absolutely placed panes, drop indicator (glides between zones), pane head title + close |

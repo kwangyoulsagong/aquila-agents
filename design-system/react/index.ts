@@ -127,3 +127,21 @@ export {
   BriefRelated,
   BriefRelatedItem,
 } from './Brief';
+export {
+  SpecActions,
+  SpecAlert,
+  SpecAttention,
+  SpecBoardLayout,
+  SpecList,
+  SpecMuted,
+  SpecNotice,
+  SpecCard,
+  SpecDetail,
+  SpecFlagItem,
+  SpecGroup,
+  SpecListLayout,
+  SpecRow,
+  SpecSection,
+  SpecStages,
+  type SpecTone,
+} from './SpecCard';

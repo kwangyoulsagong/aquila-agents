@@ -87,6 +87,7 @@ export const GUIDE_ITEMS: readonly GuideItem[] = [
     shortcuts: ['togglePreview'],
   },
   { id: 'run', titleKey: 'guide.run.title', bodyKey: 'guide.run.body', shortcuts: ['toggleRun'] },
+  { id: 'specs', titleKey: 'guide.specs.title', bodyKey: 'guide.specs.body', shortcuts: ['toggleGraph'] },
   {
     id: 'graph',
     titleKey: 'guide.graph.title',

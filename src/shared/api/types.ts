@@ -759,6 +759,8 @@ export interface GraphNode {
   /** Notes (T79): frontmatter `id:` and `status:` (short scalars). */
   fmId?: string;
   status?: string;
+  /** Notes (spec board): Markdown checkboxes outside code, `done` of `total`. */
+  tasks?: { done: number; total: number };
 }
 
 /**

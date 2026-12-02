@@ -1571,8 +1571,18 @@ async function checkGraphView(win: BrowserWindow, config: Config, outDir: string
     );
   await js(`(() => { localStorage.removeItem('aquila.graph.mode'); window.__graphSettled = null; })()`);
   press(win, 'N', ['meta', 'shift']);
-  // T74: it opens on "This week": the fixture notes changed lately are listed, or it says nothing changed (the
-  // fixtures' file times are the checkout's).
+  // It opens on the spec board: cards in three columns, or the "no specs yet" state for these fixtures.
+  let board = false;
+  for (let i = 0; i < 50 && !board; i++) {
+    await wait(100);
+    board = await js<boolean>(
+      `!!document.querySelector('aside .c-spec-board .c-board, aside .c-spec-board .c-empty')`,
+    );
+  }
+  if (!board) return 'graph: ⌘⇧N did not open on the spec board';
+  // "This week" (T74): the fixture notes changed lately are listed, or it says nothing changed (the fixtures' file
+  // times are the checkout's).
+  await js(`[...document.querySelectorAll('aside .c-segment__item')].find((e) => e.textContent.trim() === ${JSON.stringify(t('graph.mode.week'))})?.click()`);
   let weekRows = -1;
   for (let i = 0; i < 50 && weekRows < 0; i++) {
     await wait(100);
@@ -1911,6 +1921,8 @@ async function checkLinkSuggestions(
     press(win, 'N', ['meta', 'shift']);
     if (!(await until(`!!document.querySelector('aside .c-kgraph')`)))
       return 'links: graph panel did not open';
+    // The panel opens on the spec board, where the search filters cards: search from Around instead.
+    await js(`[...document.querySelectorAll('aside .c-segment__item')].find((e) => e.textContent.trim() === ${JSON.stringify(t('graph.mode.focusNote'))})?.click()`);
     await js(`(() => {
       const input = document.querySelector('aside .c-panel__bar input[type=search]');
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;

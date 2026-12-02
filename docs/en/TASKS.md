@@ -1109,3 +1109,17 @@ save byte-exact, add the conveniences on top. Built in parallel worktrees, merge
   seen (helpers use `noteRead`); a `newNotes` pattern without `{{title}}` keeps the typed name / suffixes the rendered
   stem; the table ignores a slow reply for the previous source; a disabled exact link rule beats a covering legacy
   one; `--size-underline-offset` token.
+
+### T84 · Spec board: the Specs panel opens on specs by status (2026-12-02)
+- [x] **Goal:** spec-first work with agents asks "how far along is each spec, who worked on it, what needs a look", not
+  "how do my notes link". The graph panel becomes **Specs** and opens on a board; the explorer stays "where is it".
+- **Built:** `model/specs.ts` (+ test: detection, bundling, sessions, flags, moves), `ui/SpecBoardView.tsx`,
+  `SpecCard` & co. (`design-system/react/SpecCard.tsx`, `.c-spec-*`, `Board fill`, `--size-spec-detail`), checkbox
+  counts in the index (`ParsedNote.tasks`, cache v3), guide item `specs` + capture, site page `notes/spec-board`,
+  notes smoke `specs` (flag, bundle, Move to Done, Undo). Research: `reports/SDD 관점 스펙 보드 설계.md`.
+- **Done:** ⌘⇧N opens on the board; a flagged spec's fix moves its file; Undo moves it back.
+  Checked against a second research pass (`reports/스펙 보드 사용성 검증.md`, verdict: yes with changes): board / list
+  toggle by width, drawer keys and focus, a timed Later, a capped attention row, right-click moves, a waiting flag.
+  _Left over: external evidence on cards (commit IDs, test runs, PR / checks) and an "unreviewed diff" queue;
+  "spec edited after it was built" (a body hash kept per spec) and commit-ID scanning are not in yet;
+  status-only specs (no status folder) can't be moved from the board; the 7-day "stale" isn't a setting yet._

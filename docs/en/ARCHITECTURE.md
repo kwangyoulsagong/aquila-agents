@@ -617,6 +617,37 @@ index) or a `[[link]]` / backlink. `useGraphData` moved to `entities/note` so th
   `##` headings — never note bodies) and the request, both quoted as data, go to a hidden `claude -p` (sonnet);
   the first JSON object in the reply is validated and shown as a draft. Nothing is saved until Save.
 
+## Spec board (the Specs panel's first view)
+
+`widgets/knowledge-graph` (`model/specs.ts`, `ui/SpecBoardView.tsx`) + `SpecCard` & co. in the design system. The graph
+panel is now **Specs**: it opens on a board of specs by status; This week, Around this note and the Map are its other
+tabs. Research behind it: `reports/SDD 관점 스펙 보드 설계.md` (spec-driven tools keep status in files but none gathers
+it; node-link views only win for neighbours and paths; agent-ticked boxes are self-reports).
+
+- **Specs:** a note in a status folder (`to-do|todo|backlog…`, `in-progress|doing|wip|review…`, `done|completed…`, the
+  deepest on its path; `README`/`index`/templates skipped), or a note with an ID (`id:`, else the ID its file name starts
+  with) and a status in the same vocabulary. Same source + same ID, not a spec: a document bundled into the card (report,
+  checklist, retro) — the inferred shared-ID edges that made the Map a hairball become containment.
+- **Evidence:** checkbox counts come from the index (`ParsedNote.tasks`, outside code; index cache v3). Sessions from the
+  app part (T70): `changed` session → note = edited, `session` note → session = mentioned; files = what the editing
+  sessions changed. Live status from `useLiveSessions`.
+- **Flags** (certain only, most urgent first): done with open boxes · all ticked and no file changed (only when a session
+  is known) · work finished (an editing session ended, and a report or every box) · all ticked but not done · folder vs
+  `status:` · duplicate ID · in progress with no activity for 7 days. A live working / waiting session holds the
+  "finished" ones back. Nothing inferred raises a flag or moves a status.
+- **Moves:** dragging a card (or ⌥←/→, or the detail's fix) runs `noteFsMove` into the sibling status folder named the
+  way that parent already names it (default `to-do` / `in-progress` / `done`), keeping sub-folders; the notice offers
+  Undo (move back) and the link fix the explorer uses. Status-only specs aren't moved (their column is their status).
+- **Detail:** stages with their evidence, open boxes read from the spec and its first documents (`noteRead`, on demand),
+  sessions (Go to tab / Resume), changed files, same-ID documents, Handle with Claude (prompt carries the flag, what is
+  left and the last session), Open its neighbourhood (Around, centred there).
+- **Comfort (checked by `reports/스펙 보드 사용성 검증.md`):** board and list are two layouts of one view (Segment, remembered in
+  `aquila.specs.layout`; until picked, under 640 px wide → list); the detail is a drawer (covers the board when narrow),
+  ↑↓ / j k step, Esc closes and focus returns to the card (`data-spec`); a waiting session is the first flag (fix: Go to
+  tab); the attention row shows 3 then "+N more"; Later lasts until the spec's last activity changes; right-click a card
+  for the moves (dragging is never the only way); the detail always lists the other moves.
+- Smoke (notes): SB-001 all ticked in progress → flagged with its report bundled → Move to Done moves the file → Undo.
+
 ## The app in the graph (T70)
 
 `electron/graph/app-nodes.ts` (+ `HandleWithClaude` in `features/edit-note`). Sessions, the files they changed,
