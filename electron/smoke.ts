@@ -114,7 +114,7 @@ export async function runSmoke(
   extensions?: ExtensionHost | null,
 ) {
   if (process.env.AQUILA_PERF === '1') return runPerf(win, sessions);
-  if (process.env.AQUILA_CAPTURE) return runCapture(win, sessions, config, previews);
+  if (process.env.AQUILA_CAPTURE) return runCapture(win, sessions, config, previews, extensions);
   // Local-only: a real note folder (a copy), see realSmoke.ts.
   if (process.env.AQUILA_SMOKE_REAL)
     return runRealCheck(win, config, { press, paletteRun }, process.env.AQUILA_SMOKE_REAL);

@@ -103,6 +103,9 @@ for i, (topic, status, owner, due) in enumerate(LOGIN):
     raw(f'web-shop/specs/login/{rid}.md',
         front([f'id: {rid}', f'status: {status}', f'owner: {owner}', f'due: {due}']) +
         f'# {rid} {topic}\n\n{SPEC_BODY.format(topic=topic)}\n\n## {CHECK}\n\n{ticks}')
+# A spec just started (only its title): the guide's template scene fills it from a template.
+raw('web-shop/specs/login/FE-REQ-036.md',
+    front(['id: FE-REQ-036', 'status: todo']) + ('# FE-REQ-036 로그인 알림\n' if KO else '# FE-REQ-036 Sign-in alerts\n'))
 raw('web-shop/specs/archive/FE-REQ-032.md',
     front(['id: FE-REQ-032', 'status: done']) + ('# FE-REQ-032 예전 비밀번호 규칙\n\n8자 이상.\n' if KO else
                                                  '# FE-REQ-032 Old password rules\n\nAt least 8 characters.\n'))

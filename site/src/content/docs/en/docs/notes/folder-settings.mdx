@@ -1,0 +1,68 @@
+---
+title: Folder settings
+description: Give each note folder its own properties, templates, link rules, board and table views, and note buttons. Keep them for you or share them.
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Shot from '~/components/docs/Shot.astro';
+
+Every repo keeps notes its own way. One team tracks progress in `status`, another splits by folder, another keeps a
+checklist next to each spec. Aquila builds in none of these formats. Each note folder (source) gets settings instead,
+and the app follows them.
+
+<Shot id="folderSettings" caption="Start from the Basic preset, then see the login specs as a board by status." />
+
+## Open it
+
+**⚙ Settings → Folder settings…** at the bottom left of the sidebar, or **Folder settings…** in <kbd>⌘K</kbd>. Pick a
+folder on the left to see where its settings live (yours / shared / none yet) and a summary.
+
+## Start
+
+- **Presets:** **Basic** (tags and created properties, a note template, a list of everything), **Folder = status board**
+  (`to-do` / `in-progress` / `done` folders are the board's columns), **Daily journal** (dated notes, an "Add to log"
+  button), **Meeting notes** (date and attendees properties, a meeting template), **Empty**. A preset fills the settings
+  text below; nothing changes until you save.
+- **Make with Claude:** describe it ("specs track progress in status; a checklist has the same number"), click **Make
+  settings**, and Claude drafts them. It sends the folder layout, sample file names, common properties and headings, never note
+  bodies. It uses a little of your Claude quota.
+
+The settings are JSON text you can edit directly. A bad pattern or an unknown kind is dropped on save, and you're told
+what was dropped.
+
+## What you can set
+
+| Part | What it does |
+|---|---|
+| **Properties** (`properties`) | The kind of a frontmatter key: text, select (a list of options), date, tags. The property row edits it that way. |
+| **Templates** (`templates`) | A new note's folder, file name (`{{date}} {{title}}.md`) and body. The editor's [templates](/en/docs/notes/editor/#templates) are kept here too. |
+| **New notes** (`newNotes`) | The template **Create** uses on a missing `[[link]]`. |
+| **Link rules** (`links`) | `DB-12` in the text links in the graph to `DB-12-login.md` (by name) or to the note with `id: DB-12` (by property). |
+| **Same-name files** (`companions`) | Files with the same name (or number) in several folders become tabs above the editor: a spec, its checklist, its retrospect. |
+| **Views** (`views`) | Board, table, list, grouped by a property or sub-folder. Moving a card on a board sets the property or moves the file into that folder. |
+| **Note buttons** (`actions`) | Buttons above the editor. **Insert** adds a block under a heading and sets properties (a changelog line, say). **Claude** opens a Claude tab with a prompt and the note as `@path` (not sent). |
+
+Templates and buttons take `{{title}}`, `{{slug}}`, `{{date}}`, `{{time}}`, `{{id}}` (the title's first ID); buttons
+also take `{{path}}`.
+
+## Yours or shared
+
+Pick **Just me** or **Shared** when you save.
+
+- **Just me:** saved in `~/.aquila/vaults/<source>.json`. Nothing appears in the repo.
+- **Shared:** writes `.aquila-vault.json` in the folder. Commit it and teammates get the same boards, templates and buttons.
+
+When both exist, yours wins. **Use shared settings** deletes yours and goes back to the shared one.
+
+<Aside type="tip">
+  Settings are read only when they change. A teammate's edit to `.aquila-vault.json` shows up as soon as you pull; no
+  extra watcher runs.
+</Aside>
+
+## Open a view
+
+Saved views open from the buttons at the bottom of Folder settings, and from **Views** in the column next to the
+editor. In a table, double-click a cell to edit it; on a board, drag a card. If the file changed in the meantime, the
+edit is refused instead of overwriting it.

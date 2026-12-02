@@ -1,0 +1,64 @@
+---
+title: Extensions
+description: Make small panels of your own (a timer, a CPU meter, a mini game) and show them in the app, sandboxed.
+sidebar:
+  order: 11
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Shot from '~/components/docs/Shot.astro';
+
+Like browser extensions, Aquila takes small panels: a commute timer, a CPU and memory meter, a pomodoro, a mini game
+that pauses when a tab starts waiting for you. An extension is a folder you (or Claude) write. None ship with the app.
+
+<Shot id="extensions" caption="A focus timer you made: review its permissions, enable it, and it runs in the panel." />
+
+## Make a new extension
+
+<Steps>
+
+1. Click **⧉ Extensions** in the tab bar, or <kbd>⌘K</kbd> → **Show extensions panel**.
+
+2. Click **New extension** and give it a name. A template appears in `~/.aquila/extensions/<name>/`: `manifest.json`,
+   `index.html`, `aquila.js` (the API helper) and `AGENTS.md` (the API, written for Claude).
+
+3. The folder is added as a project and a Claude tab opens in it. Say what you want ("make it a 25-minute timer").
+
+4. After an edit, click **Reload** (↻) in the panel.
+
+</Steps>
+
+## Review before it runs
+
+Before an extension runs, the panel shows what it asks for: permissions, domains it connects to, ⌘K commands and its
+folder. It runs only after you click **Enable**. If its manifest later asks for more (you edited it, or a git pull
+changed it), it stays off until you enable it again, and shows what was added.
+
+| Permission | What it gets |
+|---|---|
+| `system` | CPU, memory, battery, power saver |
+| `sessions:status` | Session counts by status and a "a session started waiting" event. No names, titles or output. |
+| `usage` | Usage percent per account |
+| `storage` | Its own storage (10 MB) |
+| `notify` | macOS notifications (at most one per 10 s) |
+| `network:domain` | https connections to that domain only (`network:api.example.com`) |
+| `background` | Keeps running with the panel closed (allowed separately) |
+
+<Aside type="caution" title="What an extension can never do">
+  There is no API that reads terminal output or writes to a session. An extension runs as a sandboxed page with no
+  Node, and loads nothing but its own folder's files and its listed domains. New windows, downloads and permission
+  requests (camera, microphone…) are all denied.
+</Aside>
+
+## Float it, chips, commands
+
+- **⇱ Float:** move it into its own window. Resize and move it, set transparency (0–80 %) and always on top. It
+  reopens where you left it. **Back to panel** docks it again.
+- **Chip:** an extension can show a short value (16 characters) at the top of the sidebar, like the time left or CPU %.
+- **⌘K commands:** the manifest's `commands` show in ⌘K as "Extension name: command".
+
+## Battery
+
+A hidden extension is throttled and stopped after 5 minutes (unless you allowed it in the background). `system` values
+are read once for the whole app and shared (every 2 s, 10 s in power saver), and only while an extension on screen or
+floating needs them.

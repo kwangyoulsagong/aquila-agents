@@ -1246,9 +1246,12 @@ app.whenReady().then(async () => {
     const r = req && typeof req === 'object' ? req : ({} as NoteRefineRequest);
     const modes: RefineMode[] = ['polish', 'concise', 'spelling', 'structure', 'custom'];
     if (typeof r.text !== 'string' || !modes.includes(r.mode)) return { error: 'empty' } satisfies NoteRefineResult;
-    const run = isSmoke
-      ? async (prompt: string) => /<text>\n([\s\S]*?)\n<\/text>/.exec(prompt)?.[1] ?? ''
-      : runClaudeHaiku(binaryFor('claude'), undefined, 'sonnet');
+    const echo = (prompt: string) => /<text>\n([\s\S]*?)\n<\/text>/.exec(prompt)?.[1] ?? '';
+    const run = process.env.AQUILA_CAPTURE
+      ? async (prompt: string) => captureRefine(prompt, echo(prompt))
+      : isSmoke
+        ? async (prompt: string) => echo(prompt)
+        : runClaudeHaiku(binaryFor('claude'), undefined, 'sonnet');
     const note = typeof r.notePath === 'string' ? graph.notePath(r.notePath) : null;
     const saveSvg = (svg: string) => (note ? saveAttachment(note, new TextEncoder().encode(svg), 'svg') : null);
     return refine(run, {
@@ -1265,6 +1268,15 @@ app.whenReady().then(async () => {
         : {}),
     }, saveSvg, logosHas);
   });
+  /** The guide capture (T24): Ask answers with the demo's flow diagram under the text, in the capture's language. */
+  const captureRefine = (prompt: string, text: string) => {
+    const file = path.join(__dirname, '..', '..', 'electron', 'fixtures', 'refine', `capture.${loadConfig().language}.json`);
+    const f = JSON.parse(fs.readFileSync(file, 'utf8')) as { diagram: string; reply: string };
+    const fence = '`'.repeat(3);
+    return prompt.includes('<chat>') || /\nUser: /.test(prompt)
+      ? `<text>\n${text}\n\n${fence}mermaid\n${f.diagram}\n${fence}\n</text>\n<reply>${f.reply}</reply>`
+      : text;
+  };
   ipcMain.handle(IPC.noteAttach, (_e, a: { notePath: string; data: Uint8Array; ext: string }) => {
     const file = graph.notePath(String(a.notePath));
     return file && a.data instanceof Uint8Array ? saveAttachment(file, a.data, String(a.ext)) : null;

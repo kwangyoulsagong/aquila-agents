@@ -144,6 +144,22 @@ Select a note and open **Suggested links** in the card at the bottom. For each s
 Accept the same kind of link three times and Aquila proposes a rule to always link them. Manage rules in
 **⚙ Settings ▸ Link suggestions…**.
 
+### Find links with AI (only when you turn it on)
+
+The built-in suggestions compare words on your Mac. To look deeper, open **⚙ Settings ▸ Link suggestions…** and click
+**Turn AI on** for a source. Only notes that changed in that source go to a hidden `claude -p` (haiku), which suggests
+people, decisions, to-dos and related notes.
+
+- Results stay in `~/.aquila/graph`; note files are never changed.
+- It uses the shared account's Claude quota, up to 40 notes a day per source. The status line shows today's count and
+  what's waiting.
+- In power saver it never runs by itself, only when you click **Run now**.
+
+### Add folders outside your projects
+
+Notes in your project folders join with no setup. For a folder that isn't a project (an Obsidian vault, say), use
+**⚙ Settings ▸ Note sources…** → **Add folder**. Each source can be turned on or off, and **Index now** reads it again.
+
 ## Open a note in the editor
 
 - <kbd>⌘</kbd>-click or double-click a note in the graph.
@@ -155,6 +171,16 @@ See [Note editor](/en/docs/notes/editor/) for what you can do there.
 ## Link notes as you type
 
 In the editor, type `[[` and a list of note names appears. Pick one and Aquila inserts a link the index resolves.
+
+## The app's work in the graph
+
+Sessions that `@`-mentioned a note, the files they changed, and trends you applied join the graph (note → session →
+file). A session that is open now shows its status (working, waiting, done…), and **Go to tab** in its card takes you
+there. A finished one has **Resume**.
+
+**Today's sessions** in the graph head opens today's daily note (making it if needed) and writes today's sessions under
+"Sessions". Sessions already there are skipped. A source with a date template in
+[Folder settings](/en/docs/notes/folder-settings/) (a daily journal) comes first.
 
 <Aside type="tip">
   On a note or a to-do, **Handle with Claude** opens a Claude tab in that note's project with the note pasted as an

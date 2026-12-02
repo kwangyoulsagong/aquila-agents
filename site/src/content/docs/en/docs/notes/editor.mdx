@@ -94,6 +94,10 @@ Right-click the text or press **AI** in the head. It works on the selection, or 
 
 Each run is one hidden Claude call (no tools, nothing kept). The editor puts the text in and saves it as usual.
 
+<Shot id="refine" caption="Ask AI: “turn these steps into a flow chart” puts a diagram in." />
+
+Ask for an architecture and it draws one with real service icons (AWS, GCP, React, Next.js, FastAPI, Claude, OpenAI, Postgres, Redis, Kafka…): zones in dashed frames, lines routed around nodes at right angles. An icon name that doesn't exist is swapped for the closest real one, or a plain box, before it goes in.
+
 ## Templates
 
 Press **Templates** in the head.
@@ -104,6 +108,8 @@ Press **Templates** in the head.
 - **Pick a template** to put it in this note. A note with nothing written yet (empty, or only its title) becomes the
   whole template; otherwise its body goes in below the cursor's line (the template's frontmatter is left out).
   <kbd>⌘Z</kbd> takes it back.
+
+<Shot id="templates" caption="Save a spec as a template, then fill a just-started spec from it." />
 
 Templates are kept in the source's settings, up to 30 per source (note folder). Edit or delete them there; new notes
 can start from them too.
@@ -118,7 +124,7 @@ work. Press <kbd>⌘E</kbd> again to edit.
 ## Note explorer
 
 The **Files** column to the left of the editor shows the current tab's project notes as a folder tree. Open it with
-**▤** in the editor head, <kbd>⇧⌘O</kbd>, or **Note explorer** in <kbd>⌘K</kbd>.
+**☰ Explorer** in the tab bar (next to Graph), **▤** in the editor head, <kbd>⇧⌘O</kbd>, or **Note explorer** in <kbd>⌘K</kbd>.
 
 <Shot id="explorer" caption="The Files column: notes as a tree, with the next ID suggested for a new note." />
 
