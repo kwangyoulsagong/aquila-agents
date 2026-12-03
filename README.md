@@ -95,7 +95,8 @@ Bump `version` in `package.json` and write its release notes first: `npm run rel
 patch release x.y.z with z > 0 — each a guide item). `npm run dist` refuses to package while it's missing or has a
 TODO. Upload the `.dmg`, `.zip` (+ their `.blockmap`) and `latest-mac.yml` to a GitHub release tagged `v<version>`,
 named as `latest-mac.yml` lists them (`Aquila-Agents-<version>-arm64.dmg`, with a hyphen — GitHub would turn the
-space into a dot and the updater wouldn't find them): installed apps notify about it. Then bump `VERSION` in `site/src/lib/links.ts` so the website's download buttons hand out the new build.
+space into a dot and the updater wouldn't find them): installed apps notify about it. Then bump `VERSION` in `site/src/lib/links.ts` so the website's download buttons hand out the new build, and set
+`hero.pill` in `site/src/i18n/ui.ts` (ko + en) to the new version and its first headline — it doesn't follow `VERSION`.
 
 `npm run dist:win` also builds unsigned Windows installers (`AquilaAgents-<version>-{x64,arm64}-setup.exe` +
 `latest.yml`); Windows isn't an officially supported platform yet.

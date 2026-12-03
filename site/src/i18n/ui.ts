@@ -23,6 +23,7 @@ const ko = {
     menu: '메뉴',
   },
   hero: {
+    /** The latest release and its first headline. Bump by hand with each release (it doesn't follow VERSION). */
     pill: '1.6 — 스펙 보드: 스펙이 어디까지 왔는지 한눈에',
     titleA: '모든 에이전트를,',
     titleB: '한 창에서.',

@@ -95,7 +95,8 @@ npm run dist    # 패키징 → release/Aquila Agents-<버전>-arm64.dmg (+ .zip
 `latest-mac.yml`을(`.blockmap` 포함) `v<버전>` 태그의 GitHub 릴리스에 올리면 설치된 앱이 알림을 띄워요. 파일 이름은
 `latest-mac.yml`에 적힌 대로(`Aquila-Agents-<버전>-arm64.dmg`, 공백 대신 하이픈) 올려야 해요. 그대로 올리면 GitHub가
 공백을 점으로 바꿔서 업데이터가 파일을 못 찾아요. 그다음 `site/src/lib/links.ts`의
-`VERSION`을 올려서 홈페이지 다운로드 버튼이 새 빌드를 주게 하세요.
+`VERSION`을 올려서 홈페이지 다운로드 버튼이 새 빌드를 주게 하고, `site/src/i18n/ui.ts`의 `hero.pill`(ko + en)도 새 버전과
+첫 헤드라인으로 바꾸세요. 이 문구는 `VERSION`을 따라가지 않아요.
 
 `npm run dist:win`은 서명하지 않은 Windows 설치 파일(`AquilaAgents-<버전>-{x64,arm64}-setup.exe` + `latest.yml`)도
 만들지만, Windows는 아직 공식 지원 플랫폼이 아니에요.

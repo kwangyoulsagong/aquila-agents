@@ -152,6 +152,10 @@ Claude 훅은 앱이 띄우는 세션에만 `--settings ~/.aquila/claude-hooks�
 5. `release/`의 `.dmg`, `.zip`, `latest-mac.yml`을 `v<버전>` 태그의 GitHub 릴리스에 올려요. 설치된 앱이 알아채고
    사용자에게 알려요.
 
+6. 웹사이트를 고쳐요. `site/src/lib/links.ts`의 `VERSION`(다운로드 버튼)을 올리고, `site/src/i18n/ui.ts`의
+   `hero.pill`을 새 버전과 첫 헤드라인으로 한국어·영어 모두 바꿔요. 이 문구는 `VERSION`을 따라가지 않아서, 바꾸지
+   않으면 이전 릴리스에 머물러요.
+
 </Steps>
 
 아직 서명·공증 전이라, 테스트하는 사람은 [설치](/ko/docs/start/install/)의 첫 실행 단계를 거쳐야 해요.
