@@ -23,7 +23,8 @@ const ko = {
     menu: '메뉴',
   },
   hero: {
-    pill: '1.4 — 블록으로 편집하는 노트, 표 보기',
+    /** The latest release and its first headline. Bump by hand with each release (it doesn't follow VERSION). */
+    pill: '1.6 — 스펙 보드: 스펙이 어디까지 왔는지 한눈에',
     titleA: '모든 에이전트를,',
     titleB: '한 창에서.',
     sub: '프로젝트마다 터미널을 옮겨 다니지 마세요. Claude Code, Codex, 셸을 탭으로 열고 누가 일하는지, 끝났는지, 나를 기다리는지 한눈에 봅니다.',
@@ -334,7 +335,7 @@ const en: Dict = {
     menu: 'Menu',
   },
   hero: {
-    pill: '1.4 — Block-editing notes and a table view',
+    pill: '1.6 — Spec board: how far along each spec is',
     titleA: 'Every agent,',
     titleB: 'one window.',
     sub: 'Stop juggling a terminal per project. Open Claude Code, Codex and a shell as tabs, and see at a glance which agent is working, done, or waiting for you.',
