@@ -1,0 +1,51 @@
+{
+  "version": "1.7.0",
+  "date": "2026-12-04",
+  "headlines": [
+    {
+      "guideId": "specs",
+      "title": {
+        "ko": "SDD 도구의 스펙 폴더가 그대로 카드로",
+        "en": "Spec folders from SDD tools become cards as they are"
+      },
+      "body": {
+        "ko": "Spec Kit·Kiro·OpenSpec·BMAD·Agent OS의 스펙 폴더가 설정 없이 스펙 보드의 카드가 돼요. 카드에는 다음 할 일이 보이고, 상세의 '다음 작업만 시키기'는 그 작업 하나만 Claude에 붙여요. [NEEDS CLARIFICATION] 질문이 남은 스펙은 '질문에 답하기'로 먼저 정리해요.",
+        "en": "Spec folders from Spec Kit, Kiro, OpenSpec, BMAD and Agent OS show up as cards on the spec board with no setup. A card shows its next task, and 'Do the next task' in the detail hands Claude just that one. A spec with [NEEDS CLARIFICATION] questions left gets 'Answer the questions' first."
+      }
+    },
+    {
+      "guideId": "specs",
+      "media": "specs",
+      "title": {
+        "ko": "여러 스펙을 한 번에 처리",
+        "en": "Run several specs at once"
+      },
+      "body": {
+        "ko": "카드를 ⌘클릭(또는 우클릭 → 파이프라인에 추가)해 여러 개 고르고 '처리 ⌄'에서 방식을 골라요: 한 브랜치에서 순서대로, 워크트리로 나눠서(스펙마다 워크트리·탭, 동시에 4개까지), 서브에이전트로 동시에. 끝난 워크트리 탭을 닫으면 커밋 안 된 변경이 없는 워크트리 폴더만 지워요.",
+        "en": "⌘-click cards (or right-click → Add to pipeline) to pick several, then choose how in 'Run ⌄': in order on one branch, split into worktrees (a worktree and tab per spec, up to 4 at once), or as subagents at once. Closing finished worktree tabs removes only the worktree folders with no uncommitted changes."
+      }
+    },
+    {
+      "guideId": "figma",
+      "title": {
+        "ko": "스펙 카드의 Figma",
+        "en": "Figma on spec cards"
+      },
+      "body": {
+        "ko": "스펙이나 같은 ID의 보고서에 Figma 링크가 있으면 카드에 Figma 칩이 붙고, 상세의 '앱과 비교'가 프리뷰의 디자이너 보기로 앱과 디자인을 나란히 보여 줘요. Figma 연결은 프로젝트 설정의 '연동' 섹션으로 옮겼어요.",
+        "en": "When a spec or a report with the same ID has a Figma link, the card gets a Figma chip, and 'Compare with app' in the detail opens the preview's Designer view with the app and the design side by side. Figma now lives in the Integrations section of project settings."
+      }
+    },
+    {
+      "guideId": "split",
+      "title": {
+        "ko": "오른쪽 패널은 하나씩, 탭은 넘쳐도 찾기 쉽게",
+        "en": "One right panel at a time, and tabs you can always find"
+      },
+      "body": {
+        "ko": "변경·프리뷰·스펙 같은 오른쪽 패널은 한 번에 하나씩 열려 터미널 폭을 지키고, ⌥클릭하면 옆에 같이 열려요. 넘친 탭은 탭 줄 끝의 '⌄ N'에 모이고, + 옆 ⌄에서 탭 종류·분할·지난 세션·워크트리를 골라요. 좁은 노트 패널은 도구를 ⋯ 하나로 접어 닫기 버튼이 늘 보여요.",
+        "en": "Right panels like Changes, Preview and Specs open one at a time so the terminals keep their width; ⌥-click opens one beside the others. Tabs that don't fit gather under '⌄ N' at the end of the tab bar, and the ⌄ next to + picks a tab kind, a split, a past session or a worktree. A narrow note panel folds its tools into one ⋯, so Close is always there."
+      }
+    }
+  ]
+}
