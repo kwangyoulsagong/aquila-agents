@@ -97,12 +97,41 @@ export default function SessionTabs({
     const next = moves ? at : null;
     setDrop((d) => (d?.id === next?.id && d?.side === next?.side ? d : next));
   };
+  // A full bar: the tabs out of view, for the "⌄ N" menu at its right end (a cut-off last tab looked broken).
+  const [hidden, setHidden] = useState<string[]>([]);
+  const overflowing = hidden.length > 0;
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const measure = () => {
+      const box = bar.getBoundingClientRect();
+      const more = bar.querySelector<HTMLElement>('.c-tabbar__more');
+      const right = box.right - (more?.offsetWidth ?? 0);
+      const out = [...bar.querySelectorAll<HTMLElement>('[role="tab"][data-id]')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left < box.left - 1 || r.right > right + 1;
+        })
+        .map((el) => el.dataset.id!);
+      setHidden((h) => (h.join() === out.join() ? h : out));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar);
+    bar.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      bar.removeEventListener('scroll', measure);
+    };
+    // Again once "⌄ N" shows up: it takes room from the tabs.
+  }, [sessions, activeId, overflowing]);
   // A full bar scrolls sideways: keep the selected tab in view.
   useEffect(() => {
     const bar = barRef.current;
     const tab = bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (!bar || !tab) return;
-    const right = bar.getBoundingClientRect().right;
+    // Not under the "⌄ N" button pinned at the right end.
+    const right = bar.getBoundingClientRect().right - (bar.querySelector<HTMLElement>('.c-tabbar__more')?.offsetWidth ?? 0);
     // The last tab brings the + button (right after it) into view too.
     const next = tab.nextElementSibling;
     const r = tab.getBoundingClientRect();
@@ -113,7 +142,15 @@ export default function SessionTabs({
     const left = bar.getBoundingClientRect().left;
     if (end > right) bar.scrollLeft += end - right;
     else if (r.left < left) bar.scrollLeft -= left - r.left;
-  }, [activeId, sessions.length]);
+  }, [activeId, sessions.length, overflowing]);
+  const moreMenu = async () => {
+    const id = await api.showContextMenu(
+      sessions
+        .filter((s) => hidden.includes(s.id))
+        .map((s) => ({ id: s.id, label: sessionTitle(t, s) })),
+    );
+    if (id) onSelect(id);
+  };
   const newMenu = async () => {
     const existing = worktrees ? await worktrees.load() : [];
     const id = await api.showContextMenu([
@@ -203,7 +240,11 @@ export default function SessionTabs({
             {risky && <RiskMark label={t('attention.risky')} />}
             {s.status === 'waiting' && <WaitingTime since={s.since} />}
             {s.kind === 'claude' && !s.remote && <ContextGauge id={s.id} />}
-            {s.account && <AccountBadge config={config} account={s.account} />}
+            {/* Only when it isn't the project's own account (the sidebar row shows that one): the same badge on every
+                tab took the room the title needed. */}
+            {s.account && s.account !== config.projects.find((p) => p.id === s.projectId)?.account && (
+              <AccountBadge config={config} account={s.account} />
+            )}
             {s.remote && <HostBadge host={s.remote} conn={s.connection ?? 'connecting'} />}
             <button
               className="c-tab__close"
@@ -231,6 +272,17 @@ export default function SessionTabs({
       >
         +
       </Button>
+      {hidden.length > 0 && (
+        <Button
+          variant="ghost"
+          className="c-tabbar__more"
+          title={t('tabs.more', { n: String(hidden.length) })}
+          aria-label={t('tabs.more', { n: String(hidden.length) })}
+          onClick={() => void moreMenu()}
+        >
+          ⌄ {hidden.length}
+        </Button>
+      )}
       </div>
     </>
   );

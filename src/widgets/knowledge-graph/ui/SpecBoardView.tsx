@@ -38,6 +38,8 @@ import {
   columnCards,
   FLAG_TONE,
   moveTarget,
+  SDD_TOOL_LABEL,
+  openQuestions,
   openTasks,
   SPEC_COLUMNS,
   isReport,
@@ -77,6 +79,9 @@ const storeDoneKeys = (m: ReadonlyMap<string, string>) => {
 const DRAG_TYPE = 'application/x-aquila-spec';
 /** Narrower than this (CSS px), the list layout and a detail covering the board are the defaults. */
 const NARROW_PX = 640;
+/** Wide enough for three columns and the detail side by side; narrower, the detail covers the board (a drawer over
+ * part of it cut cards mid-word). 3 × column + gaps + padding + detail. */
+const SIDE_DETAIL_PX = 1264;
 /** Flagged specs shown before "+N more". */
 const ATTENTION_SHOWN = 3;
 const LAYOUT_KEY = 'aquila.specs.layout';
@@ -137,6 +142,9 @@ type Notice =
 const agentName = (agent: string) => (agent === 'codex' ? 'Codex' : agent === 'claude' ? 'Claude' : agent);
 const dirOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 const baseOf = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
+/** "FE-REQ-030 Login": the ID, then the title — once, when the title already starts with the ID. */
+const specLabel = (s: Pick<SpecItem, 'specId' | 'title'>) =>
+  s.specId && !s.title.toUpperCase().startsWith(s.specId.toUpperCase()) ? `${s.specId} ${s.title}` : s.title;
 
 function flagText(t: Translate, f: SpecFlag, s: SpecItem, node: GraphNode | undefined, now: number): string {
   const column = t(`spec.col.${s.column}`);
@@ -149,6 +157,8 @@ function flagText(t: Translate, f: SpecFlag, s: SpecItem, node: GraphNode | unde
       return t('spec.flag.checkedNotDone', { column });
     case 'mismatch':
       return t('spec.flag.mismatch', { folder: s.folder?.name ?? '', status: node?.status ?? '' });
+    case 'questions':
+      return t('spec.flag.questions', { n: String(s.questions ?? 0) });
     case 'stale':
       return t('spec.flag.stale', { n: String(Math.floor((now - s.lastActivity) / DAY)) });
     default:
@@ -285,6 +295,10 @@ export function SpecBoardView({
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<SpecColumn | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** Specs picked for a pipeline (⌘-click, or right-click → Add to pipeline), by key, in the order picked. */
+  const [pipeline, setPipeline] = useState<string[]>([]);
+  const togglePipeline = (key: string) =>
+    setPipeline((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
   // "Later" lasts until the spec moves on (its last activity changes), not forever.
   const [later, setLater] = useState<ReadonlySet<string>>(() => new Set());
   const laterKey = (s: SpecItem) => `${s.key}@${s.lastActivity}`;
@@ -393,9 +407,12 @@ export function SpecBoardView({
     const id = await api.showContextMenu([
       ...moves.map((c) => ({ id: `move:${c}`, label: t(`spec.moveTo.${c}`) })),
       ...(moves.length ? [{ separator: true }] : []),
+      { id: 'pipeline', label: t(pipeline.includes(s.key) ? 'spec.pipeline.remove' : 'spec.pipeline.add') },
+      { separator: true },
       { id: 'open', label: t('spec.openNote') },
       { id: 'around', label: t('spec.neighbours') },
     ]);
+    if (id === 'pipeline') togglePipeline(s.key);
     if (id?.startsWith('move:')) void move(s, id.slice(5) as SpecColumn);
     else if (id === 'open') onOpenNote(s.path);
     else if (id === 'around') onNeighbours(s.id);
@@ -405,6 +422,8 @@ export function SpecBoardView({
     const last = s.sessions[0];
     const flag = s.flags[0];
     const badges = [
+      // Which SDD tool's layout made this card (Spec Kit, Kiro, OpenSpec…): a proper name, the same in every language.
+      ...(s.tool ? [SDD_TOOL_LABEL[s.tool]] : []),
       ...(s.files.length ? [t('spec.files', { n: String(s.files.length) })] : []),
       ...(s.commits.length ? [t('spec.commits', { n: String(s.commits.length) })] : []),
       ...(s.hasReport ? [t('spec.report')] : []),
@@ -427,12 +446,15 @@ export function SpecBoardView({
               },
             }
           : {})}
+        {...(s.nextTask && s.column !== 'done' ? { next: t('spec.next', { task: s.nextTask }) } : {})}
         session={sessionLine(t, last, now, locale)}
         badges={badges}
         {...(flag
           ? { flag: { tone: FLAG_TONE[flag] as SpecTone, text: flagText(t, flag, s, byId.get(s.id), now) } }
           : {})}
         selected={selected === s.key}
+        {...(pipeline.includes(s.key) ? { pipeline: pipeline.indexOf(s.key) + 1 } : {})}
+        onPick={() => togglePipeline(s.key)}
         moving={dragging === s.id}
         onOpen={() => (selected === s.key ? close() : setSelected(s.key))}
         onContextMenu={(e) => {
@@ -499,8 +521,44 @@ export function SpecBoardView({
       {...(multiProject && projectName(spec.sourceId) ? { project: projectName(spec.sourceId) } : {})}
     />
   ) : undefined;
+  // Picked specs still on the board, in order (one that left the board drops out).
+  const picked = pipeline.flatMap((k) => data.specs.find((x) => x.key === k) ?? []);
+  /** One Claude tab works through them in order: finish one (tasks, ticks, tests), then the next; stop when stuck. */
+  const runPipeline = () => {
+    if (!picked.length) return;
+    const items = picked
+      .map((x, i) => {
+        const tasks = x.docs.find((d) => /(^|\/)tasks\.md$/i.test(d.path ?? ''))?.path;
+        const left = x.tasks ? ` (${x.tasks.done}/${x.tasks.total})` : '';
+        return `${i + 1}. ${specLabel(x)}${left}\n   @${x.path}${tasks ? ` @${tasks}` : ''}`;
+      })
+      .join('\n');
+    onClaude(t('spec.prompt.pipeline', { n: String(picked.length), items }), projectId(picked[0]!.sourceId));
+    setPipeline([]);
+  };
   return (
-    <SpecBoardLayout detail={detail} narrow={narrow} boxRef={setBox}>
+    <SpecBoardLayout detail={detail} narrow={narrow || width < SIDE_DETAIL_PX} boxRef={setBox}>
+      {picked.length > 0 && (
+        <SpecNotice>
+          <SpecAlert
+            tone="idle"
+            plain
+            title={t('spec.pipeline.title', { n: String(picked.length) })}
+            actions={
+              <>
+                <Button variant="primary" onClick={runPipeline} title={t('spec.pipeline.runHint')}>
+                  {t('spec.pipeline.run')}
+                </Button>
+                <Button variant="ghost" onClick={() => setPipeline([])}>
+                  {t('spec.pipeline.clear')}
+                </Button>
+              </>
+            }
+          >
+            {picked.map((x) => specLabel(x)).join(' → ')}
+          </SpecAlert>
+        </SpecNotice>
+      )}
       {notice && (
         <SpecNotice>
           <SpecAlert
@@ -686,13 +744,17 @@ function SpecDetailPane({
 }) {
   const t = useT();
   const [open, setOpen] = useState<string[] | null>(null);
+  const [questions, setQuestions] = useState<string[]>([]);
   const docPaths = spec.docs.slice(0, DOCS_READ).flatMap((d) => (d.path ? [d.path] : []));
   const readKey = [spec.path, ...docPaths, node?.mtime ?? 0].join('\0');
   useEffect(() => {
     let stale = false;
     setOpen(null);
+    setQuestions([]);
     void Promise.all([spec.path, ...docPaths].map((p) => api.noteRead(p).catch(() => null))).then((files) => {
-      if (!stale) setOpen(files.flatMap((f) => (f ? openTasks(f.text) : [])));
+      if (stale) return;
+      setOpen(files.flatMap((f) => (f ? openTasks(f.text) : [])));
+      setQuestions(files.flatMap((f) => (f ? openQuestions(f.text) : [])));
     });
     return () => {
       stale = true;
@@ -777,7 +839,7 @@ function SpecDetailPane({
   const claude = () => {
     const last = spec.sessions[0];
     const prompt = t('spec.prompt', {
-      spec: [spec.specId, spec.title].filter(Boolean).join(' '),
+      spec: specLabel(spec),
       column: t(`spec.col.${spec.column}`),
       flag: flag
         ? t('spec.prompt.flag', {
@@ -798,6 +860,13 @@ function SpecDetailPane({
     });
     onClaude(prompt, projectId);
   };
+  const specName = specLabel(spec);
+  // The file the next task is in (a unit's tasks.md), so the agent ticks the right box.
+  const tasksPath = [spec.path, ...docPaths].find((p) => /(^|\/)tasks\.md$/i.test(p)) ?? spec.path;
+  const doNext = () =>
+    spec.nextTask &&
+    onClaude(t('spec.prompt.next', { spec: specName, task: spec.nextTask, path: tasksPath }), projectId);
+  const askQuestions = () => onClaude(t('spec.prompt.questions', { spec: specName, path: spec.path }), projectId);
 
   return (
     <SpecDetail
@@ -823,7 +892,16 @@ function SpecDetailPane({
       }}
       footer={
         <>
-          <Button variant="primary" onClick={claude} title={t('spec.claudeHint')}>
+          {spec.nextTask && spec.column !== 'done' && (
+            <Button variant="primary" onClick={doNext} title={t('spec.doNextHint')}>
+              {t('spec.doNext')}
+            </Button>
+          )}
+          <Button
+            variant={spec.nextTask && spec.column !== 'done' ? 'default' : 'primary'}
+            onClick={claude}
+            title={t('spec.claudeHint')}
+          >
             {t('spec.claude')}
           </Button>
           <Button variant="ghost" onClick={() => onOpenNote(spec.path)}>
@@ -842,6 +920,11 @@ function SpecDetailPane({
           actions={
             <>
               {flag === 'changedAfterDone' && <Button onClick={onReverify}>{t('spec.reverify')}</Button>}
+              {flag === 'questions' && (
+                <Button onClick={askQuestions} title={t('spec.askQuestionsHint')}>
+                  {t('spec.askQuestions')}
+                </Button>
+              )}
               {flag === 'waiting' && waitingTab && onShowSession && (
                 <Button onClick={() => onShowSession(waitingTab)}>{t('spec.goTab')}</Button>
               )}
@@ -858,6 +941,11 @@ function SpecDetailPane({
         </SpecAlert>
       )}
       <SpecStages label={t('spec.stages')} stages={stages} />
+      {questions.length > 0 && (
+        <SpecSection label={t('spec.questions')}>
+          <SpecList items={questions.slice(0, OPEN_SHOWN)} />
+        </SpecSection>
+      )}
       <SpecSection label={t('spec.open')}>
         {open === null ? null : open.length ? (
           <SpecList
@@ -941,7 +1029,9 @@ function SpecDetailPane({
         </SpecSection>
       )}
       {spec.docs.length > 0 && (
-        <SpecSection label={t('spec.sameId', { n: String(spec.docs.length) })}>
+        <SpecSection
+          label={t(spec.via === 'unit' ? 'spec.unitDocs' : 'spec.sameId', { n: String(spec.docs.length) })}
+        >
           {spec.docs.map((d) => (
             <Button key={d.id} variant="ghost" onClick={() => d.path && onOpenNote(d.path)}>
               {d.label}

@@ -148,3 +148,35 @@ describe('normalizeUrl', () => {
     expect(normalizeUrl('ftp://a.com')).toBe(null);
   });
 });
+
+describe('parseNote: SDD status and checkboxes', () => {
+  it('keeps a status written in the body apart from the frontmatter one', () => {
+    const kit = parseNote('spec.md', '# Feature Specification: Login\n\n**Feature Branch**: `001-login`\n**Status**: Draft\n');
+    expect(kit).toMatchObject({ bodyStatus: 'Draft' });
+    expect(kit.status).toBeUndefined();
+    expect(parseNote('1.2.story.md', '# Story 1.2\n\n## Status\n\nInProgress\n\n## Story\n').bodyStatus).toBe('InProgress');
+    expect(parseNote('adr.md', '# ADR\n\n## Status\n\n- Accepted\n').bodyStatus).toBe('Accepted');
+    expect(parseNote('a.md', '# A\n\n**Status**: in_progress\n').bodyStatus).toBe('in_progress');
+    expect(parseNote('a.md', '---\nstatus: done\n---\n**Status**: Draft\n')).toMatchObject({ status: 'done', bodyStatus: 'Draft' });
+    expect(parseNote('a.md', '# A\n\nThe status: of the server is fine, mostly, and so on.\n').bodyStatus).toBeUndefined();
+  });
+
+  it('counts [-] and optional `[ ]*` tasks as open, [X] as done', () => {
+    const n = parseNote('tasks.md', '- [X] T001 [P] Setup\n- [-] 1.1 Doing\n- [ ]* 1.2 Optional\n- [x] 2. Done\n');
+    expect(n.tasks).toEqual({ done: 2, total: 4 });
+  });
+});
+
+describe('parseNote: next task and open questions', () => {
+  it('keeps the first open box and counts [NEEDS CLARIFICATION] outside code', () => {
+    const n = parseNote(
+      'spec.md',
+      '- [x] T001 Setup\n- [ ] T002 [P] Login form in src/login.tsx\n- [ ] T003 Tests\n\n' +
+        '- **FR-002**: System MUST log in via [NEEDS CLARIFICATION: SSO or password?]\n' +
+        '```\n[NEEDS CLARIFICATION: in code]\n```\n',
+    );
+    expect(n.nextTask).toBe('T002 [P] Login form in src/login.tsx');
+    expect(n.questions).toBe(1);
+    expect(parseNote('a.md', '- [x] done\n').nextTask).toBeUndefined();
+  });
+});
