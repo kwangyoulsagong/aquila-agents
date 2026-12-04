@@ -109,6 +109,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `--size-focus-line` | 2 | Accent line under the focused pane's header (the only focus mark on a pane) |
 | `--size-split-handle` | 8 | Grab area of a split divider, centred on the 1px hairline |
 | `--size-badge` / `--size-dot` | 16 / 8 | |
+| `--size-hit` | 24 | Smallest click target of a glyph-only control (tab ×, pane ⤢ ×, spec detail ×) |
 | `--size-ext-icon` | 16 | An extension's own picture (`icon` in its manifest) on its chip and panel name |
 | `--size-meter` | 4 | Bar of a meter (usage gauge) |
 | `--size-underline-offset` | 4 | Gap between text and a decorative underline (a folder note's name in the explorer tree) |
@@ -175,7 +176,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | Drag to reorder: landing line, dimmed dragged row, empty group as a drop target |
 | `.c-toolbar` | The title band above the tabs: the main column's controls (account, panels) at the right, drag region; the tabs below get the whole width. `Toolbar`, always drawn (empty too) |
 | `.c-board--fill` | A board whose columns share the width (the spec board's three statuses) instead of scrolling sideways. `Board fill` |
-| `.c-spec-card` | A spec on the spec board: ID · project · docs, title, ticked boxes (`__bar`, `[data-complete]`), last session (`Dot`), evidence badges, the flag (`[data-tone]` error / waiting / idle). A button, draggable, `aria-pressed` when its detail is open. `SpecCard` |
+| `.c-spec-card` | A spec on the spec board: ID · project · docs, title, ticked boxes (`__bar`, `[data-complete]`), the next open task (`__next`, one mono line), its pipeline order (`__order`, `[data-picked]`, ⌘/⇧-click → `onPick`), last session (`Dot`), evidence badges, the flag (`[data-tone]` error / waiting / idle). A button, draggable, `aria-pressed` when its detail is open. `SpecCard` |
 | `.c-spec-attention` / `.c-spec-flag` | "Needs a look" above the board: flagged specs, most urgent first, reason coloured by tone. `SpecAttention`, `SpecFlagItem` |
 | `.c-spec-detail` | A spec's detail beside the board (`--size-spec-detail`, at most half): head, scrolling body, actions at the foot. Inside: `.c-spec-alert` (flag · why · fix), `.c-spec-stages` (spec → tasks → built → report → done), `.c-spec-section`, `.c-spec-row` (a session), `.c-spec-list` (`[data-mono]` for files), `.c-spec-muted`, `.c-spec-actions`. `SpecDetail`, `SpecAlert`, `SpecStages`, `SpecSection`, `SpecRow`, `SpecList`, `SpecMuted`, `SpecActions`; `SpecBoardLayout` holds board and detail (`[data-narrow]`: the detail covers the board), `SpecNotice` holds a one-line notice (moved · Undo) |
 | `.c-spec-groups` / `.c-spec-group` | The list layout: statuses stacked, each a header that folds it (`aria-expanded`) and its cards; cards there are `[data-compact]` (tighter, the bar without words, no badges). `SpecListLayout`, `SpecGroup`, `SpecCard compact` |

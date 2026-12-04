@@ -5,6 +5,9 @@ import type { GraphNode, SessionStatus, SpecCommit } from '@/shared/api';
 // `status: doing`). Notes with the same ID (report, checklist, retro) are bundled into its card instead of becoming
 // cards, so thousands of agent-written notes fold into one card per piece of work. The sessions that edited or
 // mentioned those notes, and the files those sessions changed, come from the app's part of the graph (T70).
+// Spec-driven development tools are read as they lay their work out, no setup (see `sddUnit`): a Spec Kit feature
+// folder, a Kiro / OpenSpec / spec-workflow / Agent OS spec folder, a BMAD story, a Cursor plan — or any folder with a
+// `tasks.md` beside a spec / requirements / proposal / plan / design — is one card holding all its files.
 // Flags say what needs a look, only from what is certain (a contradiction between the files, or between the files
 // and the sessions); nothing guessed ever changes a status.
 
@@ -14,6 +17,7 @@ export const SPEC_COLUMNS: readonly SpecColumn[] = ['todo', 'doing', 'done'];
 /** Most urgent first. */
 export type SpecFlag =
   | 'waiting'
+  | 'questions'
   | 'doneOpen'
   | 'noDiff'
   | 'changedAfterDone'
@@ -24,6 +28,7 @@ export type SpecFlag =
   | 'stale';
 export const SPEC_FLAGS: readonly SpecFlag[] = [
   'waiting',
+  'questions',
   'doneOpen',
   'noDiff',
   'changedAfterDone',
@@ -36,6 +41,7 @@ export const SPEC_FLAGS: readonly SpecFlag[] = [
 /** How loud a flag is: a contradiction to fix · something to finish · a reminder. */
 export const FLAG_TONE: Record<SpecFlag, 'error' | 'waiting' | 'idle'> = {
   waiting: 'waiting',
+  questions: 'waiting',
   doneOpen: 'error',
   noDiff: 'error',
   changedAfterDone: 'waiting',
@@ -77,12 +83,18 @@ export interface SpecItem {
   specId?: string;
   title: string;
   column: SpecColumn;
-  /** Where the column comes from: the folder it sits in, or its `status:`. */
-  via: 'folder' | 'status';
+  /** Where the column comes from: the folder it sits in, its `status:`, or an SDD tool's layout (`tool`). */
+  via: 'folder' | 'status' | 'unit';
+  /** SDD tool whose layout made this card (`via: 'unit'`). */
+  tool?: SddTool;
   /** Folder-based: the status folder, to move it to another status (`{ parent: 'specs', name: 'in-progress', rest: '' }`). */
   folder?: { parent: string; name: string; rest: string };
   /** Checkboxes of the spec and its documents (what the agent ticked). */
   tasks?: { done: number; total: number };
+  /** The next open checkbox (the tasks file's first, else the first one in its files): what to hand an agent. */
+  nextTask?: string;
+  /** `[NEEDS CLARIFICATION]` markers left in its files: questions to answer before building it. */
+  questions?: number;
   /** Notes with the same ID: report, checklist, retro. */
   docs: GraphNode[];
   sessions: SpecSession[];
@@ -132,9 +144,10 @@ const VAGUE_FOLDER: Record<SpecColumn, RegExp> = {
   done: /^(closed|finished|shipped)$/i,
 };
 const STATUS: Record<SpecColumn, RegExp> = {
-  todo: /^(to-?do|todo|backlog|planned|open|ready|not[ _-]?started|대기|할 ?일)$/i,
-  doing: /^(in[ _-]?progress|doing|wip|active|ongoing|review|in[ _-]?review|진행|진행 ?중|검토)$/i,
-  done: /^(done|completed?|closed|finished|shipped|merged|완료)$/i,
+  // Draft / Proposed / Approved (Spec Kit, BMAD, OpenSpec): written, not started. ready-for-dev: BMAD.
+  todo: /^(to-?do|todo|backlog|planned|open|ready|ready[ _-]?for[ _-]?dev|not[ _-]?started|pending|draft|proposed|approved|대기|할 ?일|초안)$/i,
+  doing: /^(in[ _-]?progress|doing|wip|active|ongoing|review|in[ _-]?review|implementing|blocked|built|진행|진행 ?중|검토)$/i,
+  done: /^(done|completed?|complete|closed|finished|shipped|merged|implemented|완료)$/i,
 };
 /** Not specs even inside a status folder. */
 const SKIP = /^(readme|index|_?template.*)\.md$/i;
@@ -142,6 +155,100 @@ const REPORT = /(report|retro|retrospect|summary|회고|보고)/i;
 
 const columnOf = (re: Record<SpecColumn, RegExp>, s: string | undefined): SpecColumn | null =>
   s ? (SPEC_COLUMNS.find((c) => re[c].test(s.trim())) ?? null) : null;
+
+/** SDD tools whose layout the board reads (`generic`: a folder with tasks.md beside a spec, by any tool or none). */
+export type SddTool =
+  | 'spec-kit'
+  | 'kiro'
+  | 'openspec'
+  | 'spec-workflow'
+  | 'claude-spec'
+  | 'agent-os'
+  | 'bmad'
+  | 'cursor'
+  | 'generic';
+export const SDD_TOOL_LABEL: Record<SddTool, string> = {
+  'spec-kit': 'Spec Kit',
+  kiro: 'Kiro',
+  openspec: 'OpenSpec',
+  'spec-workflow': 'Spec Workflow',
+  'claude-spec': 'Claude Spec',
+  'agent-os': 'Agent OS',
+  bmad: 'BMAD',
+  cursor: 'Cursor',
+  generic: 'SDD',
+};
+
+/** One piece of spec-driven work: the folder (or file stem) its documents share. */
+export interface SddUnit {
+  tool: SddTool;
+  /** The unit's folder, or `<folder>/<stem>` for a one-file unit (BMAD story, Cursor plan). */
+  key: string;
+  /** Its name (`001-login`, `add-2fa`). */
+  name: string;
+  /** In the tool's archive (OpenSpec `changes/archive/`, spec-workflow `archive/`): done. */
+  archived?: boolean;
+}
+
+/** Folder-per-unit layouts: tool, pattern (group 1: the unit folder; last group: its name; `archive` if archived). */
+const UNIT_DIRS: readonly [SddTool, RegExp][] = [
+  // Agent OS: .agent-os/specs/2026-01-02-name/ (v1), agent-os/specs/2026-01-02-1030-name/ (v3) — before Spec Kit's
+  // numbered folders, which a date would match too.
+  ['agent-os', /^((?:.*\/)?\.?agent-os\/specs\/([^/]+))\//],
+  // Kiro, cc-sdd: .kiro/specs/<feature>/ (requirements.md | bugfix.md, design.md, tasks.md)
+  ['kiro', /^((?:.*\/)?\.kiro\/specs\/([^/]+))\//],
+  // OpenSpec: openspec/changes/<change>/ (proposal.md, design.md, tasks.md, specs/…), archive/<date-change>/
+  ['openspec', /^((?:.*\/)?openspec\/changes\/(?:(archive)\/)?((?!archive\/)[^/]+))\//],
+  // spec-workflow-mcp: .spec-workflow/specs/<feature>/, .spec-workflow/archive/specs/<feature>/
+  ['spec-workflow', /^((?:.*\/)?\.spec-workflow\/(?:(archive)\/)?specs\/([^/]+))\//],
+  // claude-code-spec-workflow: .claude/specs/<feature>/, .claude/bugs/<bug>/
+  ['claude-spec', /^((?:.*\/)?\.claude\/(?:specs|bugs)\/([^/]+))\//],
+  // Spec Kit: specs/001-login/ or specs/20260102-101500-login/ (spec.md, plan.md, tasks.md, contracts/…) — last: the
+  // tools above keep numbered features under a `specs/` of their own (`.kiro/specs/001-auth`).
+  ['spec-kit', /^((?:.*\/)?specs\/(\d{3,}-[^/]+|\d{8}-\d{6}-[^/]+))\//],
+];
+
+/** The SDD unit a note belongs to by its path alone (the generic folder rule needs its siblings: `buildSpecs`). */
+export function sddUnit(rel: string): SddUnit | null {
+  for (const [tool, re] of UNIT_DIRS) {
+    const m = re.exec(rel);
+    if (!m) continue;
+    const groups = m.slice(2).filter((g) => g !== undefined);
+    const archived = groups[0] === 'archive';
+    return { tool, key: m[1]!, name: groups.at(-1)!, ...(archived ? { archived } : {}) };
+  }
+  const dir = rel.slice(0, Math.max(0, rel.lastIndexOf('/')));
+  const file = baseName(rel);
+  // BMAD v4 stories (docs/stories/1.2.story.md), v6/v7 (_bmad-output/…/story-x.md + story-x-plan.md, 1-2-x.md)
+  if (/(^|\/)stories$/.test(dir) && /\.story\.md$/i.test(file))
+    return { tool: 'bmad', key: rel.replace(/\.md$/i, ''), name: file.replace(/\.story\.md$/i, '') };
+  if (/(^|\/)_bmad-output(\/|$)/.test(dir)) {
+    const m = /^((?:story|bug|spike)-.+?)(?:-plan)?\.md$/i.exec(file) ?? /^(\d+-\d+-.+)\.md$/.exec(file);
+    if (m) return { tool: 'bmad', key: `${dir}/${m[1]}`, name: m[1]! };
+  }
+  // Cursor plans saved to the workspace
+  if (/(^|\/)\.cursor\/plans$/.test(dir) && /\.plan\.md$/i.test(file))
+    return { tool: 'cursor', key: rel.replace(/\.md$/i, ''), name: file.replace(/\.plan\.md$/i, '') };
+  return null;
+}
+
+/** Files that make a folder a spec unit next to `tasks.md`, and which one is the card (first found). */
+const UNIT_PRIMARY = [
+  'spec.md',
+  'requirements.md',
+  'bugfix.md',
+  'proposal.md',
+  'prd.md',
+  'plan.md',
+  'shape.md',
+  'design.md',
+  'brief.md',
+  'tasks.md',
+];
+const primaryRank = (rel: string) => {
+  const i = UNIT_PRIMARY.indexOf(baseName(rel).toLowerCase());
+  return i < 0 ? UNIT_PRIMARY.length : i;
+};
 
 /** `note:<sourceId>:<rel>` → its parts. */
 export function noteRel(id: string): { sourceId: string; rel: string } | null {
@@ -209,14 +316,51 @@ export function buildSpecs(
   > & {
     node: GraphNode;
     fmColumn: SpecColumn | null;
+    /** An SDD unit's other files (its card's documents) and its folder / stem (`via: 'unit'`). */
+    unitDocs?: GraphNode[];
+    unitKey?: string;
   };
   const drafts: Draft[] = [];
   const others: { node: GraphNode; sourceId: string; rel: string; id?: string }[] = [];
   // Status columns found under each parent: an everyday folder name counts only beside another status.
   const columnsUnder = new Map<string, Set<SpecColumn>>();
   const folderOf = new Map<string, StatusFolder>();
+
+  // 0. SDD units (`sddUnit`): their files make one card, never cards of their own.
+  const units = new Map<string, { unit: SddUnit; sourceId: string; notes: GraphNode[] }>();
+  const inDir = new Map<string, { sourceId: string; dir: string; notes: GraphNode[] }>();
   for (const n of nodes) {
     if (n.kind !== 'note' || !n.path) continue;
+    const r = noteRel(n.id);
+    if (!r) continue;
+    const unit = sddUnit(r.rel);
+    if (unit) {
+      const k = `${r.sourceId}\0${unit.key}`;
+      const u = units.get(k);
+      if (u) u.notes.push(n);
+      else units.set(k, { unit, sourceId: r.sourceId, notes: [n] });
+      continue;
+    }
+    const dir = r.rel.slice(0, Math.max(0, r.rel.lastIndexOf('/')));
+    const k = `${r.sourceId}\0${dir}`;
+    const d = inDir.get(k);
+    if (d) d.notes.push(n);
+    else inDir.set(k, { sourceId: r.sourceId, dir, notes: [n] });
+  }
+  // Any tool's (or no tool's) layout: a folder with tasks.md beside a spec / requirements / proposal / plan / design.
+  for (const { sourceId, dir, notes } of inDir.values()) {
+    // Not the source's root, not a status folder, and not a folder whose notes are specs already (`id:` + `status:`):
+    // those keep their own cards.
+    if (!dir || statusFolder(`${dir}/x`) || notes.some((n) => n.fmId && n.status)) continue;
+    const names = new Set(notes.map((n) => baseName(noteRel(n.id)!.rel).toLowerCase()));
+    if (!names.has('tasks.md') || !UNIT_PRIMARY.some((f) => f !== 'tasks.md' && names.has(f))) continue;
+    const name = dir.slice(dir.lastIndexOf('/') + 1);
+    units.set(`${sourceId}\0${dir}`, { unit: { tool: 'generic', key: dir, name }, sourceId, notes });
+  }
+  const inUnit = new Set([...units.values()].flatMap((u) => u.notes.map((n) => n.id)));
+
+  for (const n of nodes) {
+    if (n.kind !== 'note' || !n.path || inUnit.has(n.id)) continue;
     const r = noteRel(n.id);
     const f = r && !SKIP.test(baseName(r.rel)) ? statusFolder(r.rel) : null;
     if (!r || !f) continue;
@@ -225,7 +369,7 @@ export function buildSpecs(
     columnsUnder.set(k, new Set([...(columnsUnder.get(k) ?? []), f.column]));
   }
   for (const n of nodes) {
-    if (n.kind !== 'note' || !n.path) continue;
+    if (n.kind !== 'note' || !n.path || inUnit.has(n.id)) continue;
     const r = noteRel(n.id);
     if (!r) continue;
     const id = n.fmId?.trim() || fileId(n, r.rel);
@@ -282,6 +426,7 @@ export function buildSpecs(
     drafts.splice(drafts.indexOf(d), 1);
     others.push({ node: d.node, sourceId: d.sourceId, rel: d.rel, ...(d.specId ? { id: d.specId } : {}) });
   }
+  for (const u of units.values()) drafts.push(unitDraft(u.unit, u.sourceId, u.notes));
   const specIdCount = new Map<string, number>();
   for (const d of drafts)
     if (d.specId)
@@ -322,7 +467,7 @@ export function buildSpecs(
 
   const specs: SpecItem[] = drafts.map((d) => {
     const key = d.specId ? `${d.sourceId}\0${d.specId.toUpperCase()}` : '';
-    const docs = (key && docsOf.get(key)) || [];
+    const docs = d.unitDocs ?? ((key && docsOf.get(key)) || []);
     const notes = [d.node, ...docs];
     const sessionIds = new Map<string, boolean>();
     for (const n of notes) {
@@ -357,6 +502,10 @@ export function buildSpecs(
       total += n.tasks?.total ?? 0;
     }
     const tasks = total ? { done, total } : undefined;
+    const nextTask = (
+      notes.find((n) => n.nextTask && /(^|\/)tasks\.md$/i.test(n.path ?? '')) ?? notes.find((n) => n.nextTask)
+    )?.nextTask;
+    const questions = notes.reduce((sum, n) => sum + (n.questions ?? 0), 0);
     const hasReport = docs.some(isReport);
     const lastActivity = Math.max(...notes.map((n) => n.mtime ?? 0), ...sessions.map((s) => s.mtime));
 
@@ -368,6 +517,8 @@ export function buildSpecs(
     const editors = sessions.filter((s) => s.edited);
     // A session on it waits for an answer: what needs you now comes first (agent tools lead with it too).
     if (sessions.some((s) => s.live?.status === 'waiting')) flags.push('waiting');
+    // Open questions in the spec: answer them before (or while) it's built.
+    if (questions > 0) flags.push('questions');
     if (d.column === 'done' && tasks && tasks.done < tasks.total) flags.push('doneOpen');
     const project = opts.projectOf?.(d.sourceId);
     const commits = d.specId
@@ -376,9 +527,11 @@ export function buildSpecs(
     if (allTicked && editors.length > 0 && files.length === 0 && commits.length === 0 && !active) flags.push('noDiff');
     // Stable across moves between status folders: the ID, else the path with the status folder left out.
     const specKey = `${d.sourceId}:${
-      d.specId
-        ? d.specId.toUpperCase()
-        : d.folder
+      d.unitKey
+        ? d.unitKey
+        : d.specId
+          ? d.specId.toUpperCase()
+          : d.folder
           ? [d.folder.parent, '*', d.folder.rest, baseName(d.rel)].filter(Boolean).join('/')
           : d.rel
     }`;
@@ -402,6 +555,7 @@ export function buildSpecs(
       title: d.title,
       column: d.column,
       via: d.via,
+      ...(d.tool ? { tool: d.tool } : {}),
       ...(d.folder ? { folder: d.folder } : {}),
     };
     return {
@@ -410,6 +564,8 @@ export function buildSpecs(
       ...(bodyKey ? { bodyKey } : {}),
       commits,
       ...(tasks ? { tasks } : {}),
+      ...(nextTask ? { nextTask } : {}),
+      ...(questions ? { questions } : {}),
       docs,
       sessions,
       files,
@@ -425,6 +581,61 @@ export function buildSpecs(
     .filter((s) => s.flags.length)
     .sort((a, b) => rank(a) - rank(b) || b.lastActivity - a.lastActivity);
   return { specs, attention, folderNames };
+}
+
+/**
+ * An SDD unit as a card. Column: in the tool's archive → Done; in a status folder → that; a status saying it's under
+ * way or done → that (`**Status**: Draft` stays on Spec Kit specs after the work, so a draft-like status doesn't hold
+ * back ticked tasks); else its checkboxes: none ticked → To do, some → Doing, all → Done.
+ */
+function unitDraft(unit: SddUnit, sourceId: string, notes: GraphNode[]) {
+  // The unit's own files before its sub-folders' (OpenSpec's delta `specs/x/spec.md`, Spec Kit's `checklists/`).
+  const depth = (n: GraphNode) => n.path!.split('/').length;
+  const sorted = [...notes].sort(
+    (a, b) =>
+      depth(a) - depth(b) ||
+      primaryRank(a.path!) - primaryRank(b.path!) ||
+      Number(/-plan\.md$/i.test(a.path!)) - Number(/-plan\.md$/i.test(b.path!)) ||
+      a.path!.localeCompare(b.path!),
+  );
+  const primary = sorted[0]!;
+  const rel = noteRel(primary.id)!.rel;
+  const written = sorted.find((n) => n.status || n.bodyStatus);
+  const statusCol = columnOf(STATUS, written?.status ?? written?.bodyStatus);
+  let done = 0;
+  let total = 0;
+  for (const n of notes) {
+    done += n.tasks?.done ?? 0;
+    total += n.tasks?.total ?? 0;
+  }
+  const folder = statusFolder(`${unit.key}/x`);
+  const column: SpecColumn = unit.archived
+    ? 'done'
+    : folder && !folder.vague
+      ? folder.column
+      : statusCol === 'doing' || statusCol === 'done'
+        ? statusCol
+        : total && done === total
+          ? 'done'
+          : done > 0
+            ? 'doing'
+            : (statusCol ?? 'todo');
+  const oneFile = unit.tool === 'bmad' || unit.tool === 'cursor';
+  return {
+    id: primary.id,
+    node: primary,
+    path: primary.path!,
+    sourceId,
+    rel,
+    ...(primary.fmId?.trim() ? { specId: primary.fmId.trim() } : {}),
+    title: oneFile || !unit.name ? primary.label : unit.name,
+    column,
+    via: 'unit' as const,
+    tool: unit.tool,
+    fmColumn: null,
+    unitDocs: sorted.slice(1),
+    unitKey: unit.key,
+  };
 }
 
 /** A column's cards; Done shows the last `recentMs` unless `all`. */
@@ -446,9 +657,25 @@ export function openTasks(text: string, max = 20): string[] {
   for (const line of text.split(/\r?\n/)) {
     if (/^\s{0,3}(`{3,}|~{3,})/.test(line)) fence = !fence;
     if (fence) continue;
-    const m = /^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.+)$/.exec(line);
+    const m = /^\s*(?:[-*+]|\d+[.)])\s+\[[ ~-]\]\*?\s+(.+)$/.exec(line);
     if (m) out.push(m[1]!.trim());
     if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** The `[NEEDS CLARIFICATION: …]` questions in a note's text (outside code), as written. */
+export function openQuestions(text: string, max = 20): string[] {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s{0,3}(`{3,}|~{3,})/.test(line)) fence = !fence;
+    if (fence) continue;
+    for (const m of line.matchAll(/\[NEEDS CLARIFICATION\b:?\s*([^\]]*)\]/gi)) {
+      const q = m[1]!.trim() || line.replace(m[0], '').replace(/^[\s>*#-]+/, '').trim();
+      if (q) out.push(q.slice(0, 200));
+      if (out.length >= max) return out;
+    }
   }
   return out;
 }

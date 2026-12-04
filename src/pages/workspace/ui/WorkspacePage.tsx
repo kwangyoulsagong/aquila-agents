@@ -293,6 +293,24 @@ export default function WorkspacePage() {
     },
     closePanel,
   );
+  /**
+   * The tab-bar toggles open one right panel at a time (several at once squeezed the terminals to a few columns);
+   * ⌥-click opens it beside the ones already open. Panels opened from inside another (a note from the graph, the
+   * preview from Run) still open beside it.
+   */
+  const soloPanel = (id: PanelId, open: boolean, toggle: () => void) => (e: { altKey: boolean }) => {
+    if (!open && !e.altKey)
+      for (const [p, on] of [
+        ['changes', changesOpen],
+        ['run', runOpen],
+        ['extensions', extOpen],
+        ['preview', previewOpen],
+        ['graph', graphOpen],
+        ['note', noteShown],
+      ] as const)
+        if (p !== id && on) closePanel(p);
+    toggle();
+  };
   const { openWorktreeSession } = ws;
   // Worktrees (T7/T38) are local-only.
   const localProjectId = project && !project.remote ? project.id : undefined;
@@ -569,8 +587,8 @@ export default function WorkspacePage() {
                       glyph="±"
                       label={t('changes.label')}
                       aria-pressed={changesOpen}
-                      onClick={toggleChanges}
-                      title={withShortcut(t('changes.toggle'), 'toggleChanges')}
+                      onClick={soloPanel('changes', changesOpen, toggleChanges)}
+                      title={`${withShortcut(t('changes.toggle'), 'toggleChanges')} · ${t('toolbar.besideHint')}`}
                       aria-label={t('changes.label')}
                     />
                     {!project.remote && (
@@ -579,8 +597,8 @@ export default function WorkspacePage() {
                         glyph="◫"
                         label={t('preview.label')}
                         aria-pressed={previewOpen}
-                        onClick={togglePreview}
-                        title={withShortcut(t('preview.toggle'), 'togglePreview')}
+                        onClick={soloPanel('preview', previewOpen, togglePreview)}
+                        title={`${withShortcut(t('preview.toggle'), 'togglePreview')} · ${t('toolbar.besideHint')}`}
                         aria-label={t('preview.label')}
                       />
                     )}
@@ -590,8 +608,8 @@ export default function WorkspacePage() {
                         glyph="▶"
                         label={t('run.label')}
                         aria-pressed={runOpen}
-                        onClick={toggleRun}
-                        title={withShortcut(t('run.toggle'), 'toggleRun')}
+                        onClick={soloPanel('run', runOpen, toggleRun)}
+                        title={`${withShortcut(t('run.toggle'), 'toggleRun')} · ${t('toolbar.besideHint')}`}
                         aria-label={t('run.label')}
                       />
                     )}
@@ -600,8 +618,8 @@ export default function WorkspacePage() {
                       glyph="⧉"
                       label={t('ext.label')}
                       aria-pressed={extOpen}
-                      onClick={toggleExtensions}
-                      title={t('ext.toggle')}
+                      onClick={soloPanel('extensions', extOpen, toggleExtensions)}
+                      title={`${t('ext.toggle')} · ${t('toolbar.besideHint')}`}
                       aria-label={t('ext.label')}
                     />
                     <Button
@@ -609,8 +627,8 @@ export default function WorkspacePage() {
                       glyph="◉"
                       label={t('graph.label')}
                       aria-pressed={graphOpen}
-                      onClick={toggleGraph}
-                      title={withShortcut(t('graph.toggle'), 'toggleGraph')}
+                      onClick={soloPanel('graph', graphOpen, toggleGraph)}
+                      title={`${withShortcut(t('graph.toggle'), 'toggleGraph')} · ${t('toolbar.besideHint')}`}
                       aria-label={t('graph.label')}
                     />
                     <Button
@@ -618,8 +636,8 @@ export default function WorkspacePage() {
                       glyph="☰"
                       label={t('explorer.label')}
                       aria-pressed={noteShown}
-                      onClick={toggleNoteExplorer}
-                      title={withShortcut(t('explorer.open'), 'noteExplorer')}
+                      onClick={soloPanel('note', noteShown, toggleNoteExplorer)}
+                      title={`${withShortcut(t('explorer.open'), 'noteExplorer')} · ${t('toolbar.besideHint')}`}
                       aria-label={t('explorer.label')}
                     />
                     {fullscreen.available && <FullscreenButton onClick={toggleFullscreen} />}

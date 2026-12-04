@@ -161,6 +161,17 @@ describe('paths', () => {
     expect(projectSourceIds(sources, projects, 'q')).toEqual(['inner']);
     expect(projectSourceIds(sources, projects, null)).toEqual([]);
   });
+
+  it('puts the repo root before a sub-folder source the user added (listed first)', () => {
+    const sources = [
+      { id: 'requirements', path: '~/Desktop/SALT/requirements' },
+      { id: 'project-salt', path: '~/Desktop/SALT' },
+    ];
+    expect(projectSourceIds(sources, [{ id: 'salt', path: '~/Desktop/SALT' }], 'salt')).toEqual([
+      'project-salt',
+      'requirements',
+    ]);
+  });
 });
 
 describe('group by status', () => {

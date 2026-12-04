@@ -24,6 +24,24 @@ editor, its detail opens right away. The panel head's **This week · Around this
 
 Nothing to set up. A note becomes a spec card when it is:
 
+- **In an SDD tool's spec folder:** the board reads the layout your team's tool already uses. One folder (or one story
+  file) is one card, and every file in it folds into that card as its documents.
+
+  | Tool | One card per |
+  |---|---|
+  | GitHub Spec Kit | `specs/001-login/` (spec.md, plan.md, tasks.md…) |
+  | Kiro · cc-sdd | `.kiro/specs/user-auth/` (requirements.md, design.md, tasks.md) |
+  | OpenSpec | `openspec/changes/add-2fa/` (anything in `changes/archive/` is done) |
+  | spec-workflow | `.spec-workflow/specs/x/`, `.claude/specs/x/` |
+  | Agent OS | `agent-os/specs/2026-01-02-x/`, `.agent-os/specs/…` |
+  | BMAD | `docs/stories/1.2.story.md`, `_bmad-output/…/story-x.md` |
+  | Cursor | `.cursor/plans/x.plan.md` |
+  | No tool | any folder with `tasks.md` beside a spec, requirements, proposal, plan or design |
+
+  Its column: in an archive → Done; inside a status folder → that column; a status saying it's under way or done
+  (frontmatter, `**Status**:` or a `## Status` section) → that; otherwise its boxes (none ticked → To do, some → In
+  progress, all → Done). Spec Kit keeps `Status: Draft` after the work, so a draft-like status doesn't hold back ticked
+  boxes. The card names the tool (Spec Kit, Kiro…) in its corner.
 - **In a status folder:** `specs/to-do/`, `specs/in-progress/`, `specs/done/` — the folder name is the status. Names such
   as `todo`, `backlog`, `doing`, `wip`, `review` and `completed` work too. `README.md` is skipped.
 - **A note with an id and a status:** `id: FE-REQ-030` and `status: doing` in its frontmatter, wherever it lives.
@@ -37,9 +55,10 @@ fold into that spec's card as "3 docs". So thousands of agent-written notes stil
 |---|---|
 | ID · project · docs | The project name only when the board shows several projects. |
 | Title | |
-| Agent ticked 7/9 | Checkboxes in the spec and its documents — **as the agent ticked them**, not proof. |
+| Agent ticked 7/9 | Checkboxes in the spec and its documents — **as the agent ticked them**, not proof. `[-]` (in progress) and `[ ]*` (optional) count as open. |
+| Next: T003 … | The next task (the tasks file's first open box). Hidden in Done. |
 | Last session | Its status dot and "Claude · 2 h ago", or "working" / "waiting for you" while it's open. |
-| 5 files · 2 commits · Report | Files changed by the sessions that edited the spec, commits whose message names its ID (last 180 days), and whether there's a report. |
+| 5 files · 2 commits · Report | Files changed by the sessions that edited the spec, commits whose message names its ID (last 180 days), and whether there's a report. An SDD tool folder also names its tool. |
 | A flag | Why it needs a look, if it does. |
 
 Done shows the last 7 days; a button below opens the rest. Typing in the panel's search filters cards by ID or title.
@@ -58,6 +77,7 @@ The top of the board gathers flagged specs, most urgent first. **Only what is ce
 | Flag | When |
 |---|---|
 | A session is waiting for you | A session working on this spec is waiting for your answer. **Go to tab** takes you there. |
+| N open questions | The spec still has `[NEEDS CLARIFICATION: …]` marks. Built as is, the agent will guess. **Answer the questions** sorts them out. |
 | Done · N boxes open | It's in Done but has unticked boxes. |
 | All ticked · no file changed | The agent ticked every box, but no session on this spec changed a code file and no commit names its ID. |
 | Spec changed after it was done | The spec text changed after it moved to Done (ticks and status changes aside). Check the build still matches, then click **Re-checked**. |
@@ -73,19 +93,33 @@ opens the rest. **Later** in the detail hides a flag only until the spec moves a
 
 ## A spec's detail
 
-Click a card and its detail opens over the board's right side (covering it in a narrow panel). <kbd>↑</kbd>/<kbd>↓</kbd>
+Click a card and its detail opens beside the board when the panel is wide, or over all of it when it's narrow — never
+over half a card. <kbd>↑</kbd>/<kbd>↓</kbd>
 (or <kbd>K</kbd>/<kbd>J</kbd>) step to the previous or next spec; <kbd>Esc</kbd> closes it and returns to the card.
 
 - **The flag and its fix:** why, and the button that fixes it (e.g. **Move to Done**).
 - **Stages:** spec → tasks → built → report → done, each with what proves it (boxes, sessions, the report's time).
+- **Open questions:** the `[NEEDS CLARIFICATION]` questions left in the spec.
 - **Left to do:** unticked boxes from the spec and its checklists.
 - **Sessions on this spec:** edited or only mentioned, files changed. **Go to tab** while it's open, **Resume** after.
 - **Tests:** test runs (npm test, vitest, pytest, go test…) in the Claude sessions that edited it, passed or failed — or that none ran.
 - **Commits:** commits whose message names the ID (`feat: FE-REQ-030 …`). Put the ID in your commits and they count as evidence.
 - **Changed files, same-ID documents:** click a document to open it in the editor.
+- **Do the next task:** pastes only the next task into a new Claude tab, asking it to tick just that box and leave the
+  other tasks alone.
+- **Answer the questions:** Claude asks the open questions one by one, writes your answers into the spec and removes
+  each mark.
 - **Handle with Claude:** pastes the spec with its flag, what's left and the last session into a new Claude tab. Nothing
   is sent until you press Enter.
 - **Open its neighbourhood:** the [Around view](/en/docs/notes/graph/) with this spec in the middle.
+
+## Pipeline: several specs in order
+
+<kbd>⌘</kbd>-click cards (or right-click → **Add to pipeline**) and they get numbers 1, 2, 3 in the order picked. A bar
+above the board shows "Pipeline · 3 specs" and the order (`935 → 936 → 937`); **Run in order** pastes one prompt into one
+Claude tab. Claude finishes each spec — what's left, ticks, tests passing, a commit — before the next, and stops to ask
+when one still has open questions or it gets stuck. ⌘-click again to take one out; **Clear** drops them all. Nothing is
+sent until you press Enter.
 
 ## Moving a spec
 
@@ -94,8 +128,8 @@ moves into that status folder**, named the way the project names it (`Done` stay
 and if relative links point at the note you're asked whether to fix them too.
 
 <Aside>
-  A spec whose column comes from its status (outside status folders) isn't moved from the board. Change its status in
-  the note and it follows.
+  A spec whose column comes from its status (outside status folders) and an SDD tool folder's card aren't moved from the
+  board. Change the status or tick the boxes in the note and it follows.
 </Aside>
 
 ## How it differs from the explorer

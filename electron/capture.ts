@@ -710,6 +710,13 @@ export async function runCapture(
         await wait(1800);
         await js(`[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.textContent.includes('FE-REQ-030'))?.click()`);
         await wait(1500);
+        // Back to the board (a side panel is too narrow for the detail beside it), then ⌘-click two cards: the
+        // pipeline bar and their order numbers are the last frame.
+        await js(`document.querySelector('aside .c-spec-detail__close')?.click()`);
+        await wait(700);
+        await js(`[...document.querySelectorAll('aside .c-spec-card')].slice(0, 2).forEach((c) => c.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true })))`);
+        await waitFor(`!!document.querySelector('aside .c-spec-card[data-picked]')`);
+        await wait(1200);
       },
       after: async () => {
         await press('N', ['meta', 'shift'], 400);

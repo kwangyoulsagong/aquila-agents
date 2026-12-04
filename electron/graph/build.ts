@@ -298,7 +298,10 @@ export function buildGraph(
       ...(n.note.ids.length ? { refIds: n.note.ids.slice(0, MAX_REF_IDS) } : {}),
       ...(n.note.fmId ? { fmId: n.note.fmId } : {}),
       ...(n.note.status ? { status: n.note.status } : {}),
+      ...(n.note.bodyStatus ? { bodyStatus: n.note.bodyStatus } : {}),
       ...(n.note.tasks ? { tasks: n.note.tasks } : {}),
+      ...(n.note.nextTask ? { nextTask: n.note.nextTask } : {}),
+      ...(n.note.questions ? { questions: n.note.questions } : {}),
       ...(n.note.bodyKey ? { bodyKey: n.note.bodyKey } : {}),
     });
     push(byName, nameOf(n.rel), n);

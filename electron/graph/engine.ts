@@ -16,6 +16,7 @@ import type {
 } from '../../src/shared/api/types';
 import { buildGraph, mentionCache, noteId, type CodeName, type IndexedNote } from './build';
 import { collectCodeNames, SKIP_DIRS, yieldNow, type CodeProject } from './code';
+import { hiddenSkipped } from './sdd';
 import { Extractor, type ExtractorOptions, type RunPrompt } from './extract';
 import { parseNote } from './parse';
 import { applyRuleOp, decide, pairKey, proposals, readLinks, writeLinks, type LinkData } from './rules';
@@ -79,8 +80,11 @@ export const SAVER_DEBOUNCE_MS = 2000;
 const SAVE_DELAY_MS = 30_000;
 const MAX_FILES = 20_000;
 const MAX_NOTE_BYTES = 1024 * 1024;
-/** 2: IDs read whole (`FE-REQ-030`, T79). 3: checkbox counts (spec board) — older caches are parsed again. */
-const INDEX_VERSION = 3;
+/**
+ * 2: IDs read whole (`FE-REQ-030`, T79). 3: checkbox counts (spec board). 4: `**Status**:` / `## Status` in the body,
+ * `[-]` checkboxes, SDD tools' hidden spec folders. 5: next open task, open questions — older caches are parsed again.
+ */
+const INDEX_VERSION = 5;
 
 interface SavedIndex {
   v: number;
@@ -108,7 +112,7 @@ interface SourceState {
 
 const toPosix = (p: string) => p.split(path.sep).join('/');
 const ignored = (rel: string) =>
-  rel.split('/').some((part, i, all) => part.startsWith('.') || (i < all.length - 1 && SKIP_DIRS.has(part)));
+  hiddenSkipped(rel, !/\.md$/i.test(rel)) || rel.split('/').some((part, i, all) => i < all.length - 1 && SKIP_DIRS.has(part));
 /** `rel` is in `set` or inside a folder in it. */
 const inSet = (rel: string, set: ReadonlySet<string>) => {
   if (!set.size) return false;
@@ -155,7 +159,7 @@ export function gitIgnored(root: string): Promise<Set<string>> {
 const excluded = (rel: string, exclude: readonly string[]) =>
   exclude.some((x) => rel === x || rel.startsWith(`${x}/`));
 
-/** `.md` files under `root` (relative, `/`-separated), hidden and build folders skipped, capped. */
+/** `.md` files under `root` (relative, `/`-separated), hidden (but SDD spec folders) and build folders skipped, capped. */
 export async function walkMarkdown(
   root: string,
   max = MAX_FILES,
@@ -173,8 +177,9 @@ export async function walkMarkdown(
       continue;
     }
     for (const e of entries) {
-      if (e.name.startsWith('.')) continue;
       const child = rel ? `${rel}/${e.name}` : e.name;
+      // Hidden folders are skipped, except SDD tools' spec folders (`.kiro/specs`, `.specify`…).
+      if ((e.name.startsWith('.') || rel.includes('.')) && hiddenSkipped(child, e.isDirectory())) continue;
       if (e.isDirectory()) {
         if (
           !SKIP_DIRS.has(e.name) &&

@@ -761,6 +761,12 @@ export interface GraphNode {
   status?: string;
   /** Notes (spec board): Markdown checkboxes outside code, `done` of `total`. */
   tasks?: { done: number; total: number };
+  /** Notes (spec board): a status written in the body (`**Status**: Draft`); only SDD units read it. */
+  bodyStatus?: string;
+  /** Notes (spec board): the first open checkbox's text. */
+  nextTask?: string;
+  /** Notes (spec board): `[NEEDS CLARIFICATION: …]` markers left in it. */
+  questions?: number;
   /** Notes (spec board): body fingerprint without frontmatter or tick marks (a spec edited after it was done). */
   bodyKey?: string;
 }

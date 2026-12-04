@@ -23,6 +23,7 @@ export function SpecCard({
   docs,
   title,
   progress,
+  next,
   session,
   badges = [],
   flag,
@@ -30,7 +31,9 @@ export function SpecCard({
   moving,
   compact,
   cardKey,
+  pipeline,
   onOpen,
+  onPick,
   onContextMenu,
   onDragStart,
   onDragEnd,
@@ -43,6 +46,8 @@ export function SpecCard({
   title: string;
   /** Ticked boxes: `fraction` 0–1 and the words beside the bar ("Agent ticked 7/9"). */
   progress?: { fraction: number; label: string; complete?: boolean };
+  /** The next open task ("Next: T003 Login form"), one line. */
+  next?: string;
   session?: { status: DotStatus; text: string };
   badges?: string[];
   flag?: { tone: SpecTone; text: string };
@@ -52,7 +57,11 @@ export function SpecCard({
   compact?: boolean;
   /** `data-spec` on the button: focus goes back to it when its detail closes. */
   cardKey?: string;
+  /** Its place in the pipeline being picked (1, 2, 3…): a number in its corner and an accent border. */
+  pipeline?: number;
   onOpen: () => void;
+  /** ⌘-click or ⇧-click: add it to the pipeline or take it out (instead of opening it). */
+  onPick?: () => void;
   /** Right-click: the moves as a menu (a clickable alternative to dragging). */
   onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
   onDragStart?: (e: DragEvent<HTMLElement>) => void;
@@ -67,16 +76,18 @@ export function SpecCard({
       data-moving={moving || undefined}
       data-compact={compact || undefined}
       data-spec={cardKey}
+      data-picked={pipeline ? true : undefined}
       onContextMenu={onContextMenu}
       title={compact && progress ? progress.label : undefined}
       draggable={!!onDragStart}
-      onClick={onOpen}
+      onClick={(e) => (onPick && (e.metaKey || e.ctrlKey || e.shiftKey) ? onPick() : onOpen())}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onKeyDown={onKeyDown}
     >
-      {(specId || project || docs) && (
+      {(specId || project || docs || pipeline) && (
         <span className="c-spec-card__head">
+          {pipeline ? <span className="c-spec-card__order">{pipeline}</span> : null}
           {specId && <span className="c-spec-card__id">{specId}</span>}
           {project && <span className="c-spec-card__project">{project}</span>}
           {docs && <span className="c-spec-card__docs">{docs}</span>}
@@ -89,6 +100,11 @@ export function SpecCard({
             <span style={{ width: `${Math.round(Math.min(1, Math.max(0, progress.fraction)) * 100)}%` }} />
           </span>
           {progress.label}
+        </span>
+      )}
+      {next && !compact && (
+        <span className="c-spec-card__next" title={next}>
+          {next}
         </span>
       )}
       {(session || badges.length > 0) && (
@@ -229,16 +245,19 @@ export function SpecAlert({
   title,
   children,
   actions,
+  plain,
 }: {
   tone: SpecTone;
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
+  /** A notice, not a warning: no warning glyph (the pipeline being picked). */
+  plain?: boolean;
 }) {
   return (
     <div className="c-spec-alert" data-tone={tone} role="status">
       <div className="c-spec-alert__title">
-        <FlagGlyph />
+        {!plain && <FlagGlyph />}
         {title}
       </div>
       {children && <div className="c-spec-alert__text">{children}</div>}
@@ -300,8 +319,8 @@ export function SpecRow({
   );
 }
 
-/** `.c-spec-board` — the board (attention row, columns) with a spec's detail over it. `narrow`: the detail covers
- * the whole board (a side panel is rarely wide enough for both). */
+/** `.c-spec-board` — the board (attention row, columns) and a spec's detail: beside the columns when there's room,
+ * else (`narrow`) covering the whole board — never over part of it. */
 export function SpecBoardLayout({
   detail,
   narrow,

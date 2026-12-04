@@ -256,6 +256,7 @@
   --size-row: 32px;
   --size-control: 28px;
   --size-badge: 16px;
+  --size-hit: var(--p-size-24); /* smallest click target of a glyph-only control (tab close) */
   --size-dot: 8px;
   --size-dot-sm: 6px; /* per-session dots in a project row */
   --size-ext-icon: var(--p-size-16); /* an extension's own picture on its chip and panel name */

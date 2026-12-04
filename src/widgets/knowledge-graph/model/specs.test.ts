@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { GraphNode } from '@/shared/api';
-import { buildSpecs, columnCards, moveTarget, openTasks, statusFolder, testRuns } from './specs';
+import {
+  buildSpecs,
+  columnCards,
+  moveTarget,
+  openQuestions,
+  openTasks,
+  sddUnit,
+  statusFolder,
+  testRuns,
+} from './specs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 100 * DAY;
@@ -232,5 +241,131 @@ describe('review fixes', () => {
     const a = buildSpecs([note('specs/done/login.md')], [], { now: NOW }).specs[0]!;
     const b = buildSpecs([note('specs/in-progress/login.md')], [], { now: NOW }).specs[0]!;
     expect(a.key).toBe(b.key);
+  });
+});
+
+describe('SDD tools (any layout, no setup)', () => {
+  const board = (nodes: GraphNode[]) => buildSpecs(nodes, [], { now: NOW }).specs;
+  const tasks = (done: number, total: number) => ({ tasks: { done, total } });
+
+  it('knows each tool by its path', () => {
+    expect(sddUnit('specs/001-login/spec.md')).toMatchObject({ tool: 'spec-kit', key: 'specs/001-login' });
+    expect(sddUnit('specs/20260102-101500-login/plan.md')?.tool).toBe('spec-kit');
+    expect(sddUnit('specs/login.spec.md')).toBeNull();
+    expect(sddUnit('.kiro/specs/user-auth/requirements.md')).toMatchObject({ tool: 'kiro', name: 'user-auth' });
+    expect(sddUnit('openspec/changes/add-2fa/specs/auth/spec.md')).toMatchObject({
+      tool: 'openspec',
+      key: 'openspec/changes/add-2fa',
+    });
+    expect(sddUnit('openspec/changes/archive/2026-01-02-add-2fa/tasks.md')).toMatchObject({
+      tool: 'openspec',
+      name: '2026-01-02-add-2fa',
+      archived: true,
+    });
+    expect(sddUnit('openspec/specs/auth/spec.md')).toBeNull();
+    expect(sddUnit('.spec-workflow/archive/specs/x/tasks.md')).toMatchObject({ tool: 'spec-workflow', archived: true });
+    expect(sddUnit('.claude/specs/x/design.md')?.tool).toBe('claude-spec');
+    expect(sddUnit('.agent-os/specs/2026-01-02-x/spec-lite.md')?.tool).toBe('agent-os');
+    expect(sddUnit('agent-os/specs/2026-01-02-1030-x/plan.md')?.tool).toBe('agent-os');
+    expect(sddUnit('docs/stories/1.2.story.md')).toMatchObject({ tool: 'bmad', name: '1.2' });
+    expect(sddUnit('_bmad-output/auth/story-login-plan.md')).toMatchObject({
+      tool: 'bmad',
+      key: '_bmad-output/auth/story-login',
+    });
+    expect(sddUnit('.cursor/plans/refactor.plan.md')?.tool).toBe('cursor');
+  });
+
+  it('makes one card per unit, its files as documents, the column from its checkboxes', () => {
+    const specs = board([
+      note('specs/001-login/spec.md', { label: 'Feature Specification: Login', bodyStatus: 'Draft' }),
+      note('specs/001-login/plan.md'),
+      note('specs/001-login/checklists/requirements.md', tasks(3, 3)),
+      note('specs/001-login/tasks.md', tasks(2, 5)),
+      note('.kiro/specs/user-auth/requirements.md'),
+      note('.kiro/specs/user-auth/tasks.md', tasks(0, 4)),
+      note('openspec/changes/add-2fa/proposal.md'),
+      note('openspec/changes/add-2fa/specs/auth/spec.md'),
+      note('openspec/changes/add-2fa/tasks.md', tasks(4, 4)),
+      note('openspec/changes/archive/2026-01-02-old/proposal.md'),
+    ]);
+    const by = (tool: string) => specs.filter((s) => s.tool === tool);
+    expect(specs).toHaveLength(4);
+    const kit = by('spec-kit')[0]!;
+    // A "Draft" header stays after the work: ticked tasks win.
+    expect(kit).toMatchObject({ title: '001-login', column: 'doing', via: 'unit', tasks: { done: 5, total: 8 } });
+    expect(kit.rel).toBe('specs/001-login/spec.md');
+    expect(kit.docs).toHaveLength(3);
+    expect(by('kiro')[0]).toMatchObject({ title: 'user-auth', column: 'todo' });
+    expect(by('openspec').map((s) => [s.rel, s.column])).toEqual(
+      expect.arrayContaining([
+        ['openspec/changes/add-2fa/proposal.md', 'done'],
+        ['openspec/changes/archive/2026-01-02-old/proposal.md', 'done'],
+      ]),
+    );
+  });
+
+  it("reads any folder with tasks.md beside a spec, and BMAD's status", () => {
+    const specs = board([
+      note('work/feature-x/requirements.md'),
+      note('work/feature-x/tasks.md', tasks(1, 3)),
+      note('notes/tasks.md', tasks(1, 3)),
+      note('docs/stories/1.2.story.md', { label: 'Story 1.2: Sign up', bodyStatus: 'InProgress' }),
+      note('_bmad-output/auth/story-login.md', { label: 'Login' }),
+      note('_bmad-output/auth/story-login-plan.md', { status: 'done' }),
+    ]);
+    expect(specs.map((s) => [s.tool, s.title, s.column]).sort()).toEqual([
+      ['bmad', 'Login', 'done'],
+      ['bmad', 'Story 1.2: Sign up', 'doing'],
+      ['generic', 'feature-x', 'doing'],
+    ]);
+  });
+});
+
+describe('next task and open questions', () => {
+  it("takes the tasks file's next box and flags questions first after a waiting session", () => {
+    const [spec] = buildSpecs(
+      [
+        note('specs/001-login/spec.md', { questions: 2, nextTask: 'Decide the copy' }),
+        note('specs/001-login/tasks.md', { tasks: { done: 1, total: 3 }, nextTask: 'T002 Login form' }),
+      ],
+      [],
+      { now: NOW },
+    ).specs;
+    expect(spec).toMatchObject({ nextTask: 'T002 Login form', questions: 2, flags: ['questions'] });
+  });
+
+  it('lists the questions as written', () => {
+    expect(
+      openQuestions('- MUST log in via [NEEDS CLARIFICATION: SSO or password?]\n```\n[NEEDS CLARIFICATION: x]\n```\n'),
+    ).toEqual(['SSO or password?']);
+  });
+});
+
+describe('SDD review fixes', () => {
+  const board = (nodes: GraphNode[]) => buildSpecs(nodes, [], { now: NOW }).specs;
+  it('a numbered feature under a tool folder is that tool, and its archive is done', () => {
+    expect(sddUnit('.kiro/specs/001-auth/tasks.md')?.tool).toBe('kiro');
+    expect(sddUnit('.spec-workflow/archive/specs/001-x/tasks.md')).toMatchObject({ tool: 'spec-workflow', archived: true });
+  });
+  it("a body status never flags a status-folder spec or makes an id note a card", () => {
+    const specs = board([
+      note('specs/done/FE-1.md', { fmId: 'FE-1', bodyStatus: 'Draft' }),
+      note('decisions/ADR-001.md', { fmId: 'ADR-001', bodyStatus: 'Proposed' }),
+    ]);
+    expect(specs.map((s) => [s.rel, s.column, s.flags])).toEqual([['specs/done/FE-1.md', 'done', []]]);
+  });
+  it('leaves folders of id specs, status folders and the root to their own cards', () => {
+    const specs = board([
+      note('docs/tasks.md', { tasks: { done: 0, total: 2 } }),
+      note('docs/design.md'),
+      note('docs/REQ-001.md', { fmId: 'REQ-001', status: 'todo' }),
+      note('docs/REQ-002.md', { fmId: 'REQ-002', status: 'done' }),
+      note('tasks.md'),
+      note('plan.md'),
+    ]);
+    expect(specs.map((s) => s.specId).sort()).toEqual(['REQ-001', 'REQ-002']);
+  });
+  it('lists [-] and optional [ ]* boxes as left to do', () => {
+    expect(openTasks('- [-] 1.1 Doing\n- [ ]* 1.2 Optional\n- [x] 2. Done\n')).toEqual(['1.1 Doing', '1.2 Optional']);
   });
 });

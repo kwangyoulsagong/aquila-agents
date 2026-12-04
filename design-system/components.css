@@ -77,6 +77,12 @@ body {
   .c-btn--labelled { width: var(--size-control); padding: 0; justify-content: center; }
   .c-btn--labelled > .c-btn__label { display: none; }
 }
+/* An open panel's toggle keeps its name even when the bar is narrow (opening a panel is what narrows it): you see
+   what's open, and the glyph alone was the one thing to tell the panels apart. */
+@container tabbar (width < 640px) {
+  .c-btn--labelled[aria-pressed='true'] { width: auto; padding: 0 var(--space-inset-sm); }
+  .c-btn--labelled[aria-pressed='true'] > .c-btn__label { display: inline; }
+}
 
 /* ── Segmented control ────────────────────────────────────── */
 .c-segment {
@@ -346,10 +352,10 @@ body {
    parts while it still truncates with an ellipsis. */
 .c-tab__title, .c-tab__branch { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; white-space: normal; line-break: anywhere; }
 .c-tab__close {
-  width: 18px; height: 18px; border: 0; border-radius: var(--radius-badge); opacity: 0;
+  width: var(--size-hit); height: var(--size-hit); flex: none; border: 0; border-radius: var(--radius-badge); opacity: 0;
   background: none; color: var(--color-text-tertiary); cursor: pointer;
 }
-.c-tab:hover .c-tab__close, .c-tab[aria-selected='true'] .c-tab__close { opacity: 1; }
+.c-tab:hover .c-tab__close, .c-tab[aria-selected='true'] .c-tab__close, .c-tab__close:focus-visible { opacity: 1; }
 /* The band above the tabs: a title band (drag region, level with the sidebar's and the panel heads) holding the
    main column's controls at the right, so the tabs below get the whole width. */
 .c-toolbar {
@@ -360,6 +366,12 @@ body {
 }
 .c-toolbar > * { -webkit-app-region: no-drag; }
 .c-tabbar__add { flex: none; align-self: center; margin-left: var(--space-inline-xs); }
+/* Tabs out of view: "⌄ N" pinned at the bar's right end (a menu of them), the tabs fading out under its edge. */
+.c-tabbar__more {
+  position: sticky; right: 0; flex: none; align-self: center; margin: var(--space-inline-sm) 0 0 auto;
+  background: var(--color-bg-surface); box-shadow: calc(-1 * var(--space-stack-md)) 0 var(--space-inset-sm) var(--color-bg-surface);
+  font-size: var(--font-size-caption); color: var(--color-text-secondary);
+}
 .c-tab__close:hover { background: var(--color-bg-pressed); color: var(--color-text-primary); }
 /* Drag a tab along the bar to reorder: a line on the edge it lands on (like .c-row), the dragged tab dimmed. */
 .c-tab[data-drop='before'] { box-shadow: inset 2px 0 0 var(--color-border-focus); }
@@ -397,7 +409,9 @@ body {
 }
 /* content-box: xterm's FitAddon sizes rows/cols from this element's computed height/width, which under border-box
  * includes the padding — the last row then ran 8px past the pane and was cut off. */
-.c-pane__term { flex: 1; min-height: 0; box-sizing: content-box; padding: var(--space-inset-sm) 0 0 var(--space-inset-md); }
+.c-pane__term { flex: 1; min-height: 0; box-sizing: content-box; padding: var(--space-inset-sm) 0 0 var(--space-inset-md); isolation: isolate; }
+/* isolation: xterm's own layers (link canvas z 2, IME helpers z 5, scrollbar z 11) stay inside the terminal, so the
+ * .c-term-overlay above it (Figma chips, find bar, jump button) gets the clicks — they were landing on the terminal. */
 /* xterm's stylesheet paints the viewport #000, and it runs 2px past the last row. xterm 6 draws its own scrollbar;
  * the viewport's native one would show as a small block in the corner below the last row. */
 .c-pane__term .xterm .xterm-viewport { background-color: var(--color-terminal-bg); scrollbar-width: none; }
@@ -408,7 +422,7 @@ body {
 .c-split--free > .c-pane { position: absolute; }
 .c-pane__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-pane__close, .c-pane__zoom {
-  width: var(--size-badge); height: var(--size-badge); border: 0; border-radius: var(--radius-badge);
+  width: var(--size-hit); height: var(--size-hit); border: 0; border-radius: var(--radius-badge);
   background: none; color: var(--color-text-tertiary); cursor: pointer;
 }
 .c-pane__close:hover, .c-pane__zoom:hover { background: var(--color-bg-pressed); color: var(--color-text-primary); }
@@ -819,6 +833,11 @@ body {
 .c-term-overlay__chips-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-inline-xs); }
 .c-term-overlay__chips-label { color: var(--color-text-secondary); }
 .c-term-overlay__chips-close { margin-left: auto; }
+/* The find bar is open (top-right, a later overlay): the chips move under it instead of hiding their × beneath it.
+   1px hairlines are the find bar's border. */
+.c-term-overlay:has(~ .c-term-overlay > .c-term-find) > .c-term-overlay__chips {
+  top: calc(2 * var(--space-inset-sm) + var(--size-control) + 2 * var(--space-inline-xs) + 2px);
+}
 /* Find bar (T40): top-right of a terminal, takes clicks. Query · count · case toggle · previous · next · close. */
 .c-term-find {
   position: absolute; top: var(--space-inset-sm); right: var(--space-inset-md); max-width: calc(100% - 2 * var(--space-inset-md));
@@ -1681,6 +1700,13 @@ body {
 }
 .c-spec-card:hover { border-color: var(--color-border-default); background: var(--color-bg-hover); }
 .c-spec-card[aria-pressed='true'] { border-color: var(--color-border-focus); }
+/* Picked for a pipeline: accent border and its order in the head's first place. */
+.c-spec-card[data-picked] { border-color: var(--color-action-primary); box-shadow: inset 0 0 0 1px var(--color-action-primary); }
+.c-spec-card__order {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-badge); height: var(--size-badge);
+  padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge); background: var(--color-action-primary);
+  color: var(--color-text-on-accent); font-size: var(--font-size-caption); font-weight: 600;
+}
 .c-spec-card[data-moving] { opacity: 0.5; }
 .c-spec-card__head { display: flex; align-items: center; gap: var(--space-inline-xs); min-width: 0; font-size: var(--font-size-caption); color: var(--color-text-secondary); }
 .c-spec-card__id { flex: none; white-space: nowrap; font-family: var(--font-family-mono); font-size: var(--font-size-caption); color: var(--color-status-working); }
@@ -1688,6 +1714,10 @@ body {
 .c-spec-card__project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-spec-card__docs { margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border: 1px solid var(--color-border-default); border-radius: var(--radius-badge); }
 .c-spec-card__title { font-size: var(--font-size-body); font-weight: 500; line-height: 1.35; }
+.c-spec-card__next {
+  font: var(--font-size-caption) var(--font-family-mono); color: var(--color-text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .c-spec-card__progress { display: flex; align-items: center; gap: var(--space-inline-sm); font-size: var(--font-size-caption); color: var(--color-text-secondary); }
 .c-spec-card__bar { flex: 1; height: var(--size-meter); border-radius: var(--radius-badge); background: var(--color-bg-pressed); overflow: hidden; }
 .c-spec-card__bar > span { display: block; height: 100%; background: var(--color-status-working); }
@@ -1721,7 +1751,7 @@ body {
 .c-spec-group__chevron { display: inline-block; color: var(--color-text-secondary); transition: transform var(--motion-fast) var(--motion-ease); }
 .c-spec-group__head[aria-expanded='true'] .c-spec-group__chevron { transform: rotate(90deg); }
 .c-spec-group__cards { display: flex; flex-direction: column; gap: var(--space-inline-xs); }
-.c-spec-board[data-narrow] > .c-spec-detail { width: 100%; border-left: 0; }
+.c-spec-board[data-narrow] > .c-spec-detail { position: absolute; inset: 0; z-index: 2; width: 100%; border-left: 0; }
 /* It takes focus for its keys (Esc, ↑ ↓); its controls show their own focus ring. */
 .c-spec-detail:focus { outline: none; }
 .c-spec-attention__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--size-focus-center), 1fr)); gap: var(--space-inline-sm); }
@@ -1747,8 +1777,9 @@ body {
 .c-spec-actions { display: flex; flex-wrap: wrap; gap: var(--space-inline-xs); }
 .c-board__cards > .c-spec-actions { padding: 0 var(--space-inline-xs); }
 .c-spec-detail {
-  /* A drawer over the board's right side: the columns keep the whole width (a side panel is rarely wide enough). */
-  position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: min(var(--size-spec-detail), 90%);
+  /* Beside the columns (they shrink and scroll); `[data-narrow]` board: over all of it. Never over part of the
+   * columns, which cut cards mid-word. */
+  flex: none; width: var(--size-spec-detail);
   display: flex; flex-direction: column; min-height: 0;
   border-left: 1px solid var(--color-border-default); background: var(--color-bg-surface);
   animation: c-spec-drawer var(--motion-medium) var(--motion-ease);
@@ -1756,7 +1787,7 @@ body {
 .c-spec-detail__head { flex: none; display: flex; flex-direction: column; gap: var(--space-inline-xs); padding: var(--space-inset-md); border-bottom: 1px solid var(--color-border-subtle); }
 .c-spec-detail__meta { display: flex; align-items: center; gap: var(--space-inline-sm); font-size: var(--font-size-caption); color: var(--color-text-secondary); min-width: 0; }
 .c-spec-detail__place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-spec-detail__close { margin-left: auto; flex: none; width: var(--size-badge); height: var(--size-badge); padding: 0; border: 0; border-radius: var(--radius-badge); background: none; color: var(--color-text-secondary); font: inherit; cursor: pointer; }
+.c-spec-detail__close { margin-left: auto; flex: none; width: var(--size-hit); height: var(--size-hit); padding: 0; border: 0; border-radius: var(--radius-badge); background: none; color: var(--color-text-secondary); font: inherit; cursor: pointer; }
 .c-spec-detail__close:hover { background: var(--color-bg-pressed); color: var(--color-text-primary); }
 .c-spec-detail__title { font-size: var(--font-size-title); font-weight: 600; }
 .c-spec-detail__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-md); }

@@ -32,8 +32,17 @@ export interface ParsedNote {
   /** T79: frontmatter `id:` / `status:` when they're short scalars. */
   fmId?: string;
   status?: string;
+  /**
+   * Spec board: a status written in the body (`**Status**: Draft`, a `## Status` section). Only SDD units read it:
+   * template lines like Spec Kit's stay after the work, so it never drives status folders or `id:` notes.
+   */
+  bodyStatus?: string;
   /** Spec board: Markdown checkboxes outside code (`- [x]` done / all). Absent when the note has none. */
   tasks?: { done: number; total: number };
+  /** Spec board: the first open checkbox's text (what to do next), trimmed. */
+  nextTask?: string;
+  /** Spec board: `[NEEDS CLARIFICATION: …]` markers left in the body (Spec Kit's open questions). */
+  questions?: number;
   /**
    * Spec board: a fingerprint of the body that ignores the frontmatter, tick marks and trailing spaces — so ticking a
    * box or changing `status:` doesn't count as the spec changing, and editing its text does.
@@ -47,7 +56,12 @@ export interface ParsedNote {
 
 const FENCE = /^(\s{0,3})(`{3,}|~{3,})/;
 /** A task list item: `- [ ]`, `* [x]`, `1. [X]` (any indent). */
-const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s/;
+/** A checkbox; `[-]` / `[~]` (in progress, spec-workflow) count as open, `- [ ]*` (Kiro's optional task) too. */
+const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX~-])\]\*?\s+(.*)$/;
+/** An open question left in a spec (Spec Kit writes `[NEEDS CLARIFICATION: …]`). */
+export const QUESTION = /\[NEEDS CLARIFICATION\b[^\]]*\]/gi;
+/** A status written in the body, as SDD templates do: `**Status**: Draft` (Spec Kit), `Status: Accepted`. */
+const BODY_STATUS = /^\s*(?:[-*]\s+)?(?:\*\*|__)?status(?:\*\*|__)?\s*:\s*(?:\*\*|__)?\s*([^*\n]+?)\s*(?:\*\*|__)?\s*$/i;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const WIKI = /!?\[\[([^\]\n]+?)\]\]/g;
 const MD_LINK = /\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'(][^)]*["')])?\s*\)/g;
@@ -169,7 +183,7 @@ const tagKey = (key: string) => /^tags?$/i.test(key);
 /** FNV-1a over the body with tick marks cleared and lines right-trimmed (16 hex chars: two 32-bit passes). */
 export function bodyKey(body: string): string {
   const text = body
-    .replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[xX]\]/gm, '$1[ ]')
+    .replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[xX~-]\]/gm, '$1[ ]')
     .replace(/[ \t]+$/gm, '')
     .trim();
   let a = 0x811c9dc5;
@@ -194,6 +208,11 @@ export function parseNote(fileName: string, src: string): ParsedNote {
   let fence: string | null = null;
   let tasksDone = 0;
   let tasksTotal = 0;
+  let bodyStatus: string | undefined;
+  let nextTask: string | undefined;
+  let questions = 0;
+  /** Under a `## Status` heading (BMAD stories, ADRs): its first line is the status. */
+  let statusHeading = false;
   for (const line of body.split(/\r?\n/)) {
     const f = FENCE.exec(line);
     if (fence) {
@@ -207,11 +226,23 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     }
     const h = HEADING.exec(line);
     if (h) headings.push({ level: h[1].length, text: h[2] });
+    if (!bodyStatus) {
+      if (h) statusHeading = /^status$/i.test(h[2].trim());
+      else if (statusHeading && line.trim()) {
+        bodyStatus = line
+          .replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')
+          .replace(/[*`]/g, '')
+          .trim();
+        statusHeading = false;
+      } else if (headings.length <= 3) bodyStatus = BODY_STATUS.exec(line)?.[1];
+    }
     const task = TASK.exec(line);
     if (task) {
       tasksTotal++;
-      if (task[1] !== ' ') tasksDone++;
+      if (task[1] === 'x' || task[1] === 'X') tasksDone++;
+      else if (!nextTask && task[2]!.trim()) nextTask = task[2]!.trim().slice(0, 160);
     }
+    questions += line.match(QUESTION)?.length ?? 0;
     prose.push(line);
   }
   // Inline code: no links or tags inside, but code names are.
@@ -275,6 +306,7 @@ export function parseNote(fileName: string, src: string): ParsedNote {
   };
   const fmId = scalar('id');
   const status = scalar('status');
+  const shortBodyStatus = bodyStatus && bodyStatus.length <= 40 ? bodyStatus.replace(/^_+|_+$/g, '') : undefined;
 
   const idents = new Set<string>();
   for (const part of [noFences, code.join('\n')])
@@ -299,7 +331,10 @@ export function parseNote(fileName: string, src: string): ParsedNote {
     ids: [...ids],
     ...(fmId ? { fmId } : {}),
     ...(status ? { status } : {}),
+    ...(shortBodyStatus ? { bodyStatus: shortBodyStatus } : {}),
     ...(tasksTotal ? { tasks: { done: tasksDone, total: tasksTotal } } : {}),
+    ...(nextTask ? { nextTask } : {}),
+    ...(questions ? { questions } : {}),
     bodyKey: bodyKey(body),
     idents: [...idents],
     text: body.replace(WIKI, ' ').toLowerCase(),
