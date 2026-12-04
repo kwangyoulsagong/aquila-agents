@@ -89,7 +89,8 @@
   --p-size-16: 16px;
   --p-size-24: 24px;
   --p-size-32: 32px; /* note document padding (T82) */
-  --p-size-224: 224px; /* a pick list's height: seven rows */
+  --p-size-224: 224px;
+  --p-size-320: 320px; /* a choice popover's width */ /* a pick list's height: seven rows */
   --p-size-96: 96px; /* a range slider's track */
   --p-size-80: 80px; /* macOS traffic lights (x 16 + 3 buttons + gaps ≈ 68, on the grid) */
   --p-size-140: 140px; /* Windows caption buttons (3 × 46 at 100%, on the grid) */
@@ -256,7 +257,8 @@
   --size-row: 32px;
   --size-control: 28px;
   --size-badge: 16px;
-  --size-hit: var(--p-size-24); /* smallest click target of a glyph-only control (tab close) */
+  --size-hit: var(--p-size-24);
+  --size-choice: var(--p-size-320); /* a choice popover (ChoiceMenu): wide enough for a title and one line */ /* smallest click target of a glyph-only control (tab close) */
   --size-dot: 8px;
   --size-dot-sm: 6px; /* per-session dots in a project row */
   --size-ext-icon: var(--p-size-16); /* an extension's own picture on its chip and panel name */

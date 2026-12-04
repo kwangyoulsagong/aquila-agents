@@ -44,7 +44,7 @@ import { ChangesPanel } from '@/widgets/changes-panel';
 import { PreviewPanel } from '@/widgets/preview';
 import { RunPanel } from '@/features/run-slot';
 import { HistoryPanel } from '@/widgets/history-panel';
-import { KnowledgeGraphPanel } from '@/widgets/knowledge-graph';
+import { KnowledgeGraphPanel, type ParallelItem } from '@/widgets/knowledge-graph';
 import {
   ExtensionChips,
   ExtensionPanel,
@@ -55,12 +55,25 @@ import {
 import { UsageGauge } from '@/widgets/usage-gauge';
 import { TrendsButton, TrendsModal, hasCliUpdate, useTrends } from '@/widgets/trends';
 import { TrendApplyModal, type ApplyItem } from '@/widgets/trend-apply';
-import { pasteWhenReady } from '@/features/apply-trend';
+import { CLAUDE_READY, pasteWhenReady } from '@/features/apply-trend';
+import {
+  advance,
+  toClean,
+  enqueue,
+  repoRelative,
+  toStart,
+  uniqueBranches,
+  type PipelineRun,
+  type RunView,
+} from '../model/pipelineRuns';
 import { CommandPalette, type ActionId } from '@/widgets/command-palette';
 import { NoteTableModal } from '@/widgets/note-table';
 import { useWorkspace } from '../model/useWorkspace';
 import { useShortcuts } from '../model/useShortcuts';
 import { usePanelFit, type PanelId } from '../model/panels';
+
+/** Paste timing for pipeline runs: wait for Claude's own screen (never the cap alone), give up after 5 minutes. */
+const PIPELINE_PASTE = { quietMs: 1200, maxMs: 10_000, trustMs: 5 * 60_000, ready: CLAUDE_READY };
 
 export default function WorkspacePage() {
   const ws = useWorkspace();
@@ -375,6 +388,111 @@ export default function WorkspacePage() {
       if (id) void pasteWhenReady(id, prompt);
     });
   };
+  // Parallel pipeline (spec board): a worktree + Claude tab per spec, at most MAX_PARALLEL at once; the prompt is sent
+  // (the user asked for it to run), the next queued spec starts when a run's turn ends.
+  const [runs, setRuns] = useState<PipelineRun[]>([]);
+  const runParallel = useCallback(
+    (items: ParallelItem[]) =>
+      setRuns((r) => {
+        const tr = translator(config?.language ?? 'ko');
+        const branches = uniqueBranches(items, r);
+        return enqueue(
+          r,
+          items.map((it, i) => {
+            const root = config?.projects.find((p) => p.id === it.projectId)?.path ?? '';
+            const rel = repoRelative(root, it.path);
+            const relTasks = it.tasks ? repoRelative(root, it.tasks) : null;
+            // In the worktree, the spec's own copy (same path); the main checkout's file only to read when the spec
+            // isn't committed there yet, or lives outside the repo.
+            const files = rel
+              ? `@${rel}${relTasks ? ` @${relTasks}` : ''}`
+              : `@${it.path}${it.tasks ? ` @${it.tasks}` : ''}`;
+            const where = rel
+              ? tr('spec.prompt.parallelInRepo', { abs: it.path })
+              : tr('spec.prompt.parallelOutside');
+            return {
+              key: it.key,
+              branch: branches[i]!,
+              projectId: it.projectId,
+              prompt: tr('spec.prompt.parallel', { spec: it.specName, files, where }),
+            };
+          }),
+        );
+      }),
+    [config],
+  );
+  useEffect(() => {
+    setRuns((r) => {
+      const next = advance(r, ws.sessions);
+      return next === r ? r : [...next];
+    });
+  }, [ws.sessions]);
+  const { openWorktreeSession: openRunTab } = ws;
+  useEffect(() => {
+    const start = toStart(runs);
+    if (!start.length) return;
+    const keys = new Set(start.map((r) => r.key));
+    setRuns((list) => list.map((r) => (keys.has(r.key) ? { ...r, state: 'starting' } : r)));
+    for (const run of start)
+      void openRunTab(run.branch, 'claude', run.projectId)
+        .then(async (id) => {
+          if (!id) throw new Error('no tab');
+          setRuns((list) => list.map((r) => (r.key === run.key ? { ...r, state: 'running', tabId: id } : r)));
+          // Only once Claude's own screen is up (a setup script may run first), then Enter. No Claude: the run fails
+          // instead of holding a slot.
+          if (await pasteWhenReady(id, run.prompt, api, PIPELINE_PASTE)) setTimeout(() => api.write(id, '\r'), 300);
+          else setRuns((list) => list.map((r) => (r.key === run.key ? { ...r, state: 'failed' } : r)));
+        })
+        .catch((e: unknown) => {
+          setRuns((list) => list.map((r) => (r.key === run.key ? { ...r, state: 'failed' } : r)));
+          showError((e as Error).message);
+        });
+  }, [runs, openRunTab, showError]);
+  // A finished run's tab closed: its worktree folder goes (only when nothing uncommitted is in it; the branch and its
+  // commits stay), so finished worktrees don't pile up on disk.
+  useEffect(() => {
+    const open = new Set(ws.sessions.map((s) => s.id));
+    const gone = toClean(runs, open);
+    if (!gone.length) return;
+    const keys = new Set(gone.map((r) => r.key));
+    setRuns((list) => list.map((r) => (keys.has(r.key) ? { ...r, cleaned: true } : r)));
+    void Promise.all(
+      gone.map(async (r) => {
+        const c = (await api.worktreeCandidates(r.projectId).catch(() => [])).find((x) => x.path === r.worktreePath);
+        if (!c) return 'gone';
+        if (!c.clean) return 'kept';
+        return api
+          .removeWorktree(r.projectId, c.path)
+          .then(() => 'removed')
+          .catch(() => 'kept');
+      }),
+    ).then((res) => {
+      const kept = res.filter((x) => x === 'kept').length;
+      if (kept) {
+        const tr = translator(config?.language ?? 'ko');
+        showError(
+          tr('spec.run.cleaned', {
+            removed: String(res.filter((x) => x === 'removed').length),
+            kept: tr('spec.run.kept', { n: String(kept) }),
+          }),
+        );
+      }
+    });
+  }, [runs, ws.sessions, config?.language, showError]);
+  const finishedRuns = runs.filter(
+    (r) => r.state === 'done' && r.worktreePath && !r.cleaned && r.tabId && ws.sessions.some((s) => s.id === r.tabId),
+  );
+  const cleanRuns = useCallback(() => {
+    for (const r of finishedRuns) if (r.tabId) closeSession(r.tabId);
+  }, [finishedRuns, closeSession]);
+  const runViews = useMemo(() => {
+    const m = new Map<string, RunView>();
+    for (const r of runs) {
+      const status = r.tabId ? ws.sessions.find((x) => x.id === r.tabId)?.status : undefined;
+      m.set(r.key, { state: r.state, ...(r.tabId ? { tabId: r.tabId } : {}), ...(status ? { status } : {}) });
+    }
+    return m;
+  }, [runs, ws.sessions]);
   // "Referenced in" (T79): a session node → its tab to the front or resumed, as in the graph.
   const openGraphSession = (n: GraphNode) =>
     void openSessionNode(n, {
@@ -546,6 +664,9 @@ export default function WorkspacePage() {
                   onSources={() => setSourcesOpen(true)}
                   onLinks={() => setLinksOpen(true)}
                 />
+                {/* Always in reach (it was only in the Specs and editor heads, which have nothing to do with it); a
+                    file dropped on it opens with that file. */}
+                <WhatIsThisButton onOpen={(seed) => setBriefOpen({ seed })} />
                 <TrendsButton
                   open={trendsOpen}
                   onClick={() => setTrendsOpen((o) => !o)}
@@ -572,6 +693,8 @@ export default function WorkspacePage() {
               worktrees={tabWorktrees}
               renamingId={renamingId}
               onRename={renameTab}
+              onSplit={splitFocused}
+              onHistory={toggleHistory}
               trailing={
                 project && (
                   <>
@@ -700,7 +823,9 @@ export default function WorkspacePage() {
             key={`worktree:${project.id}`}
             project={project}
             onClose={() => setWorktreeOpen(false)}
-            onOpen={ws.openWorktreeSession}
+            onOpen={async (branch, kind) => {
+              await ws.openWorktreeSession(branch, kind);
+            }}
           />
         )}
         {cleanupOpen && project && !project.remote && (
@@ -843,7 +968,6 @@ export default function WorkspacePage() {
             )}
             extension={noteIds}
             renderMention={(p) => <MentionRow {...p} />}
-            renderActions={() => <WhatIsThisButton onOpen={(seed) => setBriefOpen({ seed })} />}
             renderSide={(slot) => (
               <>
                 <ChangedNotes path={slot.path} onOpenNote={setNotePath} />
@@ -878,6 +1002,10 @@ export default function WorkspacePage() {
             sessions={ws.sessions}
             onShowSession={ws.selectSession}
             onClaude={sendNoteToClaude}
+            onParallel={runParallel}
+            finishedRuns={finishedRuns.length}
+            onCleanRuns={cleanRuns}
+            runs={runViews}
             onResumed={ws.adoptResumed}
             onError={ws.showError}
             onToggleFull={() => {
@@ -897,7 +1025,6 @@ export default function WorkspacePage() {
               setGraphFull(false);
             }}
             onSources={() => setSourcesOpen(true)}
-            onWhatIsThis={(seed) => setBriefOpen({ seed })}
           />
         )}
         {previewOpen && !fullscreen.on && !graphFull && !noteFull && project && !project.remote && (

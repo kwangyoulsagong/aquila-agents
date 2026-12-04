@@ -109,6 +109,7 @@
 | `--size-split-handle` | 8 | 분할 구분선을 잡는 영역, 1px 선 가운데 |
 | `--size-badge` / `--size-dot` | 16 / 8 | |
 | `--size-hit` | 24 | 글리프만 있는 컨트롤의 최소 클릭 영역(탭 ×, 창 ⤢ ×, 스펙 상세 ×) |
+| `--size-choice` | 320 | 선택 팝오버(`ChoiceMenu`) |
 | `--size-ext-icon` | 16 | 확장 자체 그림(매니페스트 `icon`) — 칩과 패널 이름 |
 | `--size-meter` | 4 | 미터 막대 (사용량 게이지) |
 | `--size-underline-offset` | 4 | 글자와 장식용 밑줄 사이 간격 (탐색기 트리의 폴더 노트 이름) |
@@ -175,6 +176,7 @@
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | 끌어서 순서 변경: 놓일 위치 선, 끄는 행은 흐리게, 빈 그룹도 놓을 수 있음 |
 | `.c-toolbar` | 탭 위의 제목 띠: 가운데 열의 컨트롤(계정, 패널)을 오른쪽에 두는 드래그 영역. 아래 탭이 폭을 다 써요. `Toolbar`, 비어 있어도 항상 그림 |
 | `.c-board--fill` | 옆으로 스크롤하지 않고 열이 폭을 나눠 쓰는 보드(스펙 보드의 세 상태). `Board fill` |
+| `.c-choice` | 트리거와, 열렸을 때 몇 가지 선택지 팝오버(`__menu`, `__item` = `__title` + `__desc`). ↑/↓, Enter, Esc, 바깥 클릭으로 닫힘. 첫 선택지로 포커스, 닫으면 트리거로. `ChoiceMenu` |
 | `.c-spec-card` | 스펙 보드의 스펙 하나: ID · 프로젝트 · 문서, 제목, 체크 진행(`__bar`, `[data-complete]`), 다음 미완료 작업(`__next`, 고정폭 한 줄), 파이프라인 순서(`__order`, `[data-picked]`, ⌘/⇧클릭 → `onPick`), 마지막 세션(`Dot`), 근거 배지, 경고(`[data-tone]` error / waiting / idle). 버튼, 끌 수 있음, 상세가 열리면 `aria-pressed`. `SpecCard` |
 | `.c-spec-attention` / `.c-spec-flag` | 보드 위 "손봐야 할 것": 경고 붙은 스펙을 급한 순서로, 이유는 톤 색. `SpecAttention`, `SpecFlagItem` |
 | `.c-spec-detail` | 보드 옆 스펙 상세(`--size-spec-detail`, 최대 절반): 머리, 스크롤되는 본문, 아래 행동. 안: `.c-spec-alert`(경고 · 이유 · 해결), `.c-spec-stages`(스펙 → 작업 목록 → 구현 → 보고서 → 완료), `.c-spec-section`, `.c-spec-row`(세션), `.c-spec-list`(파일은 `[data-mono]`), `.c-spec-muted`, `.c-spec-actions`. `SpecDetail`, `SpecAlert`, `SpecStages`, `SpecSection`, `SpecRow`, `SpecList`, `SpecMuted`, `SpecActions`; `SpecBoardLayout`이 보드와 상세를 담고(`[data-narrow]`: 상세가 보드를 덮음), `SpecNotice`가 한 줄 알림(옮김 · 되돌리기) |
@@ -237,7 +239,7 @@
 | `Range` `label` `value` `onChange` | `.c-range` |
 | `ResizeHandle` `onChange` `onReset` `edge` `label` | `.c-resize` (부모를 직접 잼: 시작 폭, `min-width`, 유연한 형제가 내줄 수 있는 폭) |
 | `EmptyState` `title` `path` `actions` | `.c-empty` |
-| `Dialog` `open` `title` `onClose` `actions` `wide`, `DialogCheck`, `DialogCode`, `DialogForm` `id` `onSubmit`, `DialogGroup` `ref?` | `.c-dialog` (`DialogGroup` = `.c-dialog__group`, fields kept together and scrolled to) |
+| `Dialog` `open` `title` `onClose` `actions` `wide`, `DialogCheck`, `DialogCode`, `DialogForm` `id` `onSubmit`, `DialogGroup` `ref?` `title?` | `.c-dialog` (`DialogGroup` = `.c-dialog__group`, fields kept together and scrolled to; with `title` a boxed section `[data-section]` + `__group-title`) |
 | `PickList` `label` `path` `actions` `empty`, `PickItem` `onClick` `trailing` | `.c-pick` |
 | `Checklist` `label`, `ChecklistItem` `leading` `title` `tag` `meta` `actions`, `ChecklistCommand` `command` `action` | `.c-checklist` |
 | `Dropzone` `over` (+ div 속성) | `.c-dropzone` |

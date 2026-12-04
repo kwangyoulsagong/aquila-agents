@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import {
   Board,
   BoardColumn,
   Button,
+  ChoiceMenu,
   EmptyState,
   Segment,
   SpecActions,
@@ -46,7 +47,10 @@ import {
   testRuns,
   type SpecBoardData,
   type SpecColumn,
+  noteRel,
   type SpecFlag,
+  type ParallelItem,
+  type SpecRun,
   type SpecItem,
   type SpecSession,
 } from '../model/specs';
@@ -124,6 +128,14 @@ export interface SpecBoardViewProps {
   /** "Open its neighbourhood": the graph around this note. */
   onNeighbours: (noteId: string) => void;
   onError: (message: string) => void;
+  /** Parallel pipeline: a worktree + Claude tab per spec (the page queues them), and their runs by spec key. */
+  onParallel?: (items: ParallelItem[]) => void;
+  runs?: ReadonlyMap<string, SpecRun>;
+  /** A source's folder inside its project ('' at the root, null outside): a spec's path in a worktree. */
+  sourceInProject?: (sourceId: string) => string | null;
+  /** Parallel runs that finished in their worktrees, and "close their tabs and remove the clean worktrees". */
+  finishedRuns?: number;
+  onCleanRuns?: () => void;
 }
 
 type Notice =
@@ -142,6 +154,16 @@ type Notice =
 const agentName = (agent: string) => (agent === 'codex' ? 'Codex' : agent === 'claude' ? 'Claude' : agent);
 const dirOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 const baseOf = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
+/** A card's session line while its parallel run is on: queued, starting, working, waiting for you, finished. */
+function runLine(t: Translate, r: SpecRun): { status: 'working' | 'waiting' | 'done' | 'error' | 'idle'; text: string } {
+  if (r.state === 'queued' || r.state === 'starting') return { status: 'idle', text: t(`spec.run.${r.state}`) };
+  if (r.state === 'failed') return { status: 'error', text: t('spec.run.failed') };
+  if (r.state === 'done') return { status: 'done', text: t('spec.run.done') };
+  return r.status === 'waiting'
+    ? { status: 'waiting', text: t('spec.run.waiting') }
+    : { status: 'working', text: t('spec.run.working') };
+}
+
 /** "FE-REQ-030 Login": the ID, then the title — once, when the title already starts with the ID. */
 const specLabel = (s: Pick<SpecItem, 'specId' | 'title'>) =>
   s.specId && !s.title.toUpperCase().startsWith(s.specId.toUpperCase()) ? `${s.specId} ${s.title}` : s.title;
@@ -207,6 +229,11 @@ export function SpecBoardView({
   onShowSession,
   onResume,
   onClaude,
+  onParallel,
+  runs,
+  sourceInProject,
+  finishedRuns = 0,
+  onCleanRuns,
   onNeighbours,
   onError,
 }: SpecBoardViewProps) {
@@ -297,6 +324,8 @@ export function SpecBoardView({
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Specs picked for a pipeline (⌘-click, or right-click → Add to pipeline), by key, in the order picked. */
   const [pipeline, setPipeline] = useState<string[]>([]);
+  const [runMenu, setRunMenu] = useState(false);
+  const closeRunMenu = useCallback(() => setRunMenu(false), []);
   const togglePipeline = (key: string) =>
     setPipeline((list) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]));
   // "Later" lasts until the spec moves on (its last activity changes), not forever.
@@ -447,7 +476,7 @@ export function SpecBoardView({
             }
           : {})}
         {...(s.nextTask && s.column !== 'done' ? { next: t('spec.next', { task: s.nextTask }) } : {})}
-        session={sessionLine(t, last, now, locale)}
+        session={runs?.get(s.key) ? runLine(t, runs.get(s.key)!) : sessionLine(t, last, now, locale)}
         badges={badges}
         {...(flag
           ? { flag: { tone: FLAG_TONE[flag] as SpecTone, text: flagText(t, flag, s, byId.get(s.id), now) } }
@@ -524,16 +553,57 @@ export function SpecBoardView({
   // Picked specs still on the board, in order (one that left the board drops out).
   const picked = pipeline.flatMap((k) => data.specs.find((x) => x.key === k) ?? []);
   /** One Claude tab works through them in order: finish one (tasks, ticks, tests), then the next; stop when stuck. */
-  const runPipeline = () => {
-    if (!picked.length) return;
-    const items = picked
+  /** "1. FE-REQ-030 Login (1/3)\n   @spec @tasks" for each picked spec, in order. */
+  const pipelineItems = () =>
+    picked
       .map((x, i) => {
         const tasks = x.docs.find((d) => /(^|\/)tasks\.md$/i.test(d.path ?? ''))?.path;
         const left = x.tasks ? ` (${x.tasks.done}/${x.tasks.total})` : '';
         return `${i + 1}. ${specLabel(x)}${left}\n   @${x.path}${tasks ? ` @${tasks}` : ''}`;
       })
       .join('\n');
-    onClaude(t('spec.prompt.pipeline', { n: String(picked.length), items }), projectId(picked[0]!.sourceId));
+  const runPipeline = () => {
+    if (!picked.length) return;
+    onClaude(
+      t('spec.prompt.pipeline', { n: String(picked.length), items: pipelineItems() }),
+      projectId(picked[0]!.sourceId),
+    );
+    setPipeline([]);
+  };
+  /** Several Claude subagents in one tab, at once, on the current branch (pasted; the user sends). */
+  const runSubagents = () => {
+    if (!picked.length) return;
+    onClaude(
+      t('spec.prompt.parallelOne', { n: String(picked.length), items: pipelineItems() }),
+      projectId(picked[0]!.sourceId),
+    );
+    setPipeline([]);
+  };
+  /** Each picked spec in its own worktree + Claude tab, at once (the page keeps at most 4 going, the rest queued). */
+  const runParallelPipeline = () => {
+    if (!onParallel || !picked.length) return;
+    const items = picked.flatMap((x) => {
+      const project = projectId(x.sourceId);
+      if (!project) return [];
+      const tasksDoc = x.docs.find((d) => /(^|\/)tasks\.md$/i.test(d.path ?? ''));
+      const prefix = sourceInProject?.(x.sourceId) ?? null;
+      const inRepo = (rel: string) => (prefix === null ? null : prefix ? `${prefix}/${rel}` : rel);
+      const tasksRel = tasksDoc ? noteRel(tasksDoc.id)?.rel : undefined;
+      return [
+        {
+          key: x.key,
+          label: x.specId ?? x.title,
+          specName: specLabel(x),
+          projectId: project,
+          path: x.path,
+          rel: inRepo(x.rel),
+          ...(tasksDoc?.path ? { tasks: tasksDoc.path, relTasks: tasksRel ? inRepo(tasksRel) : null } : {}),
+        },
+      ];
+    });
+    // Specs in a notes folder outside every project have no repo to make a worktree in.
+    if (items.length < picked.length) onError(t('spec.pipeline.noProject', { n: String(picked.length - items.length) }));
+    if (items.length) onParallel(items);
     setPipeline([]);
   };
   return (
@@ -546,9 +616,30 @@ export function SpecBoardView({
             title={t('spec.pipeline.title', { n: String(picked.length) })}
             actions={
               <>
-                <Button variant="primary" onClick={runPipeline} title={t('spec.pipeline.runHint')}>
-                  {t('spec.pipeline.run')}
-                </Button>
+                <ChoiceMenu
+                  label={t('spec.pipeline.how')}
+                  open={runMenu}
+                  onClose={closeRunMenu}
+                  onPick={(id) =>
+                    id === 'order' ? runPipeline() : id === 'subagents' ? runSubagents() : runParallelPipeline()
+                  }
+                  options={[
+                    { id: 'order', title: t('spec.pipeline.order'), description: t('spec.pipeline.orderHint') },
+                    ...(onParallel
+                      ? [{ id: 'worktree', title: t('spec.pipeline.worktree'), description: t('spec.pipeline.worktreeHint') }]
+                      : []),
+                    { id: 'subagents', title: t('spec.pipeline.subagents'), description: t('spec.pipeline.subagentsHint') },
+                  ]}
+                >
+                  <Button
+                    variant="primary"
+                    aria-haspopup="menu"
+                    aria-expanded={runMenu}
+                    onClick={() => setRunMenu((o) => !o)}
+                  >
+                    {t('spec.pipeline.run')} ⌄
+                  </Button>
+                </ChoiceMenu>
                 <Button variant="ghost" onClick={() => setPipeline([])}>
                   {t('spec.pipeline.clear')}
                 </Button>
@@ -589,6 +680,18 @@ export function SpecBoardView({
               )
             }
           />
+        </SpecNotice>
+      )}
+      {finishedRuns > 0 && onCleanRuns && (
+        <SpecNotice>
+          <SpecAlert
+            tone="idle"
+            plain
+            title={t('spec.run.finished', { n: String(finishedRuns) })}
+            actions={<Button onClick={onCleanRuns}>{t('spec.run.clean')}</Button>}
+          >
+            {t('spec.run.cleanHint')}
+          </SpecAlert>
         </SpecNotice>
       )}
       <SpecAttention

@@ -99,6 +99,9 @@
 - The tab-bar panel toggles open one right panel at a time (the others close); ⌥-click opens it beside them. Panels
   opened from inside another (a note from the graph, the preview from Run) still open beside it; `usePanelFit` still
   closes the oldest when the window can't hold them. An open panel's toggle keeps its label in a narrow bar.
+- The ⌄ beside + opens the + menu (tab kinds, split right / down, resume a past session, worktrees) — the same menu as
+  right-clicking +. "What is this?" lives in the sidebar footer (it was in the Specs and editor heads). Figma MCP sits in
+  a titled, boxed "Integrations" section of project settings (`DialogGroup title`).
 
 ## Changes panel
 
@@ -649,8 +652,18 @@ it; node-link views only win for neighbours and paths; agent-ticked boxes are se
   pastes only that one for Claude (tick it, touch nothing else). Questions raise `questions` (after `waiting`), are listed
   in the detail, and "Answer the questions" has Claude ask them one by one and write the answers in.
 - **Pipeline:** ⌘/⇧-click cards (or right-click → Add to pipeline) to pick specs in order (`SpecCard` `pipeline` number,
-  `data-picked`); "Run in order" pastes one prompt for one Claude tab: finish each (tasks, ticks, tests, commit) before
-  the next, stop on open questions or when stuck. Nothing is sent by itself.
+  `data-picked`). "Run ⌄" opens a `ChoiceMenu`: **in order on one branch** (one prompt for one Claude tab: finish each —
+  tasks, ticks, tests, commit — before the next; the default, like a project's own pipeline skill), **split into
+  worktrees** (below), or **at once with subagents** (one Claude tab, a subagent per spec, same branch). The one-tab ways
+  paste and wait for Enter; all stop on open questions or when stuck.
+- **Worktree runs:** the specs go to the page (`onParallel`); `pages/workspace/model/pipelineRuns.ts` queues them, gives
+  each a unique `spec/<slug>` branch (`uniqueBranches`), opens a worktree + Claude tab (`openWorktreeSession(branch, kind,
+  projectId)`), pastes once Claude's own screen is up (`CLAUDE_READY`: a setup script may run first) and sends it, at most
+  `MAX_PARALLEL` (4) at once. Paths in the prompt are the worktree's (`sourceInProject` + note rel); the main checkout's
+  file is only read when not committed yet. A run ends when its turn ends (seen working, then done / idle / stopped),
+  errors, or its tab closes (failed if it never worked); no Claude screen within 5 min fails it. When a finished run's
+  tab closes, its worktree is removed if clean (`toClean`, `removeWorktree`; the branch stays); "Close tabs and clean up"
+  does all finished ones.
 - **Evidence:** checkbox counts come from the index (`ParsedNote.tasks`, outside code; index cache v3). Sessions from the
   app part (T70): `changed` session → note = edited, `session` note → session = mentioned; files = what the editing
   sessions changed. Live status from `useLiveSessions`.

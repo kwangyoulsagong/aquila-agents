@@ -93,7 +93,7 @@ export default function FigmaSettings({
             ))}
           <DialogCheck>
             {profile?.state !== 'connected' && (
-              <Button variant="primary" onClick={() => void login()} title={t('figma.loginHint')}>
+              <Button onClick={() => void login()} title={t('figma.loginHint')}>
                 {pending ? t('figma.saveAndLogin') : t('figma.login')}
               </Button>
             )}

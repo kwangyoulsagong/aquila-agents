@@ -125,6 +125,29 @@ export interface SpecOptions {
   doneKeys?: ReadonlyMap<string, string>;
 }
 
+/** A spec handed to the parallel pipeline: the page opens a worktree (branch from `label`) and a Claude tab. */
+export interface ParallelItem {
+  key: string;
+  /** What the branch is named after (its ID, else its title). */
+  label: string;
+  /** "FE-REQ-030 Login", for the prompt. */
+  specName: string;
+  projectId: string;
+  /** The spec file and its tasks file: absolute, and relative to the project folder (null: outside it). */
+  path: string;
+  tasks?: string;
+  rel: string | null;
+  relTasks?: string | null;
+}
+
+
+/** A parallel run as the board shows it on the card (the page's queue). */
+export interface SpecRun {
+  state: 'queued' | 'starting' | 'running' | 'done' | 'failed';
+  tabId?: string;
+  status?: SessionStatus;
+}
+
 export const STALE_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 

@@ -113,13 +113,25 @@ over half a card. <kbd>↑</kbd>/<kbd>↓</kbd>
   is sent until you press Enter.
 - **Open its neighbourhood:** the [Around view](/en/docs/notes/graph/) with this spec in the middle.
 
-## Pipeline: several specs in order
+## Pipeline: several specs at once
 
 <kbd>⌘</kbd>-click cards (or right-click → **Add to pipeline**) and they get numbers 1, 2, 3 in the order picked. A bar
-above the board shows "Pipeline · 3 specs" and the order (`935 → 936 → 937`); **Run in order** pastes one prompt into one
-Claude tab. Claude finishes each spec — what's left, ticks, tests passing, a commit — before the next, and stops to ask
-when one still has open questions or it gets stuck. ⌘-click again to take one out; **Clear** drops them all. Nothing is
-sent until you press Enter.
+above the board shows "Pipeline · 3 specs" and the order (`935 → 936 → 937`); **Run ⌄** opens a popover to choose how.
+⌘-click again to take one out; **Clear** drops them all.
+
+| How | What happens | Sent |
+|---|---|---|
+| **In order, on one branch** | One Claude tab works each spec on the current branch — what's left, ticks, tests passing, a commit — then the next. The same flow as a project's own pipeline skill going through REQs one by one | When you press Enter |
+| **Split into worktrees** | A `spec/<ID>` worktree and a Claude tab per spec, run at once. Four at a time; the rest start as each finishes. Cards show queued, running, waiting for you, finished | Right away |
+| **At once with subagents** | One Claude tab runs a subagent per spec on the current branch at the same time, then commits per spec and sums up | When you press Enter |
+
+Whichever you pick, it stops to ask when a spec still has open questions or gets stuck.
+
+**Cleaning up worktrees:** close a finished worktree run's tab and its worktree folder is removed when nothing
+uncommitted is in it (the branch and its commits stay). When finished ones pile up, **Close tabs and clean up** on the
+board does them all. A worktree with changes is left alone, and you're told. Each worktree starts from the project's
+default branch, so the prompt says to only read the original when a spec file isn't committed yet, and to make the
+changes in the worktree.
 
 ## Moving a spec
 

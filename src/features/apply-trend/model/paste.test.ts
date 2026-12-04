@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pasteWhenReady, type PasteDeps } from './paste';
+import { CLAUDE_READY, pasteWhenReady, type PasteDeps } from './paste';
 
 const T = { quietMs: 100, maxMs: 1000, trustMs: 5000 };
 
@@ -64,6 +64,29 @@ describe('pasteWhenReady', () => {
     const p = pasteWhenReady('t1', 'steps', tab.deps, T);
     tab.emit('Do you trust the files in this folder?');
     await vi.advanceTimersByTimeAsync(5000);
+    await expect(p).resolves.toBe(false);
+    expect(tab.writes).toEqual([]);
+  });
+});
+
+describe('pasteWhenReady with a ready signal (pipeline runs)', () => {
+  const R = { ...T, ready: CLAUDE_READY };
+  it("doesn't paste into a setup script's quiet spell, only once Claude's screen is up", async () => {
+    const tab = fakeTab();
+    const p = pasteWhenReady('t1', 'go', tab.deps, R);
+    tab.emit('Running setup… npm install');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(tab.writes).toEqual([]);
+    tab.emit('╭──╮ │ > │ ╰──╯  ? for shortcuts');
+    await vi.advanceTimersByTimeAsync(150);
+    expect(tab.writes).toEqual(['\x1b[200~go\x1b[201~']);
+    await expect(p).resolves.toBe(true);
+  });
+  it('gives up (false) when Claude never shows up', async () => {
+    const tab = fakeTab();
+    const p = pasteWhenReady('t1', 'go', tab.deps, R);
+    tab.emit('zsh: command not found: claude');
+    await vi.advanceTimersByTimeAsync(6000);
     await expect(p).resolves.toBe(false);
     expect(tab.writes).toEqual([]);
   });

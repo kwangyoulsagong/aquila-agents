@@ -31,6 +31,7 @@ import { usePowerSaver } from '@/shared/lib/usePowerSaver';
 import { onThemeChange } from '@/shared/lib/theme';
 
 import { readColors } from '../model/colors';
+import type { ParallelItem, SpecRun } from '../model/specs';
 import { sessionRef, sourceName, useGraphData } from '@/entities/note';
 import { LinkSuggestions } from '@/features/link-suggestions';
 import { HandleWithClaude, handleTarget } from '@/features/edit-note';
@@ -86,6 +87,11 @@ export interface KnowledgeGraphPanelProps {
   onOpenNote: (path: string) => void;
   /** T70: "Handle with Claude" on a note / to-do: a Claude tab with the note pasted (the page's). */
   onClaude: (prompt: string, projectId: string | undefined) => void;
+  /** Spec board's parallel pipeline (the page queues the runs) and the runs by spec key. */
+  onParallel?: (items: ParallelItem[]) => void;
+  runs?: ReadonlyMap<string, SpecRun>;
+  finishedRuns?: number;
+  onCleanRuns?: () => void;
   /** T70: a session node resumed in a new tab. */
   onResumed: (r: HistoryResumeResult) => void;
   onError: (message: string) => void;
@@ -174,6 +180,10 @@ export default function KnowledgeGraphPanel({
   onSources,
   onOpenNote,
   onClaude,
+  onParallel,
+  runs,
+  finishedRuns,
+  onCleanRuns,
   onResumed,
   onError,
   sessions,
@@ -566,6 +576,18 @@ export default function KnowledgeGraphPanel({
     [owners, projects, sources],
   );
   const projectOfSource = useCallback((sourceId: string) => owners.get(sourceId), [owners]);
+  /** A source's folder inside its project (`requirements`, '' at the root), both paths as stored (`~/…`). */
+  const sourceInProject = useCallback(
+    (sourceId: string): string | null => {
+      const p = projects.find((x) => x.id === owners.get(sourceId));
+      const src = sources.find((x) => x.id === sourceId);
+      if (!p || !src) return null;
+      const root = p.path.replace(/\/+$/, '');
+      const dir = src.path.replace(/\/+$/, '');
+      return dir === root ? '' : dir.startsWith(`${root}/`) ? dir.slice(root.length + 1) : null;
+    },
+    [owners, projects, sources],
+  );
   // The board ignores the map's filters (time, tag, kinds, strength): only the project scope narrows it, else a
   // "this week" filter would drop older specs and hiding sessions would change every flag.
   const boardView = useMemo(
@@ -948,6 +970,11 @@ export default function KnowledgeGraphPanel({
             {...(onShowSession ? { onShowSession } : {})}
             onResume={resume}
             onClaude={onClaude}
+            {...(onParallel ? { onParallel } : {})}
+            sourceInProject={sourceInProject}
+            {...(finishedRuns ? { finishedRuns } : {})}
+            {...(onCleanRuns ? { onCleanRuns } : {})}
+            {...(runs ? { runs } : {})}
             onNeighbours={recentre}
             onError={onError}
           />

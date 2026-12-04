@@ -298,7 +298,7 @@ export default function ProjectSettingsDialog({
               />
             </Field>
             {renderFigma && (
-              <DialogGroup ref={figmaRef}>
+              <DialogGroup ref={figmaRef} title={t('settings.integrations')}>
                 {renderFigma({
                   projectId: project.id,
                   enabled: form.figma,

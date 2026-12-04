@@ -366,6 +366,8 @@ body {
 }
 .c-toolbar > * { -webkit-app-region: no-drag; }
 .c-tabbar__add { flex: none; align-self: center; margin-left: var(--space-inline-xs); }
+/* ⌄ right after +: new tab kinds, split, past sessions — what was only on a right-click or a shortcut. */
+.c-tabbar__menu { margin-left: 0; color: var(--color-text-secondary); }
 /* Tabs out of view: "⌄ N" pinned at the bar's right end (a menu of them), the tabs fading out under its edge. */
 .c-tabbar__more {
   position: sticky; right: 0; flex: none; align-self: center; margin: var(--space-inline-sm) 0 0 auto;
@@ -673,6 +675,27 @@ body {
 }
 .c-dialog__form { display: flex; flex-direction: column; gap: var(--space-inset-md); }
 .c-dialog__group { display: flex; flex-direction: column; gap: var(--space-inset-md); }
+/* A titled section of a long form: boxed so it reads as its own place (Integrations in project settings). */
+.c-dialog__group[data-section] {
+  padding: var(--space-inset-md); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control);
+  background: var(--color-bg-canvas); scroll-margin: var(--space-stack-md);
+}
+.c-choice { position: relative; display: inline-flex; }
+/* A popover of a few choices under its trigger: title + one line each (spec board "Run…"). */
+.c-choice__menu {
+  position: absolute; top: calc(100% + var(--space-inline-xs)); left: 0; z-index: 10; width: var(--size-choice);
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-inline-xs);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  animation: c-fade-up var(--motion-fast) var(--motion-ease) both;
+}
+.c-choice__item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--space-inline-sm) var(--space-inset-sm);
+  border: 0; border-radius: var(--radius-control); background: none; color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer;
+}
+.c-choice__item:hover, .c-choice__item:focus-visible { background: var(--color-bg-hover); outline: none; }
+.c-choice__title { font-size: var(--font-size-label); font-weight: 500; }
+.c-choice__desc { font-size: var(--font-size-caption); color: var(--color-text-secondary); line-height: 1.4; }
+.c-dialog__group-title { margin: 0; font-size: var(--font-size-label); font-weight: 600; color: var(--color-text-primary); }
 .c-dialog__check { display: flex; align-items: center; gap: var(--space-inline-sm); }
 .c-dialog--wide { width: var(--size-dialog-wide); }
 /* Long forms scroll inside the body; title and actions stay put. */

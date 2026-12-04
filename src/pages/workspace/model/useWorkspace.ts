@@ -141,13 +141,21 @@ export function useWorkspace() {
     [activeProjectId, placeInFocused],
   );
 
-  /** `kind` in the worktree of `branch` (created or reused by main). Throws so the dialog can show git's error. */
+  /**
+   * `kind` in the worktree of `branch` (created or reused by main), in the selected project or `projectId` (the spec
+   * board's parallel pipeline). Resolves with the tab's id; throws so the dialog can show git's error.
+   */
   const openWorktreeSession = useCallback(
-    async (branch: string, kind: SessionKind = 'claude') => {
-      if (!activeProjectId) return;
-      const s = await api.createWorktreeSession(activeProjectId, branch, kind);
+    async (
+      branch: string,
+      kind: SessionKind = 'claude',
+      projectId: string | null = activeProjectId,
+    ): Promise<string | undefined> => {
+      if (!projectId) return undefined;
+      const s = await api.createWorktreeSession(projectId, branch, kind);
       setSessions((list) => [...list, { ...s, status: 'idle' }]);
       placeInFocused(s.id);
+      return s.id;
     },
     [activeProjectId, placeInFocused],
   );
