@@ -468,6 +468,16 @@ body {
 /* The title gives way too (a long note name), so the actions — close above all — never leave the panel. */
 .c-panel__head > span:first-child { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .c-panel__actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-inline-xs); }
+/* A head with many tools (the note editor) puts them in `__tools` and adds a `__more` (⋯) button: when the head is
+   narrow the tools fold into that one menu, so the title and the window buttons (full, close) never leave the panel.
+   Raw breakpoint: custom properties can't be used in a container query (see DESIGN-SYSTEM.md). */
+.c-panel__head:has(> .c-panel__actions > .c-panel__tools) { container: panelhead / inline-size; }
+.c-panel__tools { display: flex; align-items: center; gap: var(--space-inline-xs); }
+.c-panel__more { display: none; }
+@container panelhead (width < 640px) {
+  .c-panel__tools { display: none; }
+  .c-panel__more { display: inline-flex; }
+}
 .c-panel__section { padding: var(--space-inset-sm) 0; border-bottom: 1px solid var(--color-border-subtle); }
 .c-panel__note { padding: var(--space-inset-sm) var(--space-inset-md); font-size: var(--font-size-caption); color: var(--color-text-tertiary); }
 /* Wider panel for side-by-side diffs; never more than half the window. */

@@ -10,7 +10,7 @@ import {
   NoteEditor,
   ResizeHandle,
 } from '@design-system/react';
-import { api, type GraphSnapshot, type GraphStatus } from '@/shared/api';
+import { api, type ContextMenuItem, type GraphSnapshot, type GraphStatus } from '@/shared/api';
 import { useT } from '@/shared/i18n';
 import { usePanelWidth } from '@/shared/lib/usePanelWidth';
 import { acceleratorLabel, detectPlatform } from '@/shared/lib/shortcuts';
@@ -18,7 +18,7 @@ import { DiffView } from '@/entities/diff';
 import { useGraphData } from '@/entities/note';
 import { linkOptions, linksTo, nodeOfPath, outline, resolveLink, type LinkedNote } from '../model/links';
 import { lineDiff } from '../model/lineDiff';
-import { RefineButton, RefineTop } from './RefineBar';
+import { RefineButton, RefineTop, refineMenu, runRefineItem } from './RefineBar';
 import { TemplateButton, TemplateTop, useTemplates } from './TemplateBar';
 import { useEditorMenu } from './useEditorMenu';
 import { useRefine } from './useRefine';
@@ -32,7 +32,7 @@ import {
   writeReading,
 } from '../model/readingMode';
 import { useNoteEditor } from './useNoteEditor';
-import { HandleWithClaude } from './HandleWithClaude';
+import { HandleWithClaude, handleWithClaude } from './HandleWithClaude';
 
 export interface NoteEditorPanelProps {
   /** Absolute path of the note (a `.md` in an enabled source); null = no note (T83: the explorer alone). */
@@ -221,6 +221,46 @@ export default function NoteEditorPanel({
           ? t('note.saveFailed')
           : t('note.saved');
 
+  // A narrow head folds the tools into "⋯" (the CSS decides when): the same actions in one native menu, so the
+  // title and the window buttons (full, close) always keep their place.
+  const editable = !!notePath && !!ed.file && !ed.file.readOnly;
+  const openMore = async () => {
+    const make: ContextMenuItem[] = [
+      ...(editable
+        ? [
+            { label: t('note.ai'), enabled: !refine.busy, submenu: refineMenu(t, 'both') },
+            { id: 'more:tpl', label: t('note.tpl') },
+          ]
+        : []),
+      ...(onClaude && ed.file ? [{ id: 'more:claude', label: t('note.handle') }] : []),
+    ];
+    const view: ContextMenuItem[] = [
+      ...(renderExplorer ? [{ id: 'more:files', label: t('explorer.toggle'), checked: showExplorer }] : []),
+      ...(notePath
+        ? [
+            {
+              id: 'more:read',
+              label: t('note.read'),
+              checked: readingOn,
+              accelerator: READING_ACCELERATOR,
+            },
+            { id: 'more:side', label: t('note.side'), checked: side },
+            { id: 'more:open', label: t('note.openDefault') },
+          ]
+        : []),
+    ];
+    const id = await api.showContextMenu(
+      make.length && view.length ? [...make, { separator: true }, ...view] : [...make, ...view],
+    );
+    if (runRefineItem(refine, id)) return;
+    if (id === 'more:tpl') void tpl.openMenu(t);
+    else if (id === 'more:claude' && onClaude) void handleWithClaude(t, { notePath: path, onClaude });
+    else if (id === 'more:files') setExplorer(!showExplorer);
+    else if (id === 'more:read') toggleReading();
+    else if (id === 'more:side') setSide(!side);
+    else if (id === 'more:open') void api.graphOpenNote(path);
+  };
+
   let banner = null;
   if (conflict?.kind === 'changed')
     banner = (
@@ -310,52 +350,66 @@ export default function NoteEditorPanel({
           </span>
         )}
         <div className="c-panel__actions">
-          {renderActions?.()}
-          {notePath && ed.file && !ed.file.readOnly && <RefineButton refine={refine} t={t} />}
-          {notePath && ed.file && !ed.file.readOnly && <TemplateButton tpl={tpl} t={t} />}
-          {onClaude && ed.file && <HandleWithClaude notePath={path} onClaude={onClaude} />}
-          {renderExplorer && (
+          <div className="c-panel__tools">
+            {renderActions?.()}
+            {notePath && ed.file && !ed.file.readOnly && <RefineButton refine={refine} t={t} />}
+            {notePath && ed.file && !ed.file.readOnly && <TemplateButton tpl={tpl} t={t} />}
+            {onClaude && ed.file && <HandleWithClaude notePath={path} onClaude={onClaude} />}
+            {renderExplorer && (
+              <Button
+                variant="ghost"
+                icon
+                aria-pressed={showExplorer}
+                onClick={() => setExplorer(!showExplorer)}
+                title={t('explorer.toggle')}
+                aria-label={t('explorer.toggle')}
+              >
+                ▤
+              </Button>
+            )}
+            {notePath && (
+              <>
+                <Button
+                  variant="ghost"
+                  aria-pressed={readingOn}
+                  onClick={toggleReading}
+                  title={`${t('note.readTitle')} (${acceleratorLabel(READING_ACCELERATOR)})`}
+                >
+                  {t('note.read')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  icon
+                  aria-pressed={side}
+                  onClick={() => setSide(!side)}
+                  title={t('note.side')}
+                  aria-label={t('note.side')}
+                >
+                  ☰
+                </Button>
+                <Button
+                  variant="ghost"
+                  icon
+                  onClick={() => void api.graphOpenNote(path)}
+                  title={t('note.openDefault')}
+                  aria-label={t('note.openDefault')}
+                >
+                  ↗
+                </Button>
+              </>
+            )}
+          </div>
+          {(notePath || renderExplorer) && (
             <Button
               variant="ghost"
               icon
-              aria-pressed={showExplorer}
-              onClick={() => setExplorer(!showExplorer)}
-              title={t('explorer.toggle')}
-              aria-label={t('explorer.toggle')}
+              className="c-panel__more"
+              onClick={() => void openMore()}
+              title={t('action.more')}
+              aria-label={t('action.more')}
             >
-              ▤
+              ⋯
             </Button>
-          )}
-          {notePath && (
-            <>
-              <Button
-                variant="ghost"
-                aria-pressed={readingOn}
-                onClick={toggleReading}
-                title={`${t('note.readTitle')} (${acceleratorLabel(READING_ACCELERATOR)})`}
-              >
-                {t('note.read')}
-              </Button>
-              <Button
-                variant="ghost"
-                icon
-                aria-pressed={side}
-                onClick={() => setSide(!side)}
-                title={t('note.side')}
-                aria-label={t('note.side')}
-              >
-                ☰
-              </Button>
-              <Button
-                variant="ghost"
-                icon
-                onClick={() => void api.graphOpenNote(path)}
-                title={t('note.openDefault')}
-                aria-label={t('note.openDefault')}
-              >
-                ↗
-              </Button>
-            </>
           )}
           <Button
             variant="ghost"

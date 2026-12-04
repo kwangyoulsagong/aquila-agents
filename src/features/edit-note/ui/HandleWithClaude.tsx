@@ -1,6 +1,6 @@
 import { Button } from '@design-system/react';
 import { api } from '@/shared/api';
-import { useT } from '@/shared/i18n';
+import { useT, type Translate } from '@/shared/i18n';
 import { handlePrompt } from '../model/handle';
 
 export interface HandleWithClaudeProps {
@@ -17,14 +17,20 @@ export interface HandleWithClaudeProps {
  */
 export function HandleWithClaude({ notePath, todo, onClaude }: HandleWithClaudeProps) {
   const t = useT();
-  const run = async () => {
-    const intro = todo ? t('note.handle.todo', { todo }) : t('note.handle.note');
-    const projectId = await api.noteProject(notePath).catch(() => null);
-    onClaude(handlePrompt(intro, notePath), projectId ?? undefined);
-  };
   return (
-    <Button variant="ghost" onClick={() => void run()} title={t('note.handle.hint')}>
+    <Button
+      variant="ghost"
+      onClick={() => void handleWithClaude(t, { notePath, todo, onClaude })}
+      title={t('note.handle.hint')}
+    >
       {t('note.handle')}
     </Button>
   );
+}
+
+/** What the button does, for callers that offer it elsewhere (the editor head's "⋯" menu when narrow). */
+export async function handleWithClaude(t: Translate, { notePath, todo, onClaude }: HandleWithClaudeProps) {
+  const intro = todo ? t('note.handle.todo', { todo }) : t('note.handle.note');
+  const projectId = await api.noteProject(notePath).catch(() => null);
+  onClaude(handlePrompt(intro, notePath), projectId ?? undefined);
 }

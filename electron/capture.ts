@@ -226,7 +226,7 @@ export async function runCapture(
     );
   };
   const closeNote = async () => {
-    await js(`document.querySelector('${NOTE_ASIDE} .c-panel__actions button:last-child')?.click()`);
+    await js(`document.querySelector('${NOTE_ASIDE} .c-panel__actions > button:last-child')?.click()`);
     await waitFor(`!document.querySelector('${NOTE_ASIDE}')`, 3000);
     await wait(200);
   };
