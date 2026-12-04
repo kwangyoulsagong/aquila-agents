@@ -1148,7 +1148,9 @@ only what's needed, nothing tailored to one team's repo. Bug review + perf check
   8. "Compare with app" in the spec detail when it has a Figma link: an editable prompt (the link, the app's address
      from the preview if known) pasted into a Claude tab, reusing the Figma chips' Claude-in-Chrome wording; no dev URL
      or browser tool assumed.
-- [ ] **Prune the reports:** delete the dropped proposals from the three reports above, keep the findings and sources.
+- [x] **Prune the reports:** done — the design table is now the six steps that shipped (T85 numbering); the Figma
+  table keeps 1–2; the UX table keeps each dropped row's finding with its fix removed ("제외"). Diagnoses, flows and
+  sources are untouched. Was: delete the dropped proposals from the three reports above, keep the findings and sources.
   Dropped: Lucide icons, merging the three chrome bands, Pretendard, panel-head hierarchy; Figma evidence view,
   verification status, MCP call counter, requirements from a design, Figma Specs as a source; leftover UX items (panel
   buttons, explorer head, account switch placement, a smaller usage block, Specs / Graph naming).
