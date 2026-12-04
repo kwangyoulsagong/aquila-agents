@@ -238,7 +238,9 @@ export async function runCapture(
     ipcMain.removeHandler(IPC.uiContextMenu);
     ipcMain.handle(IPC.uiContextMenu, () => {
       ipcMain.removeHandler(IPC.uiContextMenu);
-      ipcMain.handle(IPC.uiContextMenu, (e, items) => showContextMenu(BrowserWindow.fromWebContents(e.sender), items));
+      ipcMain.handle(IPC.uiContextMenu, (e, items) =>
+        showContextMenu(BrowserWindow.fromWebContents(e.sender), items),
+      );
       return id;
     });
   };
@@ -708,17 +710,60 @@ export async function runCapture(
         await js(`document.querySelector('aside .c-spec-flag')?.click()`);
         await waitFor(`!!document.querySelector('aside .c-spec-detail')`);
         await wait(1800);
-        await js(`[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.textContent.includes('FE-REQ-030'))?.click()`);
+        await js(
+          `[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.textContent.includes('FE-REQ-030'))?.click()`,
+        );
         await wait(1500);
         // Back to the board (a side panel is too narrow for the detail beside it), then ⌘-click two cards: the
         // pipeline bar and their order numbers are the last frame.
         await js(`document.querySelector('aside .c-spec-detail__close')?.click()`);
         await wait(700);
-        await js(`[...document.querySelectorAll('aside .c-spec-card')].slice(0, 2).forEach((c) => c.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true })))`);
+        await js(
+          `[...document.querySelectorAll('aside .c-spec-card')].slice(0, 2).forEach((c) => c.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true })))`,
+        );
         await waitFor(`!!document.querySelector('aside .c-spec-card[data-picked]')`);
         await wait(1200);
       },
       after: async () => {
+        await press('N', ['meta', 'shift'], 400);
+        await js(`localStorage.removeItem('aquila.graph.project')`);
+      },
+    },
+    {
+      // T85 (What's new 1.7, not a guide item of its own): the report's Figma link is a chip on FE-REQ-030's card;
+      // its detail offers "Compare with app", which the pointer rests on.
+      id: 'specFigma',
+      rect: FULL,
+      ms: 4500,
+      stage: async () => {
+        await js(`localStorage.setItem('aquila.graph.project', '*')`);
+        await press('N', ['meta', 'shift'], 400);
+        await waitFor(`!!document.querySelector('aside .c-spec-card .c-spec-card__figma')`, 20_000);
+        await js(
+          `[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.querySelector('.c-spec-card__figma'))?.scrollIntoView({ block: 'center' })`,
+        );
+        await wait(600);
+      },
+      act: async () => {
+        const chip = await center('aside .c-spec-card__figma');
+        if (chip) mouse('mouseMove', chip.x, chip.y);
+        await wait(1400);
+        await js(
+          `[...document.querySelectorAll('aside .c-spec-card')].find((c) => c.querySelector('.c-spec-card__figma'))?.click()`,
+        );
+        const compare = `[...document.querySelectorAll('aside .c-spec-detail button')].find((b) => b.textContent.trim() === ${JSON.stringify(t('spec.figmaCompare'))})`;
+        await waitFor(`!!${compare}`);
+        await js(`${compare}.scrollIntoView({ block: 'nearest' })`);
+        await wait(500);
+        const at = await js<{ x: number; y: number } | null>(`(() => {
+          const r = ${compare}?.getBoundingClientRect();
+          return r ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null;
+        })()`);
+        if (at) mouse('mouseMove', at.x, at.y);
+        await wait(1500);
+      },
+      after: async () => {
+        await js(`document.querySelector('aside .c-spec-detail__close')?.click()`);
         await press('N', ['meta', 'shift'], 400);
         await js(`localStorage.removeItem('aquila.graph.project')`);
       },
@@ -955,7 +1000,9 @@ export async function runCapture(
       after: async () => {
         await click(`${NOTE_ASIDE} .c-editor__ask button`, t('note.ai.undo'));
         await wait(200);
-        await js(`document.querySelector('${NOTE_ASIDE} .c-editor__ask textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+        await js(
+          `document.querySelector('${NOTE_ASIDE} .c-editor__ask textarea')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+        );
         await wait(200);
         await closeNote();
       },
@@ -979,7 +1026,8 @@ export async function runCapture(
         await press('Enter', [], 1200);
         await openNote(draftTitle);
         await wait(700);
-        const id = await js<string>(`window.aquila.vaultNoteInfo(${JSON.stringify(notePath('specs/login/FE-REQ-036.md'))})
+        const id =
+          await js<string>(`window.aquila.vaultNoteInfo(${JSON.stringify(notePath('specs/login/FE-REQ-036.md'))})
           .then((i) => i?.templates.find((x) => x.name === ${JSON.stringify(tplName)})?.id ?? '')`);
         menuPicks(`tpl:${id}`);
         await click(`${NOTE_ASIDE} .c-panel__actions button`, t('note.tpl'));
@@ -1023,7 +1071,10 @@ export async function runCapture(
         })()`);
         await wait(700);
         await click('.c-modal[open] button', t('vault.save'));
-        await waitFor(`[...document.querySelectorAll('.c-modal[open] button')].some((b) => b.textContent.trim() === ${JSON.stringify(lang === 'ko' ? '로그인 보드' : 'Login board')})`, 8000);
+        await waitFor(
+          `[...document.querySelectorAll('.c-modal[open] button')].some((b) => b.textContent.trim() === ${JSON.stringify(lang === 'ko' ? '로그인 보드' : 'Login board')})`,
+          8000,
+        );
         await wait(700);
         await click('.c-modal[open] button', lang === 'ko' ? '로그인 보드' : 'Login board');
         await wait(2200);
@@ -1045,7 +1096,10 @@ export async function runCapture(
           path.join(dir, 'manifest.json'),
           JSON.stringify({
             name: lang === 'ko' ? '집중 타이머' : 'Focus timer',
-            description: lang === 'ko' ? '25분 집중, 답을 기다리는 탭이 생기면 멈춰요' : '25-minute focus; pauses when a tab waits for you',
+            description:
+              lang === 'ko'
+                ? '25분 집중, 답을 기다리는 탭이 생기면 멈춰요'
+                : '25-minute focus; pauses when a tab waits for you',
             glyph: '◷',
             permissions: ['sessions:status', 'storage'],
             commands: [{ id: 'start', title: lang === 'ko' ? '시작' : 'Start' }],
@@ -1168,7 +1222,12 @@ export async function runCapture(
         write(`${base}.webp`, await encodeStill(encoder, shot.png), CAPTURE_BUDGET.maxStillBytes);
         fs.rmSync(path.join(outDir, `${base}.webm`), { force: true }); // was a loop before
         if (shot.hd) {
-          write(`${base}.webp`, await encodeStill(encoder, shot.hd, HD_STILL_QUALITY), HD_BUDGET.maxStillBytes, HD_DIR);
+          write(
+            `${base}.webp`,
+            await encodeStill(encoder, shot.hd, HD_STILL_QUALITY),
+            HD_BUDGET.maxStillBytes,
+            HD_DIR,
+          );
           fs.rmSync(path.join(HD_DIR, `${base}.webm`), { force: true });
         }
       } else {
@@ -1183,9 +1242,19 @@ export async function runCapture(
         write(`${base}.webp`, poster, CAPTURE_BUDGET.maxStillBytes);
         if (HD_DIR) {
           const hdFrames = frames.map((f) => ({ t: f.t, png: f.hd! }));
-          write(`${base}.webm`, await encodeClip(encoder, hdFrames, HD, HD_VIDEO_KBPS), HD_BUDGET.maxVideoBytes, HD_DIR);
+          write(
+            `${base}.webm`,
+            await encodeClip(encoder, hdFrames, HD, HD_VIDEO_KBPS),
+            HD_BUDGET.maxVideoBytes,
+            HD_DIR,
+          );
           const p = s.poster === 'first' ? hdFrames[0] : hdFrames[hdFrames.length - 1];
-          write(`${base}.webp`, await encodeStill(encoder, p.png, HD_STILL_QUALITY), HD_BUDGET.maxStillBytes, HD_DIR);
+          write(
+            `${base}.webp`,
+            await encodeStill(encoder, p.png, HD_STILL_QUALITY),
+            HD_BUDGET.maxStillBytes,
+            HD_DIR,
+          );
         }
         console.log(`[capture] ${s.id}: ${frames.length} frames in ${ms} ms`);
       }

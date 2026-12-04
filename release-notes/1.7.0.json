@@ -26,7 +26,8 @@
       }
     },
     {
-      "guideId": "figma",
+      "guideId": "specs",
+      "media": "specFigma",
       "title": {
         "ko": "스펙 카드의 Figma",
         "en": "Figma on spec cards"
