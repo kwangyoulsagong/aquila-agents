@@ -1138,7 +1138,11 @@ only what's needed, nothing tailored to one team's repo. Bug review + perf check
      as an inset 1px focus ring.
   5. One focus style (`:focus-visible` only; first run's Start shows two rings).
   6. The usage gauge shows "—" instead of "0" when it doesn't know.
-- [ ] **Figma PR:**
+- [x] **Figma PR:** done — the index keeps each note's first figma.com file link (`GraphNode.figma`, from the URLs
+  it already stored: no re-parse); a card takes the spec's, else a document's. The detail has "Compare with app" (app
+  address: the preview's remembered one, else the first server the project's terminals printed) and "Figma".
+  _Left over: links inside code blocks aren't read; the chip isn't keyboard-reachable on the card (the detail's
+  Figma button is)._
   7. Find any figma.com link anywhere in a spec (file, frame, FigJam, Specs; no key name or count assumed) and show a
      small "Figma" chip on the card that opens it — the board shows which specs have a design.
   8. "Compare with app" in the spec detail when it has a Figma link: an editable prompt (the link, the app's address

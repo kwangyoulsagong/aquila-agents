@@ -769,6 +769,8 @@ export interface GraphNode {
   questions?: number;
   /** Notes (spec board): body fingerprint without frontmatter or tick marks (a spec edited after it was done). */
   bodyKey?: string;
+  /** Notes (spec board, T85): the first figma.com file link in it (design, FigJam, Specs…), as written. */
+  figma?: string;
 }
 
 /**

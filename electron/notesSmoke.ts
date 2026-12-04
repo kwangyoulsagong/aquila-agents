@@ -25,7 +25,7 @@ const FENCE = '`'.repeat(3);
 const FIXTURES: Record<string, string> = {
   // Spec board: every box ticked but still in progress (flagged), its report bundled; a done spec gives the folder.
   'specs/in-progress/SB-001 Board smoke.md': '---\nid: SB-001\n---\n# SB-001 Board smoke\n\n- [x] one\n- [x] two\n',
-  'reports/SB-001 report.md': '# SB-001 report\n\nShipped.\n',
+  'reports/SB-001 report.md': '# SB-001 report\n\nShipped. Design: https://www.figma.com/design/SmOkE123/Board?node-id=1-2\n',
   'specs/done/SB-000 Shipped.md': '# SB-000 Shipped\n',
   'blocks.md': CRLF([
     '# Blocks smoke',
@@ -845,7 +845,12 @@ async function checkSpecs(c: Ctx): Promise<string | null> {
   if (!flagged) return 'specs: SB-001 (all ticked, in progress) is not in "Needs a look"';
   if (!(await c.js<boolean>(`${card}.textContent.includes(${JSON.stringify(c.t('spec.docs', { n: '2' }))})`)))
     return 'specs: the SB-001 report did not fold into its card';
+  // T85: the report's Figma link shows as a chip on the card, and the detail offers "Compare with app".
+  if (!(await c.js<boolean>(`!!${card}.querySelector('.c-spec-card__figma')`)))
+    return "specs: the report's Figma link shows no Figma chip on the card";
   await c.js(`${card}.click()`);
+  const compare = `[...document.querySelectorAll('aside .c-spec-detail button')].some((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.figmaCompare'))})`;
+  if (!(await c.until(compare, 3000))) return 'specs: the detail has no "Compare with app" for a spec with a Figma link';
   const fix = `[...document.querySelectorAll('aside .c-spec-detail .c-spec-alert button')].find((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.moveTo.done'))})`;
   if (!(await c.until(`!!${fix}`, 3000))) return 'specs: the detail has no "Move to Done" fix';
   const shot = await c.shot('specs');
@@ -859,7 +864,7 @@ async function checkSpecs(c: Ctx): Promise<string | null> {
     return 'specs: Undo did not move it back';
   c.h.press(c.win, 'N', ['meta', 'shift']);
   await wait(300);
-  console.log(`[smoke] specs: board, SB-001 flagged with its report bundled, Move to Done → specs/done → Undo, screenshot: ${shot}`);
+  console.log(`[smoke] specs: board, SB-001 flagged with its report bundled, Figma chip + Compare with app, Move to Done → specs/done → Undo, screenshot: ${shot}`);
   return null;
 }
 /** T83: a second throwaway source with nested folders, a `newNotes` template and a note linking to a spec. */

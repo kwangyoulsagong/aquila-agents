@@ -1738,6 +1738,13 @@ body {
 @keyframes c-spec-drawer { from { transform: translateX(var(--space-stack-md)); opacity: 0; } }
 .c-spec-card__project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-spec-card__docs { margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge); background: var(--color-bg-hover); }
+.c-spec-card__figma {
+  margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge);
+  background: var(--color-bg-hover); color: var(--color-text-primary); cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.c-spec-card__figma:hover { background: var(--color-bg-pressed); }
+.c-spec-card__figma + .c-spec-card__docs { margin-left: 0; }
 .c-spec-card__title { font-size: var(--font-size-body); font-weight: 500; line-height: 1.35; }
 .c-spec-card__next {
   font: var(--font-size-caption) var(--font-family-mono); color: var(--color-text-secondary);

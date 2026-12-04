@@ -1,4 +1,11 @@
-import { useEffect, useRef, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Dot, type DotStatus } from './Dot';
 
 /** How loud a spec flag is: a contradiction · something to finish · a reminder. */
@@ -32,6 +39,7 @@ export function SpecCard({
   compact,
   cardKey,
   pipeline,
+  figma,
   onOpen,
   onPick,
   onContextMenu,
@@ -59,6 +67,11 @@ export function SpecCard({
   cardKey?: string;
   /** Its place in the pipeline being picked (1, 2, 3…): a number in its corner and an accent border. */
   pipeline?: number;
+  /**
+   * The spec has a design: a small "Figma" chip in the head that opens it. Not a button (the card is one): a click on
+   * it opens the link instead of the card; the detail has the keyboard way.
+   */
+  figma?: { label: string; title: string; onOpen: () => void };
   onOpen: () => void;
   /** ⌘-click or ⇧-click: add it to the pipeline or take it out (instead of opening it). */
   onPick?: () => void;
@@ -85,11 +98,23 @@ export function SpecCard({
       onDragEnd={onDragEnd}
       onKeyDown={onKeyDown}
     >
-      {(specId || project || docs || pipeline) && (
+      {(specId || project || docs || pipeline || figma) && (
         <span className="c-spec-card__head">
           {pipeline ? <span className="c-spec-card__order">{pipeline}</span> : null}
           {specId && <span className="c-spec-card__id">{specId}</span>}
           {project && <span className="c-spec-card__project">{project}</span>}
+          {figma && (
+            <span
+              className="c-spec-card__figma"
+              title={figma.title}
+              onClick={(e) => {
+                e.stopPropagation();
+                figma.onOpen();
+              }}
+            >
+              {figma.label}
+            </span>
+          )}
           {docs && <span className="c-spec-card__docs">{docs}</span>}
         </span>
       )}

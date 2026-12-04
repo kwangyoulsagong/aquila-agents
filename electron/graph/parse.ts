@@ -118,6 +118,15 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
+// A figma.com link to a file of any kind (design, FigJam, Slides, Make, Specs, prototype…): `/<kind>/<key>`, nothing
+// assumed about the kind or the key's name. Marketing pages (`/pricing`) have no key segment.
+const FIGMA = /^https:\/\/(?:www\.)?figma\.com\/[a-z-]+\/[A-Za-z0-9]{6,}(?:[/?]|$)/;
+
+/** The first Figma file link among a note's (normalized) links, as found: what its spec card opens. */
+export function figmaLink(urls: readonly string[]): string | undefined {
+  return urls.find((u) => FIGMA.test(u));
+}
+
 const unquote = (s: string): string => {
   const t = s.trim();
   return /^(["']).*\1$/.test(t) ? t.slice(1, -1) : t;

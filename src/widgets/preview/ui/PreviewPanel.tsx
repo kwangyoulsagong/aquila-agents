@@ -9,6 +9,7 @@ import {
   type Session,
 } from '@/shared/api';
 import { sessionTitle, useT } from '@/shared/i18n';
+import { previewUrlKey } from '@/shared/lib/previewAddress';
 import { usePanelWidth } from '@/shared/lib/usePanelWidth';
 import { pathsInput } from '@/features/terminal-helpers';
 import { parseFigmaLink } from '@/features/figma';
@@ -131,9 +132,7 @@ export default function PreviewPanel({
   // Parallel worktrees run their own servers: the address list and the remembered address follow the focused tab.
   const worktree = session?.projectId === project.id ? session.worktree : undefined;
   const { urls: targets, preferred } = useTargets(project.id, worktree?.path);
-  const [url, setUrl] = useStored(
-    worktree ? `aquila.preview.url.${project.id}@${worktree.path}` : `aquila.preview.url.${project.id}`,
-  );
+  const [url, setUrl] = useStored(previewUrlKey(project.id, worktree?.path));
   useEffect(() => {
     if (!request) return;
     setUrl(request.url);
