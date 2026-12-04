@@ -365,7 +365,8 @@ export function movedPath(rel: string, moves: readonly { from: string; to: strin
 
 /**
  * Sources of a project (same rule as the graph, T73): the sources inside its folder whose most specific project
- * is this one. Paths as stored (`~/…` or absolute).
+ * is this one, outermost first — the repo root before a sub-folder the user added (`SALT` before `SALT/requirements`),
+ * so the explorer opens on the whole repo. Paths as stored (`~/…` or absolute).
  */
 export function projectSourceIds(
   sources: readonly { id: string; path: string }[],
@@ -384,5 +385,6 @@ export function projectSourceIds(
         .sort((a, b) => b.path.length - a.path.length)[0];
       return owner?.id === projectId;
     })
+    .sort((a, b) => a.path.replace(/\/+$/, '').length - b.path.replace(/\/+$/, '').length)
     .map((s) => s.id);
 }
