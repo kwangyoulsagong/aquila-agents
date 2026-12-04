@@ -71,6 +71,22 @@ describe('buildSpecs', () => {
     expect(login.hasReport).toBe(true);
   });
 
+  it('a Figma link in the spec, else in one of its documents, goes on the card', () => {
+    const own = note('specs/todo/FE-1.md', {
+      refIds: ['FE-1'],
+      figma: 'https://www.figma.com/design/A1b2C3/x',
+    });
+    const viaDoc = note('specs/todo/FE-2.md', { refIds: ['FE-2'] });
+    const doc = note('reports/FE-2-design.md', {
+      refIds: ['FE-2'],
+      figma: 'https://www.figma.com/board/Q1w2E3/y',
+    });
+    const none = note('specs/todo/FE-3.md', { refIds: ['FE-3'] });
+    const d = buildSpecs([own, viaDoc, doc, none], [], { now: NOW });
+    const by = (id: string) => d.specs.find((s) => s.specId === id)?.figma;
+    expect([by('FE-1'), by('FE-2'), by('FE-3')]).toEqual([own.figma, doc.figma, undefined]);
+  });
+
   it('links sessions (edited vs mentioned) and the files the editors changed', () => {
     const spec = note('specs/in-progress/FE-1.md', { refIds: ['FE-1'], tasks: { done: 1, total: 3 } });
     const a = session('a', NOW - 2 * DAY);
@@ -133,7 +149,10 @@ describe('buildSpecs', () => {
     const spec = note('specs/done/FE-9.md', { refIds: ['FE-9'], tasks: { done: 1, total: 2 } });
     const s = session('s9');
     const live = new Map([[s.id, { tabId: 't', status: 'waiting' as const }]]);
-    expect(buildSpecs([spec, s], [sent(spec.id, s.id)], { now: NOW, live }).specs[0]!.flags).toEqual(['waiting', 'doneOpen']);
+    expect(buildSpecs([spec, s], [sent(spec.id, s.id)], { now: NOW, live }).specs[0]!.flags).toEqual([
+      'waiting',
+      'doneOpen',
+    ]);
   });
 
   it('two specs with one ID are both flagged', () => {
@@ -171,7 +190,11 @@ describe('openTasks', () => {
 });
 
 describe('evidence', () => {
-  const spec = note('specs/done/FE-10.md', { refIds: ['FE-10'], tasks: { done: 2, total: 2 }, bodyKey: 'b2' });
+  const spec = note('specs/done/FE-10.md', {
+    refIds: ['FE-10'],
+    tasks: { done: 2, total: 2 },
+    bodyKey: 'b2',
+  });
   const s = session('s10');
   const edges = [changed(s.id, spec.id)];
   const commit = { projectId: 'p', sha: 'abc', at: NOW, subject: 'feat: FE-10', ids: ['FE-10'] };
@@ -181,13 +204,19 @@ describe('evidence', () => {
     const d = buildSpecs([spec, s], edges, { now: NOW, commits: [commit], projectOf: () => 'p' });
     expect(d.specs[0]!.commits).toEqual([commit]);
     expect(d.specs[0]!.flags).not.toContain('noDiff');
-    expect(buildSpecs([spec], [], { now: NOW, commits: [commit], projectOf: () => 'q' }).specs[0]!.commits).toEqual([]);
+    expect(
+      buildSpecs([spec], [], { now: NOW, commits: [commit], projectOf: () => 'q' }).specs[0]!.commits,
+    ).toEqual([]);
   });
 
   it('flags a done spec whose body changed since it was first seen in Done', () => {
     const key = 's:FE-10';
-    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b2']]) }).specs[0]!.flags).toEqual([]);
-    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b1']]) }).specs[0]!.flags).toEqual(['changedAfterDone']);
+    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b2']]) }).specs[0]!.flags).toEqual(
+      [],
+    );
+    expect(buildSpecs([spec], [], { now: NOW, doneKeys: new Map([[key, 'b1']]) }).specs[0]!.flags).toEqual([
+      'changedAfterDone',
+    ]);
     expect(buildSpecs([spec], [], { now: NOW }).specs[0]!.key).toBe(key);
   });
 
@@ -199,7 +228,11 @@ describe('evidence', () => {
       { command: 'npx vitest run src/a.test.ts', state: 'ok' },
       { command: 'cargo test -p core', state: 'ok' },
     ];
-    expect(testRuns(cmds).map((c) => c.command)).toEqual(['cargo test -p core', 'npx vitest run src/a.test.ts', 'npm test']);
+    expect(testRuns(cmds).map((c) => c.command)).toEqual([
+      'cargo test -p core',
+      'npx vitest run src/a.test.ts',
+      'npm test',
+    ]);
   });
 });
 
@@ -234,7 +267,9 @@ describe('review fixes', () => {
   it('"no file changed" needs a session that edited it, not one that only mentioned it', () => {
     const spec = note('specs/in-progress/FE-24.md', { refIds: ['FE-24'], tasks: { done: 2, total: 2 } });
     const s = session('s24');
-    expect(buildSpecs([spec, s], [sent(spec.id, s.id)], { now: NOW }).specs[0]!.flags).not.toContain('noDiff');
+    expect(buildSpecs([spec, s], [sent(spec.id, s.id)], { now: NOW }).specs[0]!.flags).not.toContain(
+      'noDiff',
+    );
   });
 
   it('a spec without an ID keeps its key when it moves between status folders', () => {
@@ -252,7 +287,10 @@ describe('SDD tools (any layout, no setup)', () => {
     expect(sddUnit('specs/001-login/spec.md')).toMatchObject({ tool: 'spec-kit', key: 'specs/001-login' });
     expect(sddUnit('specs/20260102-101500-login/plan.md')?.tool).toBe('spec-kit');
     expect(sddUnit('specs/login.spec.md')).toBeNull();
-    expect(sddUnit('.kiro/specs/user-auth/requirements.md')).toMatchObject({ tool: 'kiro', name: 'user-auth' });
+    expect(sddUnit('.kiro/specs/user-auth/requirements.md')).toMatchObject({
+      tool: 'kiro',
+      name: 'user-auth',
+    });
     expect(sddUnit('openspec/changes/add-2fa/specs/auth/spec.md')).toMatchObject({
       tool: 'openspec',
       key: 'openspec/changes/add-2fa',
@@ -263,7 +301,10 @@ describe('SDD tools (any layout, no setup)', () => {
       archived: true,
     });
     expect(sddUnit('openspec/specs/auth/spec.md')).toBeNull();
-    expect(sddUnit('.spec-workflow/archive/specs/x/tasks.md')).toMatchObject({ tool: 'spec-workflow', archived: true });
+    expect(sddUnit('.spec-workflow/archive/specs/x/tasks.md')).toMatchObject({
+      tool: 'spec-workflow',
+      archived: true,
+    });
     expect(sddUnit('.claude/specs/x/design.md')?.tool).toBe('claude-spec');
     expect(sddUnit('.agent-os/specs/2026-01-02-x/spec-lite.md')?.tool).toBe('agent-os');
     expect(sddUnit('agent-os/specs/2026-01-02-1030-x/plan.md')?.tool).toBe('agent-os');
@@ -292,7 +333,12 @@ describe('SDD tools (any layout, no setup)', () => {
     expect(specs).toHaveLength(4);
     const kit = by('spec-kit')[0]!;
     // A "Draft" header stays after the work: ticked tasks win.
-    expect(kit).toMatchObject({ title: '001-login', column: 'doing', via: 'unit', tasks: { done: 5, total: 8 } });
+    expect(kit).toMatchObject({
+      title: '001-login',
+      column: 'doing',
+      via: 'unit',
+      tasks: { done: 5, total: 8 },
+    });
     expect(kit.rel).toBe('specs/001-login/spec.md');
     expect(kit.docs).toHaveLength(3);
     expect(by('kiro')[0]).toMatchObject({ title: 'user-auth', column: 'todo' });
@@ -336,7 +382,9 @@ describe('next task and open questions', () => {
 
   it('lists the questions as written', () => {
     expect(
-      openQuestions('- MUST log in via [NEEDS CLARIFICATION: SSO or password?]\n```\n[NEEDS CLARIFICATION: x]\n```\n'),
+      openQuestions(
+        '- MUST log in via [NEEDS CLARIFICATION: SSO or password?]\n```\n[NEEDS CLARIFICATION: x]\n```\n',
+      ),
     ).toEqual(['SSO or password?']);
   });
 });
@@ -345,9 +393,12 @@ describe('SDD review fixes', () => {
   const board = (nodes: GraphNode[]) => buildSpecs(nodes, [], { now: NOW }).specs;
   it('a numbered feature under a tool folder is that tool, and its archive is done', () => {
     expect(sddUnit('.kiro/specs/001-auth/tasks.md')?.tool).toBe('kiro');
-    expect(sddUnit('.spec-workflow/archive/specs/001-x/tasks.md')).toMatchObject({ tool: 'spec-workflow', archived: true });
+    expect(sddUnit('.spec-workflow/archive/specs/001-x/tasks.md')).toMatchObject({
+      tool: 'spec-workflow',
+      archived: true,
+    });
   });
-  it("a body status never flags a status-folder spec or makes an id note a card", () => {
+  it('a body status never flags a status-folder spec or makes an id note a card', () => {
     const specs = board([
       note('specs/done/FE-1.md', { fmId: 'FE-1', bodyStatus: 'Draft' }),
       note('decisions/ADR-001.md', { fmId: 'ADR-001', bodyStatus: 'Proposed' }),
@@ -366,6 +417,9 @@ describe('SDD review fixes', () => {
     expect(specs.map((s) => s.specId).sort()).toEqual(['REQ-001', 'REQ-002']);
   });
   it('lists [-] and optional [ ]* boxes as left to do', () => {
-    expect(openTasks('- [-] 1.1 Doing\n- [ ]* 1.2 Optional\n- [x] 2. Done\n')).toEqual(['1.1 Doing', '1.2 Optional']);
+    expect(openTasks('- [-] 1.1 Doing\n- [ ]* 1.2 Optional\n- [x] 2. Done\n')).toEqual([
+      '1.1 Doing',
+      '1.2 Optional',
+    ]);
   });
 });

@@ -34,6 +34,7 @@ import {
 } from '@/shared/api';
 import { sessionRef } from '@/entities/note';
 import { useT, type Translate } from '@/shared/i18n';
+import { rememberedPreviewUrl } from '@/shared/lib/previewAddress';
 import {
   buildSpecs,
   columnCards,
@@ -155,8 +156,12 @@ const agentName = (agent: string) => (agent === 'codex' ? 'Codex' : agent === 'c
 const dirOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 const baseOf = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
 /** A card's session line while its parallel run is on: queued, starting, working, waiting for you, finished. */
-function runLine(t: Translate, r: SpecRun): { status: 'working' | 'waiting' | 'done' | 'error' | 'idle'; text: string } {
-  if (r.state === 'queued' || r.state === 'starting') return { status: 'idle', text: t(`spec.run.${r.state}`) };
+function runLine(
+  t: Translate,
+  r: SpecRun,
+): { status: 'working' | 'waiting' | 'done' | 'error' | 'idle'; text: string } {
+  if (r.state === 'queued' || r.state === 'starting')
+    return { status: 'idle', text: t(`spec.run.${r.state}`) };
   if (r.state === 'failed') return { status: 'error', text: t('spec.run.failed') };
   if (r.state === 'done') return { status: 'done', text: t('spec.run.done') };
   return r.status === 'waiting'
@@ -449,6 +454,7 @@ export function SpecBoardView({
 
   const cardFor = (s: SpecItem, column: SpecColumn, compact = false) => {
     const last = s.sessions[0];
+    const figma = s.figma;
     const flag = s.flags[0];
     const badges = [
       // Which SDD tool's layout made this card (Spec Kit, Kiro, OpenSpec…): a proper name, the same in every language.
@@ -483,6 +489,15 @@ export function SpecBoardView({
           : {})}
         selected={selected === s.key}
         {...(pipeline.includes(s.key) ? { pipeline: pipeline.indexOf(s.key) + 1 } : {})}
+        {...(figma
+          ? {
+              figma: {
+                label: t('spec.figma'),
+                title: t('spec.figmaHint'),
+                onOpen: () => void api.noteOpenUrl(figma),
+              },
+            }
+          : {})}
         onPick={() => togglePipeline(s.key)}
         moving={dragging === s.id}
         onOpen={() => (selected === s.key ? close() : setSelected(s.key))}
@@ -602,7 +617,8 @@ export function SpecBoardView({
       ];
     });
     // Specs in a notes folder outside every project have no repo to make a worktree in.
-    if (items.length < picked.length) onError(t('spec.pipeline.noProject', { n: String(picked.length - items.length) }));
+    if (items.length < picked.length)
+      onError(t('spec.pipeline.noProject', { n: String(picked.length - items.length) }));
     if (items.length) onParallel(items);
     setPipeline([]);
   };
@@ -621,14 +637,32 @@ export function SpecBoardView({
                   open={runMenu}
                   onClose={closeRunMenu}
                   onPick={(id) =>
-                    id === 'order' ? runPipeline() : id === 'subagents' ? runSubagents() : runParallelPipeline()
+                    id === 'order'
+                      ? runPipeline()
+                      : id === 'subagents'
+                        ? runSubagents()
+                        : runParallelPipeline()
                   }
                   options={[
-                    { id: 'order', title: t('spec.pipeline.order'), description: t('spec.pipeline.orderHint') },
+                    {
+                      id: 'order',
+                      title: t('spec.pipeline.order'),
+                      description: t('spec.pipeline.orderHint'),
+                    },
                     ...(onParallel
-                      ? [{ id: 'worktree', title: t('spec.pipeline.worktree'), description: t('spec.pipeline.worktreeHint') }]
+                      ? [
+                          {
+                            id: 'worktree',
+                            title: t('spec.pipeline.worktree'),
+                            description: t('spec.pipeline.worktreeHint'),
+                          },
+                        ]
                       : []),
-                    { id: 'subagents', title: t('spec.pipeline.subagents'), description: t('spec.pipeline.subagentsHint') },
+                    {
+                      id: 'subagents',
+                      title: t('spec.pipeline.subagents'),
+                      description: t('spec.pipeline.subagentsHint'),
+                    },
                   ]}
                 >
                   <Button
@@ -969,7 +1003,28 @@ function SpecDetailPane({
   const doNext = () =>
     spec.nextTask &&
     onClaude(t('spec.prompt.next', { spec: specName, task: spec.nextTask, path: tasksPath }), projectId);
-  const askQuestions = () => onClaude(t('spec.prompt.questions', { spec: specName, path: spec.path }), projectId);
+  const askQuestions = () =>
+    onClaude(t('spec.prompt.questions', { spec: specName, path: spec.path }), projectId);
+  // Figma (T85): the design and the app's address (the preview's, else a server its terminals printed) for Claude to
+  // compare, with the Figma chips' wording. Pasted, not sent: no dev URL or browser tool is assumed, the user edits.
+  const figma = spec.figma;
+  const compareFigma = async () => {
+    if (!figma) return;
+    const app =
+      (projectId && rememberedPreviewUrl(projectId)) ||
+      (projectId && (await api.previewTargets(projectId).catch(() => null))?.urls[0]) ||
+      t('spec.prompt.appUnknown');
+    onClaude(
+      t('spec.prompt.figmaCompare', {
+        spec: specName,
+        figma,
+        app,
+        ask: `${t('figma.prompt.compare')} ${t('figma.prompt.chromeCheck')}`,
+        path: spec.path,
+      }),
+      projectId,
+    );
+  };
 
   return (
     <SpecDetail
@@ -1007,6 +1062,16 @@ function SpecDetailPane({
           >
             {t('spec.claude')}
           </Button>
+          {figma && (
+            <Button onClick={() => void compareFigma()} title={t('spec.figmaCompareHint')}>
+              {t('spec.figmaCompare')}
+            </Button>
+          )}
+          {figma && (
+            <Button variant="ghost" onClick={() => void api.noteOpenUrl(figma)} title={t('spec.figmaHint')}>
+              {t('spec.figma')}
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => onOpenNote(spec.path)}>
             {t('spec.openNote')}
           </Button>

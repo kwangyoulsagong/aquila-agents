@@ -9,7 +9,7 @@ import type {
   GraphSnapshot,
 } from '../../src/shared/api/types';
 import type { AiExtract } from './extract';
-import type { ParsedNote } from './parse';
+import { figmaLink, type ParsedNote } from './parse';
 import { pairKey, ruleFor, type LinkData } from './rules';
 import type { SimilarPair } from './similar';
 import { matchesOf, nameKeys, type CompiledLinkRule } from './vault';
@@ -287,6 +287,7 @@ export function buildGraph(
   const byPath = new Map<string, IndexedNote>();
   for (const n of all) {
     const id = noteId(n.sourceId, n.rel);
+    const figma = figmaLink(n.note.urls);
     nodes.set(id, {
       id,
       kind: 'note',
@@ -303,6 +304,7 @@ export function buildGraph(
       ...(n.note.nextTask ? { nextTask: n.note.nextTask } : {}),
       ...(n.note.questions ? { questions: n.note.questions } : {}),
       ...(n.note.bodyKey ? { bodyKey: n.note.bodyKey } : {}),
+      ...(figma ? { figma } : {}),
     });
     push(byName, nameOf(n.rel), n);
     push(byTitle, n.note.title.trim().toLowerCase(), n);

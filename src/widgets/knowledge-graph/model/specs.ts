@@ -95,6 +95,8 @@ export interface SpecItem {
   nextTask?: string;
   /** `[NEEDS CLARIFICATION]` markers left in its files: questions to answer before building it. */
   questions?: number;
+  /** A figma.com link in the spec (else in one of its documents): it has a design (T85). */
+  figma?: string;
   /** Notes with the same ID: report, checklist, retro. */
   docs: GraphNode[];
   sessions: SpecSession[];
@@ -529,6 +531,7 @@ export function buildSpecs(
       notes.find((n) => n.nextTask && /(^|\/)tasks\.md$/i.test(n.path ?? '')) ?? notes.find((n) => n.nextTask)
     )?.nextTask;
     const questions = notes.reduce((sum, n) => sum + (n.questions ?? 0), 0);
+    const figma = notes.find((n) => n.figma)?.figma;
     const hasReport = docs.some(isReport);
     const lastActivity = Math.max(...notes.map((n) => n.mtime ?? 0), ...sessions.map((s) => s.mtime));
 
@@ -589,6 +592,7 @@ export function buildSpecs(
       ...(tasks ? { tasks } : {}),
       ...(nextTask ? { nextTask } : {}),
       ...(questions ? { questions } : {}),
+      ...(figma ? { figma } : {}),
       docs,
       sessions,
       files,
