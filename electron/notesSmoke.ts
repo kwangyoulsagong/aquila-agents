@@ -754,18 +754,18 @@ async function checkWhatIsThis(c: Ctx, sourceId: string): Promise<string | null>
     return `brief: the saved note has no "type: brief" frontmatter: ${JSON.stringify(note.slice(0, 200))}`;
   await button(c.t('brief.close'));
   if (!(await c.until(`!${dlg}`, 3000))) return 'brief: the dialog did not close';
-  // The editor head has it too.
-  const head = await c.js<boolean>(`(() => {
-    const b = [...document.querySelectorAll('${c.noteAside} .c-panel__actions button')].find((x) => x.textContent === ${JSON.stringify(c.t('brief.button'))});
+  // The sidebar footer has it too (always in reach; it used to sit in the editor and Specs heads).
+  const foot = await c.js<boolean>(`(() => {
+    const b = [...document.querySelectorAll('.c-sidebar__foot button')].find((x) => x.textContent === ${JSON.stringify(c.t('brief.button'))});
     b?.click();
     return !!b;
   })()`);
-  if (!head) return 'brief: the editor head has no "What is this?" button';
-  if (!(await c.until(`!!${dlg}`, 3000))) return 'brief: the editor head button opened no dialog';
+  if (!foot) return 'brief: the sidebar footer has no "What is this?" button';
+  if (!(await c.until(`!!${dlg}`, 3000))) return 'brief: the sidebar footer button opened no dialog';
   await button(c.t('brief.close'));
   if (!(await c.until(`!${dlg}`, 3000))) return 'brief: the dialog did not close';
   console.log(
-    `[smoke] brief: email headers cut to Subject / From / Date, size shown, canned reply → card, related "Remember me spec", saved ${added[0]} (type: brief), editor head button opens it, screenshot: ${out}`,
+    `[smoke] brief: email headers cut to Subject / From / Date, size shown, canned reply → card, related "Remember me spec", saved ${added[0]} (type: brief), sidebar footer button opens it, screenshot: ${out}`,
   );
   return null;
 }

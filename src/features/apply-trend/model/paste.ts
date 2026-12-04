@@ -13,6 +13,12 @@ export interface PasteTiming {
   maxMs: number;
   /** Give up waiting for the trust answer after this long (the steps are not pasted). */
   trustMs: number;
+  /**
+   * Paste only once Claude's own screen was drawn (its input footer), never on the cap alone: a new worktree may run
+   * a setup script first (`npm install` pauses too), and a pipeline run sends Enter after the paste. Gives up (false)
+   * after `trustMs`.
+   */
+  ready?: RegExp;
 }
 
 const TIMING: PasteTiming = { quietMs: 1200, maxMs: 10_000, trustMs: 10 * 60_000 };
@@ -22,6 +28,8 @@ const TIMING: PasteTiming = { quietMs: 1200, maxMs: 10_000, trustMs: 10 * 60_000
  * whitespace and escapes removed: the TUI draws words with cursor moves, not spaces.
  */
 const TRUST = /trustthisfolder|doyoutrust|이폴더를신뢰/i;
+/** Claude's main screen is up: its footer / welcome lines (whitespace removed, like TRUST). */
+export const CLAUDE_READY = /forshortcuts|\/helpforhelp|welcometoclaude/i;
 const plain = (s: string) =>
   s
     .replace(/\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07]*\x07|\x1b[=>()][0-9A-Za-z]?/g, '') // eslint-disable-line no-control-regex
@@ -63,6 +71,7 @@ export function pasteWhenReady(
         return;
       }
       if (trusting && !seen) return;
+      if (timing.ready && !timing.ready.test(seen)) return;
       finish(true);
     };
     const off = deps.onData((p) => {
@@ -72,7 +81,7 @@ export function pasteWhenReady(
       quiet = setTimeout(settled, timing.quietMs);
     });
     const cap = setTimeout(() => {
-      if (!trusting && !TRUST.test(seen)) finish(true);
+      if (!trusting && !TRUST.test(seen) && !timing.ready) finish(true);
     }, timing.maxMs);
     const trustCap = setTimeout(() => finish(false), timing.trustMs);
   });

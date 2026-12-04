@@ -145,3 +145,4 @@ export {
   SpecStages,
   type SpecTone,
 } from './SpecCard';
+export { ChoiceMenu, type ChoiceOption } from './ChoiceMenu';

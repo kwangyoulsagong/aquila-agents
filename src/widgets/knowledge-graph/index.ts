@@ -28,3 +28,4 @@ export function KnowledgeGraphPanel(props: KnowledgeGraphPanelProps) {
   );
 }
 export type { KnowledgeGraphPanelProps };
+export type { ParallelItem } from './model/specs';

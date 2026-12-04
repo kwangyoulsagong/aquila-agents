@@ -51,9 +51,19 @@ export function DialogCheck({ leading, children }: { leading?: ReactNode; childr
 }
 
 /** `.c-dialog__group` — fields that belong together inside a form, spaced like the form (a scroll target, T54). */
-export function DialogGroup({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivElement> }) {
+export function DialogGroup({
+  children,
+  ref,
+  title,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+  /** A titled, boxed section of a long form (`[data-section]`: Integrations in project settings). */
+  title?: string;
+}) {
   return (
-    <div className="c-dialog__group" ref={ref}>
+    <div className="c-dialog__group" ref={ref} data-section={title ? true : undefined}>
+      {title && <h3 className="c-dialog__group-title">{title}</h3>}
       {children}
     </div>
   );

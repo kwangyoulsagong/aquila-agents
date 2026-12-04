@@ -42,6 +42,9 @@ interface Props {
   onRename?: (id: string | null) => void;
   /** A tab dragged along the bar was dropped before / after another one. */
   onReorder?: (id: string, targetId: string, side: DropSide) => void;
+  /** The ⌄ beside +: split the focused pane, and the session history (found only by shortcut before). */
+  onSplit?: (dir: 'row' | 'column') => void;
+  onHistory?: () => void;
 }
 
 /** Tooltip of + per default agent. */
@@ -64,6 +67,8 @@ export default function SessionTabs({
   renamingId = null,
   onRename = () => {},
   onReorder,
+  onSplit,
+  onHistory,
 }: Props) {
   const t = useT();
   const newKind = NEW_BUTTON[defaultKind];
@@ -132,13 +137,11 @@ export default function SessionTabs({
     if (!bar || !tab) return;
     // Not under the "⌄ N" button pinned at the right end.
     const right = bar.getBoundingClientRect().right - (bar.querySelector<HTMLElement>('.c-tabbar__more')?.offsetWidth ?? 0);
-    // The last tab brings the + button (right after it) into view too.
-    const next = tab.nextElementSibling;
+    // The last tab brings the + and ⌄ buttons (right after it) into view too.
     const r = tab.getBoundingClientRect();
-    const end =
-      next instanceof HTMLElement && next.classList.contains('c-tabbar__add')
-        ? next.getBoundingClientRect().right
-        : r.right;
+    let end = r.right;
+    for (let n = tab.nextElementSibling; n instanceof HTMLElement && n.classList.contains('c-tabbar__add'); n = n.nextElementSibling)
+      end = n.getBoundingClientRect().right;
     const left = bar.getBoundingClientRect().left;
     if (end > right) bar.scrollLeft += end - right;
     else if (r.left < left) bar.scrollLeft -= left - r.left;
@@ -157,6 +160,16 @@ export default function SessionTabs({
       { id: 'claude', label: t('action.openClaude'), accelerator: accelerator('openClaude') },
       { id: 'codex', label: t('action.openCodex'), accelerator: accelerator('openCodex') },
       { id: 'shell', label: t('palette.openShell'), accelerator: accelerator('openShell') },
+      ...(onSplit
+        ? [
+            { separator: true },
+            { id: 'split-right', label: t('palette.splitRight'), accelerator: accelerator('splitRight') },
+            { id: 'split-down', label: t('palette.splitDown'), accelerator: accelerator('splitDown') },
+          ]
+        : []),
+      ...(onHistory
+        ? [{ separator: true }, { id: 'history', label: t('tabs.history'), accelerator: accelerator('history') }]
+        : []),
       ...(worktrees
         ? [
             { separator: true },
@@ -173,6 +186,9 @@ export default function SessionTabs({
     else if (id === 'worktree') worktrees?.onDialog();
     else if (id === 'worktree-cleanup') worktrees?.onCleanup();
     else if (id === 'claude' || id === 'codex' || id === 'shell') onNew(id);
+    else if (id === 'split-right') onSplit?.('row');
+    else if (id === 'split-down') onSplit?.('column');
+    else if (id === 'history') onHistory?.();
   };
   // Two bands: the panel buttons on top (the title band, level with the sidebar's), the tabs under it on their own
   // full width — beside the buttons a narrow terminal column left room for one tab.
@@ -271,6 +287,17 @@ export default function SessionTabs({
         }}
       >
         +
+      </Button>
+      <Button
+        variant="ghost"
+        icon
+        className="c-tabbar__add c-tabbar__menu"
+        title={t('tabs.newMenu')}
+        aria-label={t('tabs.newMenu')}
+        aria-haspopup="menu"
+        onClick={() => void newMenu()}
+      >
+        ⌄
       </Button>
       {hidden.length > 0 && (
         <Button
