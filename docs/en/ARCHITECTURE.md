@@ -91,6 +91,14 @@
 - The focused pane's session is the active one. Focusing a pane from another project switches the sidebar/tabs to it.
   Selecting a project focuses a pane that already shows it, otherwise the focused pane takes that project's last session.
 - Tabs are draggable (`shared/lib/sessionDrag.ts`); dropping on a pane edge splits, on the middle replaces.
+- A full tab bar scrolls; the tabs out of view gather in "⌄ N" pinned at its right end (a menu of them). A tab's account
+  badge shows only when it isn't the project's own account.
+- Terminals sit in their own stacking context (`.c-pane__term { isolation: isolate }`): xterm's layers (link canvas,
+  IME helpers, scrollbar) stay under the overlays (Figma chips, find bar, jump button). With the find bar open the
+  chips move under it.
+- The tab-bar panel toggles open one right panel at a time (the others close); ⌥-click opens it beside them. Panels
+  opened from inside another (a note from the graph, the preview from Run) still open beside it; `usePanelFit` still
+  closes the oldest when the window can't hold them. An open panel's toggle keeps its label in a narrow bar.
 
 ## Changes panel
 
@@ -628,6 +636,21 @@ it; node-link views only win for neighbours and paths; agent-ticked boxes are se
   deepest on its path; `README`/`index`/templates skipped), or a note with an ID (`id:`, else the ID its file name starts
   with) and a status in the same vocabulary. Same source + same ID, not a spec: a document bundled into the card (report,
   checklist, retro) — the inferred shared-ID edges that made the Map a hairball become containment.
+- **SDD tools, no setup** (`sddUnit`): a unit of spec-driven work is one card holding all its files — Spec Kit
+  `specs/NNN-x/`, Kiro / cc-sdd `.kiro/specs/x/`, OpenSpec `openspec/changes/x/` (`archive/` = done), spec-workflow
+  `.spec-workflow/specs/x/`, `.claude/specs/x/`, Agent OS `(.)agent-os/specs/<date-x>/`, BMAD stories
+  (`docs/stories/*.story.md`, `_bmad-output/…/story-x(-plan).md`), Cursor `.cursor/plans/*.plan.md`, and any folder with
+  `tasks.md` beside `spec|requirements|proposal|plan|design…md`. Column: archive → done; a status folder; a status saying
+  under way / done (frontmatter, `**Status**:` or a `## Status` section); else its boxes (none / some / all ticked).
+  The index walks those tools' hidden folders only (`electron/graph/sdd.ts`; not `.claude/commands`, templates, scripts).
+  `[-]` and `[ ]*` count as open boxes. Unit cards aren't moved.
+- **Next task, questions** (index cache v5): each note keeps its first open box (`nextTask`) and its
+  `[NEEDS CLARIFICATION]` count. The card shows the next task (the tasks file's first); the detail's "Do the next task"
+  pastes only that one for Claude (tick it, touch nothing else). Questions raise `questions` (after `waiting`), are listed
+  in the detail, and "Answer the questions" has Claude ask them one by one and write the answers in.
+- **Pipeline:** ⌘/⇧-click cards (or right-click → Add to pipeline) to pick specs in order (`SpecCard` `pipeline` number,
+  `data-picked`); "Run in order" pastes one prompt for one Claude tab: finish each (tasks, ticks, tests, commit) before
+  the next, stop on open questions or when stuck. Nothing is sent by itself.
 - **Evidence:** checkbox counts come from the index (`ParsedNote.tasks`, outside code; index cache v3). Sessions from the
   app part (T70): `changed` session → note = edited, `session` note → session = mentioned; files = what the editing
   sessions changed. Live status from `useLiveSessions`.
