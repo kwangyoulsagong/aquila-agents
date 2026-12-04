@@ -1124,3 +1124,26 @@ save byte-exact, add the conveniences on top. Built in parallel worktrees, merge
   _Left over: PR / CI check status (needs GitHub); an "unreviewed diff" queue (the sidebar's To review covers it);
   test runs are read for Claude sessions only; status-only specs (no status folder) can't be moved from the board;
   the 7-day "stale" isn't a setting yet._
+
+### T85 · Design refresh 1–6 and Figma on spec cards (planned 2026-12-04, next session)
+Picked from `reports/디자인 개편 조사.md`, `reports/Figma·브라우저 에이전트 스펙 흐름 조사.md` and `reports/앱 전체 UX 점검.md`:
+only what's needed, nothing tailored to one team's repo. Bug review + perf check against `main` before each PR.
+- [ ] **Design PR (tokens / CSS only), then re-record guide captures (ko + en):**
+  1. Alpha steps for hover / pressed / borders, a new raised surface (`--color-bg-raised`); check light-theme contrast.
+  2. Dialogs, ⌘K and menus on the raised surface with a shadow (colour token `--color-shadow`), radius 12.
+  3. Badge diet: `.c-badge` in the UI font, sentence case (no raw 10px / uppercase); the pane head's account badge only
+     when it isn't the project's default.
+  4. Spec board without boxes in boxes: borderless cards on the raised surface, no column / section borders, selection
+     as an inset 1px focus ring.
+  5. One focus style (`:focus-visible` only; first run's Start shows two rings).
+  6. The usage gauge shows "—" instead of "0" when it doesn't know.
+- [ ] **Figma PR:**
+  7. Find any figma.com link anywhere in a spec (file, frame, FigJam, Specs; no key name or count assumed) and show a
+     small "Figma" chip on the card that opens it — the board shows which specs have a design.
+  8. "Compare with app" in the spec detail when it has a Figma link: an editable prompt (the link, the app's address
+     from the preview if known) pasted into a Claude tab, reusing the Figma chips' Claude-in-Chrome wording; no dev URL
+     or browser tool assumed.
+- [ ] **Prune the reports:** delete the dropped proposals from the three reports above, keep the findings and sources.
+  Dropped: Lucide icons, merging the three chrome bands, Pretendard, panel-head hierarchy; Figma evidence view,
+  verification status, MCP call counter, requirements from a design, Figma Specs as a source; leftover UX items (panel
+  buttons, explorer head, account switch placement, a smaller usage block, Specs / Graph naming).
