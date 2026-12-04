@@ -22,6 +22,8 @@ describe('usage gauge model', () => {
     expect(fraction(w(50))).toBeNull();
     expect(windowValue(w(50, 200))).toBe('25%');
     expect(windowValue(w(1500))).toBe('1.5K');
+    expect(windowValue(w(0))).toBe('—'); // nothing known yet: not a measured zero (T85)
+    expect(windowValue(w(0, 200))).toBe('0%');
   });
 
   it('tones by share of the limit', () => {

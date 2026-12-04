@@ -31,11 +31,15 @@ export function tone(w: UsageWindow): 'default' | 'warn' | 'danger' {
   return f >= NEAR ? 'danger' : f >= WARN ? 'warn' : 'default';
 }
 
-/** "72%" with a learned limit, else the token count. */
+/** Shown when nothing is known yet (no percent, no limit, no tokens counted): a grey "0" read as a measured zero. */
+export const UNKNOWN = '—';
+
+/** "72%" with a learned limit, else the token count; "—" when there is nothing to show. */
 export const windowValue = (w: UsageWindow): string => {
   if (typeof w.percent === 'number') return `${Math.round(w.percent)}%`;
   const f = fraction(w);
-  return f === null ? formatTokens(w.used) : `${Math.round(f * 100)}%`;
+  if (f === null) return w.used > 0 ? formatTokens(w.used) : UNKNOWN;
+  return `${Math.round(f * 100)}%`;
 };
 
 /** The account to suggest when `account` is near its limit: another one with the most room; null if none. */

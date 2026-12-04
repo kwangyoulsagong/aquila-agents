@@ -42,8 +42,12 @@ export default function FirstRunChecklist({
   configRef.current = config;
 
   // showModal() (the Dialog's effect, which runs first) focuses the first button — a "Choose…" — so Enter would open
-  // a file picker. Start on the primary button instead.
-  useEffect(() => startRef.current?.focus(), []);
+  // a file picker. Start on the primary button instead, without a ring: the app put focus there, not the keyboard, and
+  // a ring around the solid button read as two (T85). `focusVisible` is Chromium's; lib.dom doesn't type it yet.
+  useEffect(() => {
+    const quiet: FocusOptions & { focusVisible?: boolean } = { focusVisible: false };
+    startRef.current?.focus(quiet);
+  }, []);
 
   // Re-check when the user comes back from installing something in a terminal.
   useEffect(() => {
