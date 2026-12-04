@@ -110,6 +110,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `--size-split-handle` | 8 | Grab area of a split divider, centred on the 1px hairline |
 | `--size-badge` / `--size-dot` | 16 / 8 | |
 | `--size-hit` | 24 | Smallest click target of a glyph-only control (tab ×, pane ⤢ ×, spec detail ×) |
+| `--size-choice` | 320 | A choice popover (`ChoiceMenu`) |
 | `--size-ext-icon` | 16 | An extension's own picture (`icon` in its manifest) on its chip and panel name |
 | `--size-meter` | 4 | Bar of a meter (usage gauge) |
 | `--size-underline-offset` | 4 | Gap between text and a decorative underline (a folder note's name in the explorer tree) |
@@ -176,6 +177,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | Drag to reorder: landing line, dimmed dragged row, empty group as a drop target |
 | `.c-toolbar` | The title band above the tabs: the main column's controls (account, panels) at the right, drag region; the tabs below get the whole width. `Toolbar`, always drawn (empty too) |
 | `.c-board--fill` | A board whose columns share the width (the spec board's three statuses) instead of scrolling sideways. `Board fill` |
+| `.c-choice` | A trigger and, while open, a popover of a few choices (`__menu`, `__item` = `__title` + `__desc`); ↑/↓, Enter, Esc, click outside closes; focus to the first choice and back. `ChoiceMenu` |
 | `.c-spec-card` | A spec on the spec board: ID · project · docs, title, ticked boxes (`__bar`, `[data-complete]`), the next open task (`__next`, one mono line), its pipeline order (`__order`, `[data-picked]`, ⌘/⇧-click → `onPick`), last session (`Dot`), evidence badges, the flag (`[data-tone]` error / waiting / idle). A button, draggable, `aria-pressed` when its detail is open. `SpecCard` |
 | `.c-spec-attention` / `.c-spec-flag` | "Needs a look" above the board: flagged specs, most urgent first, reason coloured by tone. `SpecAttention`, `SpecFlagItem` |
 | `.c-spec-detail` | A spec's detail beside the board (`--size-spec-detail`, at most half): head, scrolling body, actions at the foot. Inside: `.c-spec-alert` (flag · why · fix), `.c-spec-stages` (spec → tasks → built → report → done), `.c-spec-section`, `.c-spec-row` (a session), `.c-spec-list` (`[data-mono]` for files), `.c-spec-muted`, `.c-spec-actions`. `SpecDetail`, `SpecAlert`, `SpecStages`, `SpecSection`, `SpecRow`, `SpecList`, `SpecMuted`, `SpecActions`; `SpecBoardLayout` holds board and detail (`[data-narrow]`: the detail covers the board), `SpecNotice` holds a one-line notice (moved · Undo) |
@@ -238,7 +240,7 @@ from `src/` (ESLint enforces it). New primitive → add the class to `components
 | `Range` `label` `value` `onChange` | `.c-range` |
 | `ResizeHandle` `onChange` `onReset` `edge` `label` | `.c-resize` (measures its parent: start width, `min-width`, room its flexible siblings can give) |
 | `EmptyState` `title` `path` `actions` | `.c-empty` |
-| `Dialog` `open` `title` `onClose` `actions` `wide`, `DialogCheck`, `DialogCode`, `DialogForm` `id` `onSubmit`, `DialogGroup` `ref?` | `.c-dialog` (`DialogGroup` = `.c-dialog__group`, fields kept together and scrolled to) |
+| `Dialog` `open` `title` `onClose` `actions` `wide`, `DialogCheck`, `DialogCode`, `DialogForm` `id` `onSubmit`, `DialogGroup` `ref?` `title?` | `.c-dialog` (`DialogGroup` = `.c-dialog__group`, fields kept together and scrolled to; with `title` a boxed section `[data-section]` + `__group-title`) |
 | `PickList` `label` `path` `actions` `empty`, `PickItem` `onClick` `trailing` | `.c-pick` |
 | `Checklist` `label`, `ChecklistItem` `leading` `title` `tag` `meta` `actions`, `ChecklistCommand` `command` `action` | `.c-checklist` |
 | `Dropzone` `over` (+ div props) | `.c-dropzone` |
