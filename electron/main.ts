@@ -1053,6 +1053,7 @@ app.whenReady().then(async () => {
         });
         child.postMessage(input);
       }),
+    { file: path.join(graphDir, 'scan-cache.json'), version: app.getVersion() },
   );
   const appNodes = new AppNodes(async () => {
     const scan = await workScanner.scan(loadConfig());
@@ -1252,7 +1253,9 @@ app.whenReady().then(async () => {
     // `?still`: a moving SVG without its animations (the editor asks for it when motion is off).
     if (/\.svg$/i.test(file) && new URL(req.url).searchParams.has('still')) {
       try {
-        return new Response(stillSvg(fs.readFileSync(file, 'utf8')), { headers: { 'content-type': 'image/svg+xml' } });
+        return new Response(stillSvg(fs.readFileSync(file, 'utf8')), {
+          headers: { 'content-type': 'image/svg+xml' },
+        });
       } catch {
         return new Response(null, { status: 404 });
       }
@@ -1263,7 +1266,8 @@ app.whenReady().then(async () => {
   ipcMain.handle(IPC.noteRefine, (_e, req: NoteRefineRequest) => {
     const r = req && typeof req === 'object' ? req : ({} as NoteRefineRequest);
     const modes: RefineMode[] = ['polish', 'concise', 'spelling', 'structure', 'custom'];
-    if (typeof r.text !== 'string' || !modes.includes(r.mode)) return { error: 'empty' } satisfies NoteRefineResult;
+    if (typeof r.text !== 'string' || !modes.includes(r.mode))
+      return { error: 'empty' } satisfies NoteRefineResult;
     const echo = (prompt: string) => /<text>\n([\s\S]*?)\n<\/text>/.exec(prompt)?.[1] ?? '';
     const run = process.env.AQUILA_CAPTURE
       ? async (prompt: string) => captureRefine(prompt, echo(prompt))
@@ -1271,24 +1275,40 @@ app.whenReady().then(async () => {
         ? async (prompt: string) => echo(prompt)
         : runClaudeHaiku(binaryFor('claude'), undefined, 'sonnet');
     const note = typeof r.notePath === 'string' ? graph.notePath(r.notePath) : null;
-    const saveSvg = (svg: string) => (note ? saveAttachment(note, new TextEncoder().encode(svg), 'svg') : null);
-    return refine(run, {
-      text: r.text,
-      mode: r.mode,
-      whole: !!r.whole,
-      ...(typeof r.instruction === 'string' ? { instruction: r.instruction.slice(0, 2000) } : {}),
-      ...(Array.isArray(r.history)
-        ? {
-            history: r.history
-              .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
-              .map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
-          }
-        : {}),
-    }, saveSvg, logosHas);
+    const saveSvg = (svg: string) =>
+      note ? saveAttachment(note, new TextEncoder().encode(svg), 'svg') : null;
+    return refine(
+      run,
+      {
+        text: r.text,
+        mode: r.mode,
+        whole: !!r.whole,
+        ...(typeof r.instruction === 'string' ? { instruction: r.instruction.slice(0, 2000) } : {}),
+        ...(Array.isArray(r.history)
+          ? {
+              history: r.history
+                .filter(
+                  (m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string',
+                )
+                .map((m) => ({ role: m.role, text: m.text.slice(0, 4000) })),
+            }
+          : {}),
+      },
+      saveSvg,
+      logosHas,
+    );
   });
   /** The guide capture (T24): Ask answers with the demo's flow diagram under the text, in the capture's language. */
   const captureRefine = (prompt: string, text: string) => {
-    const file = path.join(__dirname, '..', '..', 'electron', 'fixtures', 'refine', `capture.${loadConfig().language}.json`);
+    const file = path.join(
+      __dirname,
+      '..',
+      '..',
+      'electron',
+      'fixtures',
+      'refine',
+      `capture.${loadConfig().language}.json`,
+    );
     const f = JSON.parse(fs.readFileSync(file, 'utf8')) as { diagram: string; reply: string };
     const fence = '`'.repeat(3);
     return prompt.includes('<chat>') || /\nUser: /.test(prompt)
