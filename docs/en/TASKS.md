@@ -1128,7 +1128,8 @@ save byte-exact, add the conveniences on top. Built in parallel worktrees, merge
 ### T85 · Design refresh 1–6 and Figma on spec cards (planned 2026-12-04, next session)
 Picked from `reports/디자인 개편 조사.md`, `reports/Figma·브라우저 에이전트 스펙 흐름 조사.md` and `reports/앱 전체 UX 점검.md`:
 only what's needed, nothing tailored to one team's repo. Bug review + perf check against `main` before each PR.
-- [ ] **Design PR (tokens / CSS only), then re-record guide captures (ko + en):**
+- [x] **Design PR (tokens / CSS only), then re-record guide captures (ko + en):** done; also the spec board's
+  pipeline / alert box went borderless, and the main process's window and Windows caption colours follow the new planes.
   1. Alpha steps for hover / pressed / borders, a new raised surface (`--color-bg-raised`); check light-theme contrast.
   2. Dialogs, ⌘K and menus on the raised surface with a shadow (colour token `--color-shadow`), radius 12.
   3. Badge diet: `.c-badge` in the UI font, sentence case (no raw 10px / uppercase); the pane head's account badge only

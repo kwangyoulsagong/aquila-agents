@@ -196,7 +196,8 @@ export default function SplitView({
                       {sessionTitle(t, s)} · {p?.name ?? s.projectId}
                       {s.worktree && s.worktree.branch !== sessionTitle(t, s) && ` · ${s.worktree.branch}`}
                     </span>
-                    {s.account && <AccountBadge config={config} account={s.account} />}
+                    {/* Only when it isn't the project's own account, like the tab (the sidebar row shows that one). */}
+                    {s.account && s.account !== p?.account && <AccountBadge config={config} account={s.account} />}
                     {s.remote && <HostBadge host={s.remote} conn={s.connection ?? 'connecting'} />}
                   </>
                 ) : (

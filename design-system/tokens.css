@@ -13,7 +13,6 @@
 :root {
   /* Slate — neutrals with a slight blue bias */
   --p-slate-950: #0e1014;
-  --p-slate-900: #14171d;
   --p-slate-850: #1b1f27;
   --p-slate-800: #232833;
   --p-slate-750: #262b35;
@@ -22,6 +21,10 @@
   --p-slate-450: #6c7382;
   --p-slate-400: #8a91a0;
   --p-slate-100: #e4e7ed;
+  /* Ink — the window's three planes (T85): canvas, chrome, and the one raised plane (cards, dialogs, menus) */
+  --p-ink-950: #0f1012;
+  --p-ink-900: #16171a;
+  --p-ink-850: #1c1d21;
 
   /* Hues */
   --p-blue-300: #93b4f9;
@@ -49,13 +52,14 @@
   --p-slate-950-a60: rgba(14, 16, 20, 0.6);
   --p-violet-300-a14: rgba(184, 164, 244, 0.14); /* note callouts (T82) */
   --p-orange-400-a12: rgba(240, 160, 75, 0.12);
+  /* Alpha steps (T85): hover, pressed and hairlines tint whatever plane they sit on */
+  --p-white-a06: rgba(255, 255, 255, 0.06);
+  --p-white-a10: rgba(255, 255, 255, 0.1);
+  --p-black-a50: rgba(0, 0, 0, 0.5); /* shadow under a raised plane (dark) */
 
   /* Light theme — paper neutrals and deeper hues that hold contrast on white */
   --p-paper-0: #ffffff;
-  --p-paper-50: #f5f6f8;
-  --p-paper-100: #eceef2;
-  --p-paper-150: #e3e6eb;
-  --p-paper-200: #dcdfe5;
+  --p-paper-25: #f7f7f8; /* chrome (T85) */
   --p-paper-300: #c6cad3;
   --p-blue-600: #2f63cc;
   --p-blue-700: #2553b0;
@@ -80,6 +84,10 @@
   --p-slate-950-a30: rgba(14, 16, 20, 0.3);
   --p-violet-600-a12: rgba(109, 85, 196, 0.12); /* note callouts (T82) */
   --p-orange-600-a12: rgba(184, 101, 12, 0.12);
+  --p-black-a04: rgba(0, 0, 0, 0.04);
+  --p-black-a08: rgba(0, 0, 0, 0.08);
+  --p-black-a12: rgba(0, 0, 0, 0.12);
+  --p-ink-950-a14: rgba(15, 17, 21, 0.14); /* shadow under a raised plane (light) */
 
   /* Scales */
   --p-size-2: 2px;
@@ -96,7 +104,8 @@
   --p-size-140: 140px; /* Windows caption buttons (3 × 46 at 100%, on the grid) */
   --p-radius-4: 4px;
   --p-radius-6: 6px;
-  --p-radius-10: 10px;
+  --p-radius-8: 8px;
+  --p-radius-12: 12px;
   --p-font-11: 11px;
   --p-font-12: 12px;
   --p-font-13: 13px;
@@ -111,17 +120,19 @@
 :root {
   color-scheme: dark;
 
-  /* Background — by elevation / interaction */
-  --color-bg-canvas: var(--p-slate-950);      /* window, terminal */
-  --color-bg-surface: var(--p-slate-900);     /* sidebar, tab bar, panels */
-  --color-bg-hover: var(--p-slate-850);       /* hovered row/tab, inputs */
-  --color-bg-pressed: var(--p-slate-800);     /* pressed, selected row */
+  /* Background — by elevation / interaction. Hover and pressed are alpha steps: they tint any plane they sit on. */
+  --color-bg-canvas: var(--p-ink-950);        /* window, terminal */
+  --color-bg-surface: var(--p-ink-900);       /* sidebar, tab bar, panels */
+  --color-bg-raised: var(--p-ink-850);        /* the one raised plane: cards, dialogs, ⌘K, menus (T85) */
+  --color-bg-hover: var(--p-white-a06);       /* hovered row/tab, inputs */
+  --color-bg-pressed: var(--p-white-a10);     /* pressed, selected row */
   --color-bg-selected: var(--p-blue-400-a14); /* current project */
   --color-bg-scrim: var(--p-slate-950-a60);   /* behind a dialog */
+  --color-shadow: var(--p-black-a50);         /* under the raised plane when it floats (dialogs, menus) */
 
-  /* Border */
-  --color-border-subtle: var(--p-slate-750);  /* region hairlines */
-  --color-border-default: var(--p-slate-700); /* control edges */
+  /* Border — alpha steps too */
+  --color-border-subtle: var(--p-white-a06);  /* region hairlines */
+  --color-border-default: var(--p-white-a10); /* control edges */
   --color-border-focus: var(--p-blue-400);    /* focus ring, focused pane */
 
   /* Text */
@@ -240,7 +251,8 @@
   /* Radius — by role */
   --radius-badge: var(--p-radius-4);
   --radius-control: var(--p-radius-6); /* buttons, rows, tabs */
-  --radius-container: var(--p-radius-10); /* panels, dialogs */
+  --radius-card: var(--p-radius-8); /* cards on a board (T85) */
+  --radius-container: var(--p-radius-12); /* panels, dialogs, menus */
 
   /* Layout — everything on the 4px grid.
    * Alignment rules:
@@ -253,6 +265,9 @@
   --size-traffic-lights: var(--p-size-80); /* room the macOS traffic lights take at the top-left of a title band */
   --size-pane-head: 28px;
   --size-focus-line: var(--p-size-2); /* accent under the focused pane's header */
+  /* A floating plane's shadow (T85): a tight contact shadow and a wide soft one, both in --color-shadow */
+  --size-shadow-near: var(--p-size-2);
+  --size-shadow-far: var(--p-size-24);
   --size-split-handle: var(--p-size-8); /* grab area of a split divider, centred on the hairline */
   --size-row: 32px;
   --size-control: 28px;
@@ -329,14 +344,16 @@
   color-scheme: light;
 
   --color-bg-canvas: var(--p-paper-0);
-  --color-bg-surface: var(--p-paper-50);
-  --color-bg-hover: var(--p-paper-100);
-  --color-bg-pressed: var(--p-paper-150);
+  --color-bg-surface: var(--p-paper-25);
+  --color-bg-raised: var(--p-paper-0);
+  --color-bg-hover: var(--p-black-a04);
+  --color-bg-pressed: var(--p-black-a08);
   --color-bg-selected: var(--p-blue-600-a12);
   --color-bg-scrim: var(--p-slate-950-a30);
+  --color-shadow: var(--p-ink-950-a14);
 
-  --color-border-subtle: var(--p-paper-200);
-  --color-border-default: var(--p-paper-300);
+  --color-border-subtle: var(--p-black-a08);
+  --color-border-default: var(--p-black-a12);
   --color-border-focus: var(--p-blue-600);
 
   --color-text-primary: var(--p-slate-850);   /* 16:1 on canvas */

@@ -36,10 +36,12 @@
 |---|---|
 | `--color-bg-canvas` | 창 + 터미널 배경 |
 | `--color-bg-surface` | 사이드바, 탭바, 패널 |
-| `--color-bg-hover` / `--color-bg-pressed` | 호버 / 눌림·선택 |
+| `--color-bg-raised` | 떠 있는 면 하나(T85): 보드의 카드, 다이얼로그, ⌘K, 모달, 메뉴와 팝오버 |
+| `--color-shadow` | 떠 있는 면의 그림자(다크 검정 50%, 라이트 잉크 14%). 라이트 테마가 바꿀 수 있게 색 토큰이고, 그림자 자체는 `components.css` 끝의 묶음 규칙 하나다(`--size-shadow-near` 2 접촉, `--size-shadow-far` 24 부드러움) |
+| `--color-bg-hover` / `--color-bg-pressed` | 호버 / 눌림·선택. 투명도 단계(다크 흰색 6% / 10%, 라이트 검정 4% / 8%)라 어느 면 위에서든 그 면을 물들인다. 뒤를 가려야 하는 곳에는 쓰지 않는다 |
 | `--color-bg-selected` | 현재 프로젝트 행 |
 | `--color-bg-scrim` | 다이얼로그 뒤 배경 |
-| `--color-border-subtle` / `-default` / `-focus` | 구분선 / 컨트롤 테두리 / 포커스 링 |
+| `--color-border-subtle` / `-default` / `-focus` | 구분선 / 컨트롤 테두리 / 포커스 링. subtle과 default도 투명도 단계(흰색 6% / 10%, 검정 8% / 12%) |
 | `--color-text-primary` / `-secondary` / `-tertiary` / `-on-accent` | 글자 단계 (tertiary는 힌트 전용) |
 | `--color-meter-track` / `-outline` | 사용량 게이지: 빈 막대 / 한도를 모를 때 테두리 (라이트에선 더 진하게 — bg-pressed, border-subtle은 사이드바에 묻혀요) |
 | `--color-action-primary(-hover)` | 주요 버튼 |
@@ -78,7 +80,11 @@
 ## 간격·모서리 (역할별)
 
 `--space-inline-xs|sm` 4|8 (한 줄 안 요소 사이) · `--space-inset-sm|md` 8|12 (안쪽 여백) · `--space-stack-md|lg` 16|24 (그룹/섹션 사이) · `--space-stack-xl` 32 (문서 둘레: 노트 에디터 본문, T82).
-`--radius-badge` 4 · `--radius-control` 6 · `--radius-container` 10.
+`--radius-badge` 4 · `--radius-control` 6 · `--radius-card` 8 (보드의 카드) · `--radius-container` 12 (패널, 다이얼로그, 메뉴).
+
+**포커스:** 링 하나, `:focus-visible`에만(2px `--color-border-focus`, 1px 간격). 자기 포커스 표시가 있는 컨트롤(목록의
+안쪽 링, 크기 조절 선, 그래프 버블)은 `outline: none`으로 두 겹을 막는다. 열 때 앱이 옮긴 포커스(첫 실행의 시작)는
+`focus({ focusVisible: false })`: 키보드로 옮기기 전에는 링이 없다.
 
 ## 레이아웃 — 하나의 그리드, 맞춘 가장자리
 
@@ -161,7 +167,7 @@
 | `.c-kgraph__trail`, `__lens`, `__results` / `__result`, `__foot` (`__foot-line` `__foot-title` `__foot-detail` `__foot-actions` `__foot-body`) | 그래프 스테이지 주변 (T72): `GraphTrail`(뒤로 + 경로, 마지막이 가운데), `GraphLens`(개수가 붙은 질문 칩. 눌림 = 밝힘, 0개 = 비활성), `GraphResults` / `GraphResult`(스테이지 위 검색 결과. mousedown으로 골라 입력창이 포커스를 유지), `GraphFoot`(스테이지 아래 가운데 노드의 한 줄 카드, 위로 펼쳐지는 영역) |
 | `.c-steps`, `__item[data-off]` `__check` `__title` `__meta` | 체크하는 계획(T64): 체크박스 · 제목 + 배지 / 고정폭 파일 줄. 체크 해제한 단계는 흐려짐 |
 | `.c-badge--verdict-apply` `--verdict-partial` `--verdict-skip` | 제안의 판정(done / waiting / tertiary) |
-| `.c-badge` `--claude` `--codex` `--shell` `--account-shared` `--account-personal` `--risk` | 태그 (`--risk`: 한 번 더 볼 변경 파일, 대기 색 — T57) |
+| `.c-badge` `--claude` `--codex` `--shell` `--account-shared` `--account-personal` `--risk` | UI 글꼴, 캡션 크기, 굵기 500, 문장형(T85: 대문자 없음), `--color-bg-hover` 배경의 태그 (`--risk`: 한 번 더 볼 변경 파일, 대기 색 — T57). 계정 배지는 프로젝트 기본 계정이 아닐 때만 탭과 창 머리에 보인다 |
 | `.c-badge--host`, `.c-badge__conn[data-conn=connecting\|connected\|reconnecting\|lost]` | 원격 호스트 이름(대문자로 안 바꿈)과 연결 점: 회색 / 초록 / 주황 깜빡임 / 빨강 (T29) |
 | `.c-term-overlay__banner` `__banner-text` `__banner-meta` | 터미널 위쪽을 가로지르는 클릭 가능한 바, 빨간 테두리: 연결 끊김 + 카운트다운 + 동작 (T29) |
 | `.c-term-find` `__input` `__count[data-empty]` | 터미널 오른쪽 위의 클릭 가능한 찾기 바: 검색어 · 개수(일치 없으면 빨강) · 대소문자 토글(`aria-pressed`) · 이전 · 다음 · 닫기; 비활성 버튼은 tertiary 색 (T40) |
@@ -169,13 +175,13 @@
 | `.c-titlebar` `__title` `__actions` | 탭 바 높이의 맨 타이틀 띠, 드래그 가능, 왼쪽에 신호등 자리: 앞 요소 + 말줄임 제목 + 동작 (전체 창, T37) |
 | `.c-label` | 섹션 라벨 |
 | `.c-sidebar` `__drag` `__body` `__group` `__add` `__foot` `__lang`, `[data-drop-folder]` | 사이드바 (`__drag` = 상단 띠, 안의 컨트롤은 클릭 가능. `__add` = 목록 아래 "+ 프로젝트 추가" 텍스트 행. `[data-drop-folder]` = Finder 폴더를 끌어 올린 상태) |
-| `.c-meter[data-tone=warn\|danger][data-unknown]` `__head` `__value` `__track` `__fill` `__caption` | 한도 대비 비율: 라벨 · 값, 4px 막대(회색 → 75% 이상 주황 → 90% 이상 빨강), 캡션. 한도를 모르면 테두리만 있는 빈 막대 (T30) |
+| `.c-meter[data-tone=warn\|danger][data-unknown]` `__head` `__value` `__track` `__fill` `__caption` | 한도 대비 비율: 라벨 · 값, 4px 막대(회색 → 75% 이상 주황 → 90% 이상 빨강), 캡션. 한도를 모르면 테두리만 있는 빈 막대 (T30). 아무것도 모를 때(비율·한도·토큰 없음) 값은 회색 "0"이 아니라 "—" (T85) |
 | `.c-usage` `__head` `__est` `__account` `__bars` | 사이드바 푸터 위 사용량 띠: 계정마다 한 블록, 미터 두 개 나란히 (T30) |
 | `.c-ring[data-tone=warn\|danger]` `__svg` `__track` `__fill` `__value` | 탭에 들어가는 12px 원형 미터, 값 글자는 선택; 회색 → 주황 → 빨강 (컨텍스트 게이지, T31) |
 | `.c-row[aria-current]` `__name` `__meta` | 프로젝트 행 |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | 끌어서 순서 변경: 놓일 위치 선, 끄는 행은 흐리게, 빈 그룹도 놓을 수 있음 |
 | `.c-toolbar` | 탭 위의 제목 띠: 가운데 열의 컨트롤(계정, 패널)을 오른쪽에 두는 드래그 영역. 아래 탭이 폭을 다 써요. `Toolbar`, 비어 있어도 항상 그림 |
-| `.c-board--fill` | 옆으로 스크롤하지 않고 열이 폭을 나눠 쓰는 보드(스펙 보드의 세 상태). `Board fill` |
+| `.c-board--fill` | 옆으로 스크롤하지 않고 열이 폭을 나눠 쓰는 보드(스펙 보드의 세 상태). `Board fill`. 테두리 속 테두리 없음(T85): 열은 테두리·배경 없이 제목과 간격(놓을 곳은 안쪽 강조 링), 카드는 테두리 없이 `--color-bg-raised`, `--radius-card`; 호버·열림(`aria-pressed`)·선택은 안쪽 1px 링 |
 | `.c-choice` | 트리거와, 열렸을 때 몇 가지 선택지 팝오버(`__menu`, `__item` = `__title` + `__desc`). ↑/↓, Enter, Esc, 바깥 클릭으로 닫힘. 첫 선택지로 포커스, 닫으면 트리거로. `ChoiceMenu` |
 | `.c-spec-card` | 스펙 보드의 스펙 하나: ID · 프로젝트 · 문서, 제목, 체크 진행(`__bar`, `[data-complete]`), 다음 미완료 작업(`__next`, 고정폭 한 줄), 파이프라인 순서(`__order`, `[data-picked]`, ⌘/⇧클릭 → `onPick`), 마지막 세션(`Dot`), 근거 배지, 경고(`[data-tone]` error / waiting / idle). 버튼, 끌 수 있음, 상세가 열리면 `aria-pressed`. `SpecCard` |
 | `.c-spec-attention` / `.c-spec-flag` | 보드 위 "손봐야 할 것": 경고 붙은 스펙을 급한 순서로, 이유는 톤 색. `SpecAttention`, `SpecFlagItem` |
@@ -193,7 +199,7 @@
 | `.c-btn--ghost[aria-pressed]` | 켜진 토글 버튼 |
 | `.c-btn--labelled` `__glyph` `__label` | 글리프 + 텍스트 라벨(도구 띠의 변경·프리뷰, 프리뷰 DevTools). 도구 띠(`.c-toolbar`)가 640px 미만이거나 프리뷰 바가 400px 미만이면 라벨이 접히고 정사각 버튼이 된다(컨테이너 쿼리 `tabbar` / `panelbar`. 컨테이너 쿼리에는 커스텀 속성을 쓸 수 없어 길이를 직접 적는다) |
 | `.c-empty` `__title` `__path` `__actions` | 빈 화면 |
-| `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | 모달 다이얼로그 (네이티브 `<dialog>`, 아래에서 떠오름) |
+| `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | 모달 다이얼로그 (네이티브 `<dialog>`, 아래에서 떠오름). `.c-palette`, `.c-modal`, 메뉴처럼 `--color-bg-raised`에 떠 있는 그림자 |
 | `.c-palette` `__input` `__list` `__item[aria-selected]` `__leading` `__label` `__mark` `__hint` `__empty` `__foot` | 명령 팔레트 (화면 위쪽 네이티브 `<dialog>`, 떠오름): 입력칸은 타이틀 바 높이, 줄 32px, 매치된 글자 굵게 |
 | `.c-dialog--wide` | 체크리스트용 넓은 다이얼로그 |
 | `.c-modal--wide`, `__tools` `__group-label` `__item-meta` `__actions` `__note` (`--warn`) `__bullets` | 넓은 모달(세션 기록): 검색 아래 필터 줄, 행 묶음 위 폴더 이름, 행 끝 캡션(시간), 상세의 버튼 줄, 캡션 한 줄(주황 = 사라질 수 있는 것), 짧은 글머리 목록(릴리스의 "Added" 줄, T35) |

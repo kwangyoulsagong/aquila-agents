@@ -219,19 +219,19 @@ const RUNS_PATH = path.join(APP_DIR, 'runs.json');
 let quitting = false;
 
 /** = --color-bg-canvas per theme (--p-slate-950 / --p-paper-0); the renderer follows the same nativeTheme. */
-const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#0e1014' : '#ffffff');
+const windowBackground = () => (nativeTheme.shouldUseDarkColors ? '#0f1012' : '#ffffff');
 
 /** = --size-titlebar: Windows' caption buttons sit in the same band as the tab bar. */
 const TITLEBAR_HEIGHT = 40;
 
 /**
  * Windows caption buttons (T19): over the top-right corner in the title-bar band, on --color-bg-surface
- * (--p-slate-900 / --p-paper-50) with --color-text-secondary symbols (--p-slate-400 / --p-slate-500).
+ * (--p-ink-900 / --p-paper-25) with --color-text-secondary symbols (--p-slate-400 / --p-slate-500).
  */
 const titleBarOverlay = () =>
   nativeTheme.shouldUseDarkColors
-    ? { color: '#14171d', symbolColor: '#8a91a0', height: TITLEBAR_HEIGHT }
-    : { color: '#f5f6f8', symbolColor: '#5b6170', height: TITLEBAR_HEIGHT };
+    ? { color: '#16171a', symbolColor: '#8a91a0', height: TITLEBAR_HEIGHT }
+    : { color: '#f7f7f8', symbolColor: '#5b6170', height: TITLEBAR_HEIGHT };
 
 function createWindow(): void {
   win = new BrowserWindow({

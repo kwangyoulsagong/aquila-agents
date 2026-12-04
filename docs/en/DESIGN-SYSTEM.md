@@ -37,10 +37,12 @@ Check: `grep -rn -- '--p-' src design-system/components.css` returns only the ru
 |---|---|
 | `--color-bg-canvas` | Window + terminal background |
 | `--color-bg-surface` | Sidebar, tab bar, panels |
-| `--color-bg-hover` / `--color-bg-pressed` | Hover / pressed & selected |
+| `--color-bg-raised` | The one raised plane (T85): cards on a board, dialogs, ⌘K, modals, menus and popovers |
+| `--color-bg-hover` / `--color-bg-pressed` | Hover / pressed & selected. Alpha steps (white 6% / 10% dark, black 4% / 8% light): they tint whatever plane they sit on, so never use them where something must hide what's behind it |
+| `--color-shadow` | The floating planes' shadow (black 50% dark, ink 14% light). A colour token so the light theme remaps it; the shadow itself is one grouped rule at the end of `components.css` (`--size-shadow-near` 2 contact, `--size-shadow-far` 24 soft) |
 | `--color-bg-selected` | Current project row |
 | `--color-bg-scrim` | Backdrop behind a dialog |
-| `--color-border-subtle` / `-default` / `-focus` | Hairlines / control edges / focus ring |
+| `--color-border-subtle` / `-default` / `-focus` | Hairlines / control edges / focus ring. Subtle and default are alpha steps too (white 6% / 10%, black 8% / 12%) |
 | `--color-text-primary` / `-secondary` / `-tertiary` / `-on-accent` | Text levels (tertiary = hints only) |
 | `--color-meter-track` / `-outline` | Usage gauge: empty track / outline of an unknown limit (darker on light, where bg-pressed and border-subtle fade into the sidebar) |
 | `--color-action-primary(-hover)` | Primary button |
@@ -79,7 +81,11 @@ A project row shows its most urgent session: `waiting > error > working > done >
 ## Spacing & radius (by role)
 
 `--space-inline-xs|sm` 4|8 (items in a row) · `--space-inset-sm|md` 8|12 (padding) · `--space-stack-md|lg` 16|24 (groups/sections) · `--space-stack-xl` 32 (around a document: the note editor's text, T82).
-`--radius-badge` 4 · `--radius-control` 6 · `--radius-container` 10.
+`--radius-badge` 4 · `--radius-control` 6 · `--radius-card` 8 (cards on a board) · `--radius-container` 12 (panels, dialogs, menus).
+
+**Focus:** one ring, `:focus-visible` only (2px `--color-border-focus`, 1px offset). A control with its own focus mark
+(an inset ring on a list, the resize line, a graph bubble) sets `outline: none` so it never shows two. Focus the app
+places on open (first run's Start) uses `focus({ focusVisible: false })`: no ring until the keyboard moves it.
 
 ## Layout — one grid, aligned edges
 
@@ -162,7 +168,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-kgraph__trail`, `__lens`, `__results` / `__result`, `__foot` (`__foot-line` `__foot-title` `__foot-detail` `__foot-actions` `__foot-body`) | Around the graph stage (T72): `GraphTrail` (Back + crumbs, last one is the centre), `GraphLens` (question chip with a count; pressed = lit, none = disabled), `GraphResults` / `GraphResult` (search results over the stage; picked on mousedown so the field keeps focus), `GraphFoot` (the centre's one-line card under the stage, an expandable body above it) |
 | `.c-steps`, `__item[data-off]` `__check` `__title` `__meta` | A plan to tick (T64): checkbox · title + badges / mono files line; unticked steps fade |
 | `.c-badge--verdict-apply` `--verdict-partial` `--verdict-skip` | A proposal's verdict (done / waiting / tertiary) |
-| `.c-badge` `--claude` `--codex` `--shell` `--account-shared` `--account-personal` `--risk` | Tags (`--risk`: a changed file worth a second look, waiting colour — T57) |
+| `.c-badge` `--claude` `--codex` `--shell` `--account-shared` `--account-personal` `--risk` | Tags in the UI font, caption size, weight 500, sentence case (T85: no uppercase), on `--color-bg-hover` (`--risk`: a changed file worth a second look, waiting colour — T57). An account badge appears on a tab or pane head only when it isn't the project's own account |
 | `.c-badge--host`, `.c-badge__conn[data-conn=connecting\|connected\|reconnecting\|lost]` | Remote host alias (not uppercased) with a connection dot: idle grey / green / orange pulsing / red (T29) |
 | `.c-term-overlay__banner` `__banner-text` `__banner-meta` | Bar across the top of a terminal that takes clicks, red edge: connection lost + countdown + an action (T29) |
 | `.c-term-find` `__input` `__count[data-empty]` | Find bar at the top-right of a terminal that takes clicks: query · count (red when nothing matches) · case toggle (`aria-pressed`) · previous · next · close; its disabled buttons go tertiary (T40) |
@@ -170,13 +176,13 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-titlebar` `__title` `__actions` | Bare title band, tab-bar height, draggable, traffic-light room on the left: lead + truncating title + actions (full window, T37) |
 | `.c-label` | Section label |
 | `.c-sidebar` `__drag` `__body` `__group` `__add` `__foot` `__lang`, `[data-drop-folder]` | Sidebar (`__drag` = the top band, controls in it stay clickable; `__add` = the "+ Add project" text row under the list; `[data-drop-folder]` = a Finder folder is dragged over it) |
-| `.c-meter[data-tone=warn\|danger][data-unknown]` `__head` `__value` `__track` `__fill` `__caption` | A share of a limit: label · value, 4px bar (grey → orange ≥ 75% → red ≥ 90%), caption; unknown limit = outlined empty bar (T30) |
+| `.c-meter[data-tone=warn\|danger][data-unknown]` `__head` `__value` `__track` `__fill` `__caption` | A share of a limit: label · value, 4px bar (grey → orange ≥ 75% → red ≥ 90%), caption; unknown limit = outlined empty bar (T30). The value is "—" when nothing is known yet (no percent, no limit, no tokens), never a grey "0" (T85) |
 | `.c-usage` `__head` `__est` `__account` `__bars` | Usage band above the sidebar footer: one block per account, two meters side by side (T30) |
 | `.c-ring[data-tone=warn\|danger]` `__svg` `__track` `__fill` `__value` | 12px circular meter that fits in a tab, value text optional; grey → orange → red (context gauge, T31) |
 | `.c-row[aria-current]` `__name` `__meta` | Project row |
 | `.c-row[data-drop=before\|after]` `[data-dragging]`, `.c-sidebar__group[data-drop]`, `.c-sidebar__empty` | Drag to reorder: landing line, dimmed dragged row, empty group as a drop target |
 | `.c-toolbar` | The title band above the tabs: the main column's controls (account, panels) at the right, drag region; the tabs below get the whole width. `Toolbar`, always drawn (empty too) |
-| `.c-board--fill` | A board whose columns share the width (the spec board's three statuses) instead of scrolling sideways. `Board fill` |
+| `.c-board--fill` | A board whose columns share the width (the spec board's three statuses) instead of scrolling sideways. `Board fill`. No boxes in boxes (T85): columns have no border or fill (a title and gaps; a drop target gets an inset accent ring), cards are borderless on `--color-bg-raised`, `--radius-card`; hover, open (`aria-pressed`) and picked are inset 1px rings |
 | `.c-choice` | A trigger and, while open, a popover of a few choices (`__menu`, `__item` = `__title` + `__desc`); ↑/↓, Enter, Esc, click outside closes; focus to the first choice and back. `ChoiceMenu` |
 | `.c-spec-card` | A spec on the spec board: ID · project · docs, title, ticked boxes (`__bar`, `[data-complete]`), the next open task (`__next`, one mono line), its pipeline order (`__order`, `[data-picked]`, ⌘/⇧-click → `onPick`), last session (`Dot`), evidence badges, the flag (`[data-tone]` error / waiting / idle). A button, draggable, `aria-pressed` when its detail is open. `SpecCard` |
 | `.c-spec-attention` / `.c-spec-flag` | "Needs a look" above the board: flagged specs, most urgent first, reason coloured by tone. `SpecAttention`, `SpecFlagItem` |
@@ -194,7 +200,7 @@ A project row shows its most urgent session: `waiting > error > working > done >
 | `.c-btn--ghost[aria-pressed]` | Toggle button that's on |
 | `.c-btn--labelled` `__glyph` `__label` | Glyph + text label (toolbar Changes / Preview, preview DevTools). The label folds away and the button turns square when the toolbar is under 640px or the preview bar under 400px (container queries `tabbar` / `panelbar`; raw lengths because custom properties can't be used in a container query) |
 | `.c-empty` `__title` `__path` `__actions` | Empty state |
-| `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | Modal dialog (native `<dialog>`, rises in) |
+| `.c-dialog` `__title` `__body` `__actions` `__check` `__code` `__form` | Modal dialog (native `<dialog>`, rises in), on `--color-bg-raised` with the floating shadow, like `.c-palette`, `.c-modal` and the menus |
 | `.c-palette` `__input` `__list` `__item[aria-selected]` `__leading` `__label` `__mark` `__hint` `__empty` `__foot` | Command palette (native `<dialog>` near the top, rises in): input as tall as the title bar, 32px rows, matched letters bold |
 | `.c-dialog--wide` | Wider dialog for a checklist |
 | `.c-modal` `__head` `__title` `__subtitle` `__body` `__aside` `__search` `__list` `__item[aria-selected]` `__item-label` `__empty` `__main` `__heading` `__text` `__keys` `__foot` | Large list + detail modal (native `<dialog>`, rises in): head and search as tall as the title bar, searchable list on the left, detail on the right (guide; shared with release notes and trends) |

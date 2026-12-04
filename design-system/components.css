@@ -182,9 +182,9 @@ body {
 /* ── Badge ────────────────────────────────────────────────── */
 .c-badge {
   display: inline-flex; align-items: center; height: var(--size-badge); flex: none; white-space: nowrap;
-  font: 600 10px var(--font-family-ui); letter-spacing: 0.04em; text-transform: uppercase;
+  font: 500 var(--font-size-caption) var(--font-family-ui);
   padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge);
-  background: var(--color-bg-pressed); color: var(--color-text-secondary);
+  background: var(--color-bg-hover); color: var(--color-text-secondary);
 }
 .c-badge--claude { color: var(--color-agent-claude); }
 .c-badge--codex { color: var(--color-agent-codex); }
@@ -197,8 +197,8 @@ body {
 .c-badge--verdict-apply { color: var(--color-status-done); }
 .c-badge--verdict-partial { color: var(--color-status-waiting); }
 .c-badge--verdict-skip { color: var(--color-text-tertiary); }
-/* Remote host (T29): the alias as typed (not uppercased) with a connection dot. */
-.c-badge--host { gap: var(--space-inline-xs); text-transform: none; letter-spacing: 0; }
+/* Remote host (T29): the alias as typed with a connection dot. */
+.c-badge--host { gap: var(--space-inline-xs); }
 .c-badge__conn { width: var(--size-dot-sm); height: var(--size-dot-sm); border-radius: 50%; flex: none; background: var(--color-status-idle); }
 .c-badge__conn[data-conn='connected'] { background: var(--color-status-done); }
 .c-badge__conn[data-conn='reconnecting'] { background: var(--color-status-waiting); animation: c-pulse var(--motion-pulse) var(--motion-ease-loop) infinite; }
@@ -490,6 +490,7 @@ body {
   content: ''; position: absolute; top: 0; bottom: 0; left: calc(50% - var(--size-focus-line) / 2);
   width: var(--size-focus-line); background: transparent; transition: background var(--motion-fast) var(--motion-ease);
 }
+.c-resize:focus-visible { outline: none; }
 .c-resize:hover::after, .c-resize:focus-visible::after, .c-resize[data-active]::after { background: var(--color-border-focus); }
 /* Second band under the head: scope, view mode and actions. Wraps on a narrow panel. */
 .c-panel__bar {
@@ -655,7 +656,7 @@ body {
 .c-dialog {
   width: var(--size-dialog); max-width: calc(100vw - 2 * var(--space-stack-lg)); padding: 0;
   border: 1px solid var(--color-border-default); border-radius: var(--radius-container);
-  background: var(--color-bg-surface); color: var(--color-text-primary);
+  background: var(--color-bg-raised); color: var(--color-text-primary);
 }
 .c-dialog::backdrop { background: var(--color-bg-scrim); }
 .c-dialog__title { margin: 0; padding: var(--space-stack-md) var(--space-stack-md) 0; font-size: var(--font-size-title); font-weight: 600; }
@@ -685,7 +686,7 @@ body {
 .c-choice__menu {
   position: absolute; top: calc(100% + var(--space-inline-xs)); left: 0; z-index: 10; width: var(--size-choice);
   display: flex; flex-direction: column; gap: 2px; padding: var(--space-inline-xs);
-  border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-container); background: var(--color-bg-raised);
   animation: c-fade-up var(--motion-fast) var(--motion-ease) both;
 }
 .c-choice__item {
@@ -890,7 +891,7 @@ body {
   width: var(--size-palette); max-width: calc(100vw - 2 * var(--space-stack-lg));
   margin: calc(2 * var(--size-titlebar)) auto auto; padding: 0;
   border: 1px solid var(--color-border-default); border-radius: var(--radius-container);
-  background: var(--color-bg-surface); color: var(--color-text-primary); overflow: hidden;
+  background: var(--color-bg-raised); color: var(--color-text-primary); overflow: hidden;
 }
 .c-palette::backdrop { background: var(--color-bg-scrim); }
 .c-palette__input {
@@ -927,7 +928,7 @@ body {
   width: var(--size-modal); height: var(--size-modal-height);
   max-width: calc(100vw - 2 * var(--space-stack-lg)); max-height: calc(100vh - 2 * var(--space-stack-lg));
   padding: 0; border: 1px solid var(--color-border-default); border-radius: var(--radius-container);
-  background: var(--color-bg-surface); color: var(--color-text-primary); overflow: hidden;
+  background: var(--color-bg-raised); color: var(--color-text-primary); overflow: hidden;
 }
 .c-modal[open] { display: flex; flex-direction: column; }
 .c-modal::backdrop { background: var(--color-bg-scrim); }
@@ -1148,6 +1149,7 @@ body {
   transition: fill-opacity var(--motion-fast) var(--motion-ease);
 }
 .c-kgroups__bubble:hover .c-kgroups__disc { fill-opacity: 0.3; }
+.c-kgroups__bubble:focus-visible { outline: none; }
 .c-kgroups__bubble:focus-visible .c-kgroups__disc { stroke: var(--color-graph-focus); stroke-width: 2.5; }
 .c-kgroups__bubble[data-selected] .c-kgroups__disc { fill-opacity: 0.36; stroke: var(--color-graph-focus); stroke-width: 3; }
 .c-kgroups__bubble[data-selected] .c-kgroups__label { fill: var(--color-text-primary); font-weight: 600; }
@@ -1258,7 +1260,7 @@ body {
 .c-kgraph__results {
   position: absolute; top: var(--space-inline-xs); left: var(--space-inset-md); right: var(--space-inset-md); z-index: 2;
   max-height: var(--size-pick-list); overflow-y: auto; margin: 0; padding: var(--space-inline-xs); list-style: none;
-  border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-container); background: var(--color-bg-raised);
 }
 .c-kgraph__result {
   display: flex; align-items: center; gap: var(--space-inline-sm); padding: var(--space-inline-xs) var(--space-inset-sm);
@@ -1443,8 +1445,8 @@ body {
 .c-editor__drop[hidden] { display: none; }
 .c-editor__menu {
   position: absolute; z-index: 3; min-width: var(--size-editor-side); max-height: var(--size-palette-list); overflow: auto;
-  padding: var(--space-inline-xs) 0; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control);
-  background: var(--color-bg-surface); color: var(--color-text-primary); font-family: var(--font-family-ui);
+  padding: var(--space-inline-xs) 0; border: 1px solid var(--color-border-default); border-radius: var(--radius-container);
+  background: var(--color-bg-raised); color: var(--color-text-primary); font-family: var(--font-family-ui);
   animation: c-fade-in var(--motion-fast) var(--motion-ease);
 }
 .c-editor__menu:focus { outline: none; }
@@ -1514,7 +1516,7 @@ body {
 .c-explorer__note { flex: none; padding: var(--space-inline-xs) var(--space-inset-md); font-size: var(--font-size-caption); color: var(--color-text-tertiary); }
 .c-explorer__note[data-tone='warn'] { color: var(--color-status-waiting); }
 .c-tree { position: relative; flex: 1; min-height: 0; overflow: auto; outline: none; font-size: var(--font-size-label); }
-.c-tree:focus-visible { box-shadow: inset 0 0 0 1px var(--color-border-focus); }
+.c-tree:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--color-border-focus); }
 .c-tree__spacer { position: relative; }
 .c-tree__section { display: flex; align-items: center; height: var(--size-tree-row); padding: 0 var(--space-inset-md); font-size: var(--font-size-caption); color: var(--color-text-tertiary); }
 .c-tree__row {
@@ -1551,7 +1553,7 @@ body {
 .c-tree__sticky { position: sticky; top: 0; z-index: 2; height: 0; }
 .c-tree__sticky .c-tree__row { background: var(--color-bg-surface); }
 .c-tree__sticky .c-tree__row:last-child { border-bottom: 1px solid var(--color-border-subtle); }
-.c-tree__ghost { position: fixed; z-index: 10; margin: var(--space-inset-sm) 0 0 var(--space-inset-md); padding: var(--space-inline-xs) var(--space-inset-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-surface); color: var(--color-text-primary); font-size: var(--font-size-label); pointer-events: none; white-space: nowrap; }
+.c-tree__ghost { position: fixed; z-index: 10; margin: var(--space-inset-sm) 0 0 var(--space-inset-md); padding: var(--space-inline-xs) var(--space-inset-sm); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-raised); color: var(--color-text-primary); font-size: var(--font-size-label); pointer-events: none; white-space: nowrap; }
 /* ── Note document look (T82) ─────────────────────────────────
  * The live preview reads like a finished page: a centred column, a type scale, cards for callouts, code and
  * tables. Presentation only (the file stays plain Markdown). Reading mode (`.cm-reading`) hides every mark.
@@ -1693,10 +1695,9 @@ body {
 .c-board { flex: 1; min-height: 0; display: flex; gap: var(--space-inset-md); overflow-x: auto; align-items: stretch; }
 .c-board__column {
   flex: none; width: var(--size-board-column); display: flex; flex-direction: column; min-height: 0;
-  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-container); background: var(--color-bg-canvas);
-  transition: border-color var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease);
+  border-radius: var(--radius-container); transition: box-shadow var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease);
 }
-.c-board__column[data-drop='true'] { border-color: var(--color-action-primary); background: var(--color-bg-hover); }
+.c-board__column[data-drop='true'] { background: var(--color-bg-hover); box-shadow: inset 0 0 0 1px var(--color-action-primary); }
 .c-board__head {
   flex: none; display: flex; align-items: center; gap: var(--space-inline-sm); height: var(--size-row);
   padding: 0 var(--space-inset-md); font-size: var(--font-size-label); font-weight: 600; color: var(--color-text-primary);
@@ -1705,10 +1706,11 @@ body {
 .c-board__cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: 0 var(--space-inset-sm) var(--space-inset-sm); }
 .c-board__card {
   display: flex; flex-direction: column; gap: var(--space-inline-xs); padding: var(--space-inset-sm) var(--space-inset-md);
-  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  border: 0; border-radius: var(--radius-card); background: var(--color-bg-raised);
   color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); text-align: left; cursor: pointer;
+  transition: box-shadow var(--motion-fast) var(--motion-ease);
 }
-.c-board__card:hover { border-color: var(--color-border-default); }
+.c-board__card:hover { box-shadow: inset 0 0 0 1px var(--color-border-default); }
 .c-board__card[data-moving] { opacity: 0.5; }
 .c-board__card-meta { font-size: var(--font-size-caption); color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1717,14 +1719,14 @@ body {
 .c-board--fill .c-board__column { flex: 1 1 0; width: auto; min-width: var(--size-focus-center); }
 .c-spec-card {
   display: flex; flex-direction: column; gap: var(--space-inline-sm); width: 100%; padding: var(--space-inset-md);
-  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-surface);
+  border: 0; border-radius: var(--radius-card); background: var(--color-bg-raised);
   color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); text-align: left; cursor: pointer;
-  transition: border-color var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease);
+  transition: box-shadow var(--motion-fast) var(--motion-ease);
 }
-.c-spec-card:hover { border-color: var(--color-border-default); background: var(--color-bg-hover); }
-.c-spec-card[aria-pressed='true'] { border-color: var(--color-border-focus); }
+.c-spec-card:hover { box-shadow: inset 0 0 0 1px var(--color-border-default); }
+.c-spec-card[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--color-border-focus); }
 /* Picked for a pipeline: accent border and its order in the head's first place. */
-.c-spec-card[data-picked] { border-color: var(--color-action-primary); box-shadow: inset 0 0 0 1px var(--color-action-primary); }
+.c-spec-card[data-picked] { box-shadow: inset 0 0 0 1px var(--color-action-primary); }
 .c-spec-card__order {
   flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-badge); height: var(--size-badge);
   padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge); background: var(--color-action-primary);
@@ -1735,7 +1737,7 @@ body {
 .c-spec-card__id { flex: none; white-space: nowrap; font-family: var(--font-family-mono); font-size: var(--font-size-caption); color: var(--color-status-working); }
 @keyframes c-spec-drawer { from { transform: translateX(var(--space-stack-md)); opacity: 0; } }
 .c-spec-card__project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-spec-card__docs { margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border: 1px solid var(--color-border-default); border-radius: var(--radius-badge); }
+.c-spec-card__docs { margin-left: auto; flex: none; padding: 0 var(--space-inline-xs); border-radius: var(--radius-badge); background: var(--color-bg-hover); }
 .c-spec-card__title { font-size: var(--font-size-body); font-weight: 500; line-height: 1.35; }
 .c-spec-card__next {
   font: var(--font-size-caption) var(--font-family-mono); color: var(--color-text-secondary);
@@ -1780,11 +1782,11 @@ body {
 .c-spec-attention__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--size-focus-center), 1fr)); gap: var(--space-inline-sm); }
 .c-spec-flag {
   display: flex; flex-direction: column; gap: var(--space-inline-xs); min-width: 0; padding: var(--space-inset-sm) var(--space-inset-md);
-  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); background: var(--color-bg-canvas);
+  border: 0; border-radius: var(--radius-card); background: var(--color-bg-raised);
   color: var(--color-text-primary); font: inherit; font-size: var(--font-size-label); text-align: left; cursor: pointer;
-  transition: border-color var(--motion-fast) var(--motion-ease);
+  transition: box-shadow var(--motion-fast) var(--motion-ease);
 }
-.c-spec-flag:hover { border-color: var(--color-border-default); }
+.c-spec-flag:hover { box-shadow: inset 0 0 0 1px var(--color-border-default); }
 .c-spec-flag__reason { font-size: var(--font-size-caption); }
 .c-spec-flag__id { font-family: var(--font-family-mono); font-size: var(--font-size-caption); color: var(--color-text-secondary); }
 .c-spec-flag__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1815,7 +1817,7 @@ body {
 .c-spec-detail__title { font-size: var(--font-size-title); font-weight: 600; }
 .c-spec-detail__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-stack-md); padding: var(--space-inset-md); }
 .c-spec-detail__foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-inline-sm); padding: var(--space-inset-md); border-top: 1px solid var(--color-border-subtle); }
-.c-spec-alert { display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: var(--space-inset-md); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-bg-canvas); }
+.c-spec-alert { display: flex; flex-direction: column; gap: var(--space-inline-sm); padding: var(--space-inset-md); border-radius: var(--radius-card); background: var(--color-bg-raised); }
 .c-spec-alert__title { font-weight: 600; }
 .c-spec-alert__text { line-height: 1.5; }
 .c-spec-alert__actions { display: flex; flex-wrap: wrap; gap: var(--space-inline-sm); }
@@ -2131,3 +2133,11 @@ body {
 :root[data-power='saver'] .c-dot[data-status='working'] { animation: none; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0a6 6 0 0 0 0 12z'/%3E%3Ccircle cx='6' cy='6' r='5.1' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 :root[data-power='saver'] .c-badge__conn[data-conn='reconnecting'] { animation: none; }
 :root[data-power='saver'] .c-dot[data-status='waiting'] { animation: c-pop var(--motion-slow) var(--motion-ease-spring); }
+
+/* ── Floating planes (T85) ────────────────────────────────────
+ * Dialogs, ⌘K, modals, menus and popovers float on --color-bg-raised with one shadow: a tight contact shadow and a
+ * wide soft one, both in --color-shadow (a colour token, so the light theme remaps it). */
+.c-dialog, .c-palette, .c-modal, .c-choice__menu, .c-kgraph__results, .c-editor__menu, .c-tree__ghost {
+  box-shadow: 0 var(--size-shadow-near) calc(2 * var(--size-shadow-near)) var(--color-shadow),
+    0 calc(var(--size-shadow-far) / 3) var(--size-shadow-far) var(--color-shadow);
+}

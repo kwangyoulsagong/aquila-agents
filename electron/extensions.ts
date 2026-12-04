@@ -47,7 +47,7 @@ export const CHIP_MAX = 16;
  * (= --color-bg-canvas: --p-paper-0 / --p-slate-950) instead of Chromium's white / pure black, in either theme.
  */
 export const BASE_CSS =
-  ':root { background-color: #ffffff; } @media (prefers-color-scheme: dark) { :root { background-color: #0e1014; } }';
+  ':root { background-color: #ffffff; } @media (prefers-color-scheme: dark) { :root { background-color: #0f1012; } }';
 
 const PERMISSIONS: readonly ExtensionPermission[] = [
   'system',
