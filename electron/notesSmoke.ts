@@ -3,8 +3,9 @@
 // exact file bytes checked on disk. All on small notes written to a throwaway folder added as one note source.
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, type BrowserWindow } from 'electron';
-import type { Config } from '../src/shared/api/types';
+import { app, BrowserWindow, ipcMain } from 'electron';
+import { IPC, type Config, type ContextMenuItem } from '../src/shared/api/types';
+import { showContextMenu } from './menu';
 import { translator } from '../src/shared/i18n/dictionary';
 
 type Translate = ReturnType<typeof translator>;
@@ -24,8 +25,10 @@ const FENCE = '`'.repeat(3);
 /** The fixture notes (file name → bytes). Titles are unique, so ⌘O finds each by its title. */
 const FIXTURES: Record<string, string> = {
   // Spec board: every box ticked but still in progress (flagged), its report bundled; a done spec gives the folder.
-  'specs/in-progress/SB-001 Board smoke.md': '---\nid: SB-001\n---\n# SB-001 Board smoke\n\n- [x] one\n- [x] two\n',
-  'reports/SB-001 report.md': '# SB-001 report\n\nShipped. Design: https://www.figma.com/design/SmOkE123/Board?node-id=1-2\n',
+  'specs/in-progress/SB-001 Board smoke.md':
+    '---\nid: SB-001\n---\n# SB-001 Board smoke\n\n- [x] one\n- [x] two\n',
+  'reports/SB-001 report.md':
+    '# SB-001 report\n\nShipped. Design: https://www.figma.com/design/SmOkE123/Board?node-id=1-2\n',
   'specs/done/SB-000 Shipped.md': '# SB-000 Shipped\n',
   'blocks.md': CRLF([
     '# Blocks smoke',
@@ -267,7 +270,7 @@ export async function checkNoteFeatures(
     // Back to editing (reading mode is remembered) and close the editor.
     await js(`localStorage.setItem('aquila.note.reading', '0')`).catch(() => undefined);
     await js(`localStorage.setItem('aquila.note.explorer', '0')`).catch(() => undefined);
-    await js(`document.querySelector('${noteAside} .c-panel__actions button:last-child')?.click()`).catch(
+    await js(`document.querySelector('${noteAside} .c-panel__actions > button:last-child')?.click()`).catch(
       () => undefined,
     );
     await wait(300);
@@ -782,9 +785,15 @@ async function checkLook(c: Ctx): Promise<string | null> {
     if (!(await c.until(has(sel), 4000))) return `look: no ${sel} in the editor`;
   if (await c.js<boolean>(has('.cm-reading'))) return 'look: opened in reading mode';
   // A moving SVG: drawn with its replay button; ↻ restarts it with a fresh URL; the still copy loads too.
-  if (!(await c.until(`(() => { const i = document.querySelector('.c-editor .cm-md-motion img'); return !!i && i.complete && i.naturalWidth > 0; })()`, 4000)))
+  if (
+    !(await c.until(
+      `(() => { const i = document.querySelector('.c-editor .cm-md-motion img'); return !!i && i.complete && i.naturalWidth > 0; })()`,
+      4000,
+    ))
+  )
     return 'look: the moving SVG did not load';
-  if (!(await c.js<boolean>(has('.cm-md-motion .cm-md-replay')))) return 'look: no replay button on the moving SVG';
+  if (!(await c.js<boolean>(has('.cm-md-motion .cm-md-replay'))))
+    return 'look: no replay button on the moving SVG';
   await c.js(`document.querySelector('.c-editor .cm-md-replay').click()`);
   if (!(await c.until(`/[?]run=1$/.test(document.querySelector('.c-editor .cm-md-motion img').src)`, 2000)))
     return 'look: ↻ did not restart the moving SVG';
@@ -838,7 +847,8 @@ async function checkSpecs(c: Ctx): Promise<string | null> {
   const where = await c.js<string>(
     `${card}.closest('.c-board__column, .c-spec-group')?.getAttribute('aria-label') ?? ''`,
   );
-  if (where !== c.t('spec.col.doing')) return `specs: SB-001 is in "${where}", not "${c.t('spec.col.doing')}"`;
+  if (where !== c.t('spec.col.doing'))
+    return `specs: SB-001 is in "${where}", not "${c.t('spec.col.doing')}"`;
   const flagged = await c.js<boolean>(
     `[...document.querySelectorAll('aside .c-spec-flag')].some((e) => e.textContent.includes('SB-001') && e.textContent.includes(${JSON.stringify(c.t('spec.flag.checkedNotDone', { column: c.t('spec.col.doing') }))}))`,
   );
@@ -850,21 +860,79 @@ async function checkSpecs(c: Ctx): Promise<string | null> {
     return "specs: the report's Figma link shows no Figma chip on the card";
   await c.js(`${card}.click()`);
   const compare = `[...document.querySelectorAll('aside .c-spec-detail button')].some((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.figmaCompare'))})`;
-  if (!(await c.until(compare, 3000))) return 'specs: the detail has no "Compare with app" for a spec with a Figma link';
+  if (!(await c.until(compare, 3000)))
+    return 'specs: the detail has no "Compare with app" for a spec with a Figma link';
   const fix = `[...document.querySelectorAll('aside .c-spec-detail .c-spec-alert button')].find((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.moveTo.done'))})`;
   if (!(await c.until(`!!${fix}`, 3000))) return 'specs: the detail has no "Move to Done" fix';
+  // The note editor beside the spec panel is narrow: its head must still show the title and close (the tools fold
+  // into ⋯); they used to be pushed out of the panel.
+  const noteHead = await c.js<string>(`(() => {
+    const p = document.querySelector('aside.c-panel[aria-label=${JSON.stringify(c.t('note.title'))}]');
+    if (!p) return 'none';
+    const box = p.getBoundingClientRect();
+    const head = p.querySelector('.c-panel__head');
+    const close = head.querySelector('button[aria-label=${JSON.stringify(c.t('action.close'))}]');
+    const title = head.querySelector(':scope > span:first-child');
+    const inside = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= box.left && r.right <= box.right + 0.5; };
+    if (!close || !inside(close)) return 'close is outside the panel';
+    if (!title || title.getBoundingClientRect().width < 24) return 'the title has no room';
+    const more = head.querySelector('.c-panel__more');
+    if (box.width < 640 && (!more || !inside(more))) return 'no ⋯ on a narrow head';
+    return 'ok ' + Math.round(box.width);
+  })()`);
+  if (!noteHead.startsWith('ok') && noteHead !== 'none')
+    return `specs: note editor head beside the spec panel: ${noteHead}`;
+  // ⋯ on that narrow head opens the folded tools; picking "Outline and links" toggles it like the ☰ button.
+  let moreItems: ContextMenuItem[] = [];
+  if (noteHead.startsWith('ok')) {
+    const sideOn = `document.querySelector('${c.noteAside} button[aria-label=${JSON.stringify(c.t('note.side'))}]')?.getAttribute('aria-pressed')`;
+    const before = await c.js<string>(sideOn);
+    ipcMain.removeHandler(IPC.uiContextMenu);
+    ipcMain.handle(IPC.uiContextMenu, (_e, items: ContextMenuItem[]) => {
+      moreItems = items;
+      return 'more:side';
+    });
+    try {
+      await c.js(`document.querySelector('${c.noteAside} .c-panel__more').click()`);
+      if (!(await c.until(`${sideOn} !== ${JSON.stringify(before)}`, 3000)))
+        return 'specs: ⋯ → "Outline and links" on the narrow note head did not toggle it';
+    } finally {
+      ipcMain.removeHandler(IPC.uiContextMenu);
+      ipcMain.handle(IPC.uiContextMenu, (e, items: ContextMenuItem[]) =>
+        showContextMenu(BrowserWindow.fromWebContents(e.sender), items),
+      );
+    }
+    const labels = moreItems.map((i) => i.label);
+    for (const k of ['note.ai', 'note.tpl', 'note.read', 'note.openDefault'] as const)
+      if (!labels.includes(c.t(k))) return `specs: the ⋯ menu has no "${c.t(k)}" (${labels.join(', ')})`;
+    await c.js(
+      `document.querySelector('${c.noteAside} button[aria-label=${JSON.stringify(c.t('note.side'))}]').click()`,
+    );
+  }
   const shot = await c.shot('specs');
   await c.js(`${fix}.click()`);
-  if (!(await c.until(`window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(to))}))`, 8000)))
+  if (
+    !(await c.until(
+      `window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(to))}))`,
+      8000,
+    ))
+  )
     return 'specs: "Move to Done" did not move the file into specs/done';
   const undo = `[...document.querySelectorAll('aside .c-spec-notice button')].find((b) => b.textContent.trim() === ${JSON.stringify(c.t('spec.undo'))})`;
   if (!(await c.until(`!!${undo}`, 3000))) return 'specs: no Undo after the move';
   await c.js(`${undo}.click()`);
-  if (!(await c.until(`window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(from))}))`, 8000)))
+  if (
+    !(await c.until(
+      `window.aquila.graphSnapshot().then((g) => g.nodes.some((n) => n.path === ${JSON.stringify(c.file(from))}))`,
+      8000,
+    ))
+  )
     return 'specs: Undo did not move it back';
   c.h.press(c.win, 'N', ['meta', 'shift']);
   await wait(300);
-  console.log(`[smoke] specs: board, SB-001 flagged with its report bundled, Figma chip + Compare with app, Move to Done → specs/done → Undo, screenshot: ${shot}`);
+  console.log(
+    `[smoke] specs: board, SB-001 flagged with its report bundled, Figma chip + Compare with app, note head beside it ${noteHead} (⋯ ${moreItems.filter((i) => i.label).length} items), Move to Done → specs/done → Undo, screenshot: ${shot}`,
+  );
   return null;
 }
 /** T83: a second throwaway source with nested folders, a `newNotes` template and a note linking to a spec. */
@@ -974,7 +1042,7 @@ async function checkExplorer(c: Ctx): Promise<string | null> {
       return 'explorer: the index never linked notes/linker.md to FE-REQ-030';
 
     // No note open: ⌘⇧O opens the panel with the explorer and the empty state.
-    await c.js(`document.querySelector('${c.noteAside} .c-panel__actions button:last-child')?.click()`);
+    await c.js(`document.querySelector('${c.noteAside} .c-panel__actions > button:last-child')?.click()`);
     await c.until(`!document.querySelector('${c.noteAside}')`, 3000);
     c.h.press(c.win, 'O', ['meta', 'shift']);
     if (!(await c.until(`!!document.querySelector('${c.noteAside} .c-explorer')`)))
@@ -1271,7 +1339,7 @@ async function checkExplorer2(c: Ctx): Promise<string | null> {
     )
       return 'explorer2: the index never linked notes/link2.md to FE-REQ-040';
 
-    await c.js(`document.querySelector('${c.noteAside} .c-panel__actions button:last-child')?.click()`);
+    await c.js(`document.querySelector('${c.noteAside} .c-panel__actions > button:last-child')?.click()`);
     await c.until(`!document.querySelector('${c.noteAside}')`, 3000);
     c.h.press(c.win, 'O', ['meta', 'shift']);
     if (!(await c.until(`!!document.querySelector('${c.noteAside} .c-explorer')`)))

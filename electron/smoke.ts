@@ -1851,7 +1851,7 @@ async function checkNoteEditor(win: BrowserWindow, config: Config, outDir: strin
       return 'note editor: Reload still wrote our edit to the file';
 
     await js(
-      `document.querySelector('aside[aria-label=${JSON.stringify(t('note.title'))}] .c-panel__actions button:last-child').click()`,
+      `document.querySelector('aside[aria-label=${JSON.stringify(t('note.title'))}] .c-panel__actions > button:last-child').click()`,
     );
     if (!(await until(`!document.querySelector('.c-editor')`)))
       return 'note editor: close left the editor open';
