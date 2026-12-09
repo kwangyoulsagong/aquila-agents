@@ -216,7 +216,7 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
   .reel__video.is-active {
     z-index: 1;
     clip-path: inset(0 0 0 0 round var(--site-radius-xl));
-    transform: scale(var(--zoom, 1));
+    transform: scale(1);
   }
   .reel__video.is-past {
     clip-path: inset(0 0 0 0);
@@ -313,7 +313,8 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
 
       activate(0);
 
-      // The window tilts up and lies flat as the section arrives.
+      // The window tilts up and lies flat as the section arrives: once, forward (a lagging scrub bounced on
+      // a mouse wheel's reverse ticks).
       gsap.fromTo(
         frame,
         { rotateX: 24, scale: 0.84, y: 60, opacity: 0.4 },
@@ -322,8 +323,9 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
           scale: 1,
           y: 0,
           opacity: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: root, start: 'top bottom', end: 'top top', scrub: 0.5 },
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: root, start: 'top 75%', once: true },
         },
       );
 
@@ -343,14 +345,8 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
         end: 'bottom bottom',
         onUpdate: (self) => {
           const p = self.progress;
-          const x = Math.min(n - 0.0001, p * n);
-          const i = Math.floor(x);
-          const local = x - i;
-          activate(i);
+          activate(Math.min(n - 1, Math.floor(p * n)));
           bar.style.setProperty('--p', String(p));
-          // A slow push-in on the active clip, plus a slight sway of the window.
-          videos[i].style.setProperty('--zoom', String(1 + local * 0.06));
-          gsap.set(frame, { rotateY: (local - 0.5) * -4 });
         },
       });
     });
