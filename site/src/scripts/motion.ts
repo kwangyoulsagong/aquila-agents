@@ -1,7 +1,10 @@
 /**
- * Site-wide motion: scroll-scrubbed hero (GSAP ScrollTrigger), reveal-on-scroll
- * (IntersectionObserver), loops that play only on screen, card spotlights, the shortcut "presses", a reading
- * progress line and screens that tilt up as they scroll in. ScrollStory.astro runs its own scrubbed section.
+ * Site-wide motion: reveal-on-scroll (IntersectionObserver), loops that play only on screen, card spotlights,
+ * the shortcut "presses", a reading progress line, and screens that tilt up once as they come into view
+ * (GSAP ScrollTrigger). ScrollStory.astro runs its own sticky section.
+ * Nothing here trails the scroll with a lag (`scrub: <seconds>`): a mouse wheel scrolls in discrete jumps and
+ * often sends small reverse ticks, and a lagging scrubbed transform turned each one into a visible bounce.
+ * Entrances play once forward instead; what still follows the scroll does so 1:1 (`scrub: true`).
  * Under prefers-reduced-motion none of it runs: content is shown in its final state.
  * Scrolling itself stays native: a smooth-scroll library on top of a trackpad's own momentum (MacBooks) felt
  * laggy and floaty, so anchors use CSS `scroll-behavior: smooth` instead.
@@ -73,23 +76,32 @@ if (!reduce && keyItems.length) {
   }).observe(keyItems[0].parentElement!);
 }
 
-/* ── Scroll-scrubbed hero ── */
+/* ── Scroll-driven motion ── */
 if (!reduce) {
   gsap.registerPlugin(ScrollTrigger);
 
+  /** Plays once, forward, when `trigger` comes into view; never runs backwards on a reverse wheel tick. */
+  const enter = (
+    target: gsap.TweenTarget,
+    trigger: gsap.DOMTarget,
+    from: gsap.TweenVars,
+    to: gsap.TweenVars,
+  ) =>
+    gsap.fromTo(target, from, {
+      ...to,
+      duration: 0.9,
+      ease: 'power3.out',
+      scrollTrigger: { trigger, start: 'top 85%', once: true },
+    });
+
   const mm = gsap.matchMedia();
   mm.add('(min-width: 48rem)', () => {
-    // The app window tilts back, then lies flat as you scroll into it.
-    gsap.fromTo(
+    // The app window tilts back, then lies flat as it comes into view.
+    enter(
       '[data-hero-mock]',
+      '[data-hero-stage]',
       { rotateX: 22, scale: 0.9, y: -20 },
-      {
-        rotateX: 0,
-        scale: 1,
-        y: 0,
-        ease: 'none',
-        scrollTrigger: { trigger: '[data-hero-stage]', start: 'top 92%', end: 'top 18%', scrub: 0.6 },
-      },
+      { rotateX: 0, scale: 1, y: 0 },
     );
   });
 
@@ -102,12 +114,7 @@ if (!reduce) {
   });
 
   // Big footer word rises in.
-  gsap.from('.foot__word', {
-    yPercent: 40,
-    opacity: 0,
-    ease: 'none',
-    scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true },
-  });
+  enter('.foot__word', '.foot', { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1 });
 
   // Reading progress: a hairline across the top of the page.
   const progress = document.createElement('div');
@@ -117,21 +124,17 @@ if (!reduce) {
   gsap.to(progress, {
     scaleX: 1,
     ease: 'none',
-    scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: 0.3 },
+    scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: true },
   });
 
-  // Screens tilt up and settle as they scroll in, then drift a little slower than the page.
+  // Screens tilt up and settle as they come into view.
   mm.add('(min-width: 48rem)', () => {
     gsap.utils.toArray<HTMLElement>('.film__screen, .showcase__panels, [data-tilt]').forEach((el) => {
-      gsap.fromTo(
+      enter(
+        el,
         el,
         { rotateX: 14, scale: 0.93, transformPerspective: 1400, transformOrigin: '50% 100%' },
-        {
-          rotateX: 0,
-          scale: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 35%', scrub: 0.6 },
-        },
+        { rotateX: 0, scale: 1 },
       );
     });
   });
