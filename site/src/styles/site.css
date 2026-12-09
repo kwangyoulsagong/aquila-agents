@@ -40,19 +40,13 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--site-nav-h) + 1rem);
+  scroll-behavior: smooth;
   background: var(--site-bg);
   color-scheme: dark;
 }
 
-/* Lenis */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-stopped {
+/* An open dialog locks the page. */
+html:has(dialog[open]) {
   overflow: hidden;
 }
 
