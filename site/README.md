@@ -37,6 +37,8 @@ npm run preview   # serve site/dist
 - **Reduced motion** shows every section in its final state: no smooth scroll, no scrubbing, loops show posters.
 - **Feedback mail:** `FEEDBACK_TO` is FormSubmit's alias for the owner's address (activated), so the address isn't in
   the page source. New recipient → put the address there, submit once, confirm the mail, swap in the alias it sends.
+  Activation is **per domain**: localhost and `kwangyoulsagong.github.io` are activated. On a new domain (e.g. a custom
+  `SITE_URL`) the first submission fails with "needs Activation" until the owner clicks Activate Form in that mail.
 - **macOS only** in user-facing copy until other platforms ship.
 
 ## Deploy
