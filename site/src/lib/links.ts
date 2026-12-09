@@ -18,3 +18,12 @@ export function href(path: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${base}${path}`;
 }
+
+/**
+ * Where the site's feedback form sends mail, via FormSubmit (formsubmit.co) — no server of our own.
+ * This is FormSubmit's alias for the owner's (already activated) address, so the address itself isn't in
+ * the page source. To change the recipient: put the new address here, submit once, confirm the activation
+ * mail, then replace it with the alias FormSubmit sends.
+ */
+export const FEEDBACK_TO = '530c8a1e81706a822a02e211132a88aa';
+export const FEEDBACK_ENDPOINT = `https://formsubmit.co/ajax/${FEEDBACK_TO}`;

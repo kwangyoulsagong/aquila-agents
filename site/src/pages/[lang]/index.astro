@@ -3,6 +3,8 @@ import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Hero from '../../components/Hero.astro';
 import Marquee from '../../components/Marquee.astro';
+import ScrollStory from '../../components/ScrollStory.astro';
+import Feedback from '../../components/Feedback.astro';
 import Film from '../../components/Film.astro';
 import Principles from '../../components/Principles.astro';
 import StatusStory from '../../components/StatusStory.astro';
@@ -27,6 +29,7 @@ const lang = Astro.params.lang as Lang;
   <main id="main">
     <Hero lang={lang} />
     <Marquee lang={lang} />
+    <ScrollStory lang={lang} />
     <Film lang={lang} />
     <Principles lang={lang} />
     <StatusStory lang={lang} />
@@ -36,6 +39,7 @@ const lang = Astro.params.lang as Lang;
     <FeatureGrid lang={lang} />
     <Compare lang={lang} />
     <Faq lang={lang} />
+    <Feedback lang={lang} />
     <Download lang={lang} />
   </main>
   <Footer lang={lang} />

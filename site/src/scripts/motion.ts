@@ -1,6 +1,7 @@
 /**
  * Site-wide motion: smooth scroll (Lenis), scroll-scrubbed hero (GSAP ScrollTrigger), reveal-on-scroll
- * (IntersectionObserver), loops that play only on screen, card spotlights and the shortcut "presses".
+ * (IntersectionObserver), loops that play only on screen, card spotlights, the shortcut "presses", a reading
+ * progress line and screens that tilt up as they scroll in. ScrollStory.astro runs its own scrubbed section.
  * Under prefers-reduced-motion none of it runs: content is shown in its final state.
  */
 import Lenis from 'lenis';
@@ -118,6 +119,33 @@ if (!reduce) {
     opacity: 0,
     ease: 'none',
     scrollTrigger: { trigger: '.foot', start: 'top bottom', end: 'bottom bottom', scrub: true },
+  });
+
+  // Reading progress: a hairline across the top of the page.
+  const progress = document.createElement('div');
+  progress.className = 'scroll-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  document.body.append(progress);
+  gsap.to(progress, {
+    scaleX: 1,
+    ease: 'none',
+    scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: 0.3 },
+  });
+
+  // Screens tilt up and settle as they scroll in, then drift a little slower than the page.
+  mm.add('(min-width: 48rem)', () => {
+    gsap.utils.toArray<HTMLElement>('.film__screen, .showcase__panels, [data-tilt]').forEach((el) => {
+      gsap.fromTo(
+        el,
+        { rotateX: 14, scale: 0.93, transformPerspective: 1400, transformOrigin: '50% 100%' },
+        {
+          rotateX: 0,
+          scale: 1,
+          ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 35%', scrub: 0.6 },
+        },
+      );
+    });
   });
 
   // Images and fonts change layout height: recompute triggers once settled.

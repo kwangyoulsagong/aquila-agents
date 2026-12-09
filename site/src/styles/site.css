@@ -379,3 +379,15 @@ button {
     transform: none;
   }
 }
+
+/* ── Reading progress (motion.ts adds it; never under reduced motion) ── */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-action-primary), var(--color-agent-claude));
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
