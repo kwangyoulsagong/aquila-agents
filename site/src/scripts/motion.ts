@@ -1,10 +1,11 @@
 /**
- * Site-wide motion: smooth scroll (Lenis), scroll-scrubbed hero (GSAP ScrollTrigger), reveal-on-scroll
+ * Site-wide motion: scroll-scrubbed hero (GSAP ScrollTrigger), reveal-on-scroll
  * (IntersectionObserver), loops that play only on screen, card spotlights, the shortcut "presses", a reading
  * progress line and screens that tilt up as they scroll in. ScrollStory.astro runs its own scrubbed section.
  * Under prefers-reduced-motion none of it runs: content is shown in its final state.
+ * Scrolling itself stays native: a smooth-scroll library on top of a trackpad's own momentum (MacBooks) felt
+ * laggy and floaty, so anchors use CSS `scroll-behavior: smooth` instead.
  */
-import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -72,22 +73,9 @@ if (!reduce && keyItems.length) {
   }).observe(keyItems[0].parentElement!);
 }
 
-/* ── Smooth scroll + scroll-scrubbed hero ── */
+/* ── Scroll-scrubbed hero ── */
 if (!reduce) {
   gsap.registerPlugin(ScrollTrigger);
-
-  const lenis = new Lenis({ anchors: { offset: -72 }, lerp: 0.11 });
-  lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((time) => lenis.raf(time * 1000));
-  gsap.ticker.lagSmoothing(0);
-
-  // Dialogs lock the page.
-  const sync = () => (document.querySelector('dialog[open]') ? lenis.stop() : lenis.start());
-  new MutationObserver(sync).observe(document.body, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['open'],
-  });
 
   const mm = gsap.matchMedia();
   mm.add('(min-width: 48rem)', () => {

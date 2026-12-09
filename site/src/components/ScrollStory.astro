@@ -1,9 +1,9 @@
 ---
 /**
  * Scroll story: a tall section whose screen sticks while you scroll through it. The app window tilts up
- * into place, then each step swaps in its capture with a wipe and the scroll position drives the clip's
- * playhead (scrubbing) — scroll back and the video runs backwards. Under reduced motion (or without JS)
- * it is a plain list of steps with stills.
+ * into place, then each step swaps in its capture with a wipe and plays it. The clips are not scrubbed:
+ * seeking a 1920×1200 VP9 clip on every scroll frame stalled the main thread (Safari worst), which made the
+ * whole page scroll unevenly. Under reduced motion (or without JS) it is a plain list of steps with stills.
  */
 import { ui, type Lang } from '../i18n/ui';
 import { media } from '../lib/media';
@@ -52,6 +52,7 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
                 src={s.kind === 'video' ? s.src : undefined}
                 poster={s.poster}
                 muted
+                loop
                 playsinline
                 preload="none"
                 data-story-video={i}
@@ -110,7 +111,8 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
 
   /* ── Motion: the section is tall, its screen sticks, scroll drives the steps ── */
   :global(.motion) .reel {
-    height: calc(100svh * (var(--n) + 1));
+    /* ~70svh of scroll per step: long enough to read, short enough not to feel stuck. */
+    height: calc(100svh + 70svh * var(--n));
     padding-block: 0;
   }
   :global(.motion) .reel__sticky {
@@ -270,26 +272,18 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
       const n = steps.length;
 
       let active = -1;
-      let want = 0; // target playhead, 0..1 of the active clip
-      let raf = 0;
+      let inView = false;
 
-      // Scrub: move the active clip's playhead toward where the scroll says it should be.
-      // One seek at a time (a webm seek is async), so fast scrolling doesn't queue up seeks.
-      const seek = () => {
-        raf = 0;
-        const v = videos[active];
-        if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
-        if (v.seeking) {
-          raf = requestAnimationFrame(seek);
-          return;
-        }
-        const target = want * Math.max(0, v.duration - 0.05);
-        if (Math.abs(v.currentTime - target) > 1 / 60) v.currentTime = target;
+      // Only the active clip plays, and only while the section is on screen.
+      const play = () => {
+        videos.forEach((v, k) => {
+          if (inView && k === active) {
+            if (v.paused) void v.play().catch(() => {});
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
       };
-      const schedule = () => {
-        if (!raf) raf = requestAnimationFrame(seek);
-      };
-      videos.forEach((v) => v.addEventListener('loadedmetadata', schedule));
 
       const activate = (i: number) => {
         if (i === active) return;
@@ -310,6 +304,9 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
             v.load();
           }
         }
+        const v = videos[i];
+        if (v) v.currentTime = 0;
+        play();
         count.textContent = `${String(i + 1).padStart(2, '0')} / ${total}`;
         glow.style.setProperty('--hue', `var(${HUES[i % HUES.length]})`);
       };
@@ -330,7 +327,16 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
         },
       );
 
-      // While the screen sticks: steps, rail and playhead follow the scroll.
+      new IntersectionObserver(([e]) => {
+        inView = e.isIntersecting;
+        play();
+      }).observe(root);
+      document.addEventListener('visibilitychange', () => {
+        inView = !document.hidden && root.getBoundingClientRect().bottom > 0 && root.getBoundingClientRect().top < innerHeight;
+        play();
+      });
+
+      // While the screen sticks: steps and rail follow the scroll.
       ScrollTrigger.create({
         trigger: root,
         start: 'top top',
@@ -345,8 +351,6 @@ const steps = t.steps.map((s) => ({ ...s, ...media(s.id, lang, true) }));
           // A slow push-in on the active clip, plus a slight sway of the window.
           videos[i].style.setProperty('--zoom', String(1 + local * 0.06));
           gsap.set(frame, { rotateY: (local - 0.5) * -4 });
-          want = local;
-          schedule();
         },
       });
     });

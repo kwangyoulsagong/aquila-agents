@@ -244,12 +244,21 @@ const t = ui[lang].feedback;
       button.disabled = true;
       label.textContent = form.dataset.msgSending ?? '';
       say('');
+      let res: Response;
       try {
-        const res = await fetch(form.dataset.endpoint!, {
+        res = await fetch(form.dataset.endpoint!, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(data),
         });
+      } catch {
+        // The request never left (a content blocker or privacy extension on formsubmit.co, a flaky network):
+        // send it as a plain form POST instead; FormSubmit shows its own thank-you page.
+        if (data._replyto) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name: '_replyto', value: data._replyto }));
+        HTMLFormElement.prototype.submit.call(form);
+        return;
+      }
+      try {
         const body = (await res.json().catch(() => ({}))) as { success?: string | boolean };
         if (!res.ok || String(body.success) !== 'true') throw new Error('not sent');
         form.reset();
