@@ -47,6 +47,8 @@ const og = Astro.site ? new URL(href('/og.png'), Astro.site).href : href('/og.pn
     />
     <script is:inline>
       document.documentElement.classList.add('js');
+      // Scroll-driven sections (ScrollStory) use their tall, sticky layout only when motion is allowed.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
     </script>
   </head>
   <body>

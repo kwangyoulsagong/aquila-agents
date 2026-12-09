@@ -1,0 +1,267 @@
+---
+/**
+ * Feedback form. Posts to FormSubmit's AJAX endpoint, which mails it to FEEDBACK_TO — the site stays static.
+ * Without JS the form still works as a plain POST (FormSubmit shows its own thank-you page).
+ */
+import { ui, type Lang } from '../i18n/ui';
+import { FEEDBACK_ENDPOINT, FEEDBACK_TO } from '../lib/links';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang].feedback;
+---
+
+<section class="section fb" id="feedback" aria-labelledby="fb-title">
+  <div class="container fb__inner">
+    <div class="head-center" data-reveal>
+      <span class="eyebrow">{t.eyebrow}</span>
+      <h2 id="fb-title" class="h2 grad">{t.title}</h2>
+      <p class="lead">{t.sub}</p>
+    </div>
+
+    <form
+      class="card spot fb__card"
+      data-spot
+      data-reveal
+      style="--i:1"
+      method="POST"
+      action={`https://formsubmit.co/${FEEDBACK_TO}`}
+      data-feedback
+      data-endpoint={FEEDBACK_ENDPOINT}
+      data-msg-sending={t.sending}
+      data-msg-sent={t.sent}
+      data-msg-error={t.error}
+    >
+      <input type="hidden" name="_subject" value={t.subject} />
+      <input type="hidden" name="_template" value="table" />
+      <input type="hidden" name="_captcha" value="false" />
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="page" value="" data-page />
+      <!-- Honeypot: bots fill it, FormSubmit drops those submissions. -->
+      <input type="text" name="_honey" class="fb__honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+      <fieldset class="fb__kinds">
+        <legend class="fb__label">{t.kindLabel}</legend>
+        {
+          t.kinds.map((k, i) => (
+            <label class="fb__chip">
+              <input type="radio" name="kind" value={k.label} checked={i === 0} />
+              <span>{k.label}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+
+      <label class="fb__field">
+        <span class="fb__label">{t.message}</span>
+        <textarea name="message" rows="5" required maxlength="5000" placeholder={t.messagePlaceholder}></textarea>
+      </label>
+
+      <label class="fb__field">
+        <span class="fb__label">{t.email}</span>
+        <input type="email" name="email" autocomplete="email" placeholder={t.emailPlaceholder} />
+      </label>
+
+      <div class="fb__foot">
+        <p class="fb__status" role="status" aria-live="polite" data-status></p>
+        <button class="btn btn--primary btn--lg fb__send" type="submit" data-submit>
+          <span data-submit-label>{t.submit}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"
+            ><path d="M4 12h15M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg
+          >
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+  .fb__inner {
+    display: grid;
+    justify-items: center;
+  }
+  .fb__card {
+    width: min(40rem, 100%);
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    padding: clamp(1.25rem, 1rem + 1vw, 2rem);
+    display: grid;
+    gap: 1.25rem;
+  }
+  .fb__honey {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .fb__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+  }
+  .fb__kinds {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .fb__kinds legend {
+    margin-bottom: 0.625rem;
+    padding: 0;
+  }
+  .fb__chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .fb__chip span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-default);
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      color var(--motion-fast) var(--motion-ease),
+      background-color var(--motion-fast) var(--motion-ease),
+      border-color var(--motion-fast) var(--motion-ease),
+      transform var(--motion-fast) var(--motion-ease);
+  }
+  .fb__chip span:hover {
+    color: var(--color-text-primary);
+  }
+  .fb__chip input:checked + span {
+    color: var(--color-text-primary);
+    border-color: var(--color-action-primary);
+    background: color-mix(in oklab, var(--color-action-primary) 16%, transparent);
+  }
+  .fb__chip input:focus-visible + span {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+  .fb__chip span:active {
+    transform: scale(var(--motion-press-scale));
+  }
+  .fb__field {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .fb__field textarea,
+  .fb__field input {
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    border-radius: var(--radius-container);
+    border: 1px solid var(--color-border-default);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font: inherit;
+    resize: vertical;
+    transition:
+      border-color var(--motion-fast) var(--motion-ease),
+      box-shadow var(--motion-medium) var(--motion-ease);
+  }
+  .fb__field textarea::placeholder,
+  .fb__field input::placeholder {
+    color: var(--color-text-tertiary);
+  }
+  .fb__field textarea:focus,
+  .fb__field input:focus {
+    outline: none;
+    border-color: var(--color-action-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-action-primary) 25%, transparent);
+  }
+  .fb__foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .fb__status {
+    margin: 0 auto 0 0;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+  .fb__status[data-kind='sent'] {
+    color: var(--color-status-done);
+  }
+  .fb__status[data-kind='error'] {
+    color: var(--color-status-error);
+  }
+  .fb__send svg {
+    transition: transform var(--motion-medium) var(--motion-ease);
+  }
+  .fb__send:hover svg {
+    transform: translateX(3px);
+  }
+  .fb__send[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .fb__card[data-done] .fb__send svg {
+    animation: fly 0.6s var(--site-ease-out);
+  }
+  @keyframes fly {
+    50% {
+      transform: translateX(1.5rem);
+      opacity: 0;
+    }
+    51% {
+      transform: translateX(-1rem);
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('[data-feedback]').forEach((form) => {
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const button = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const label = form.querySelector<HTMLElement>('[data-submit-label]')!;
+    const idle = label.textContent ?? '';
+    form.querySelector<HTMLInputElement>('[data-page]')!.value = location.href;
+
+    const say = (text: string, kind = '') => {
+      status.textContent = text;
+      if (kind) status.dataset.kind = kind;
+      else delete status.dataset.kind;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      if (data._honey) return;
+      // FormSubmit sets Reply-To from `_replyto`, so a reply goes straight to the sender.
+      if (data.email) data._replyto = data.email;
+
+      button.disabled = true;
+      label.textContent = form.dataset.msgSending ?? '';
+      say('');
+      try {
+        const res = await fetch(form.dataset.endpoint!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const body = (await res.json().catch(() => ({}))) as { success?: string | boolean };
+        if (!res.ok || String(body.success) !== 'true') throw new Error('not sent');
+        form.reset();
+        form.dataset.done = '';
+        setTimeout(() => delete form.dataset.done, 700);
+        say(form.dataset.msgSent ?? '', 'sent');
+      } catch {
+        say(form.dataset.msgError ?? '', 'error');
+      } finally {
+        button.disabled = false;
+        label.textContent = idle;
+      }
+    });
+  });
+</script>
