@@ -1,0 +1,17 @@
+{
+  "version": "1.7.1",
+  "date": "2026-12-14",
+  "headlines": [
+    {
+      "guideId": "accounts",
+      "title": {
+        "ko": "사용량이 다시 실시간으로 보여요",
+        "en": "Usage is live again"
+      },
+      "body": {
+        "ko": "Claude Code 2.1.346부터 /usage 출력 형식이 바뀌어 사용량 게이지가 추정치에 머물러 있던 문제를 고쳤어요. 이제 새 형식과 이전 형식 모두에서 CLI가 알려 주는 실제 퍼센트와 초기화 시각을 보여 줘요.",
+        "en": "Since Claude Code 2.1.346 changed its /usage output, the usage gauge was stuck on the estimate. It now reads the real percent and reset time the CLI reports, in the new format and the old one."
+      }
+    }
+  ]
+}
