@@ -28,6 +28,20 @@ describe('parseClaudeUsage', () => {
       week: { percent: 77, resetsAt: seoul(10, 24, 11), span: 10_080 },
     });
   });
+  it('skips the progress segment newer CLIs print before "resets"', () => {
+    const text = `Current session: 4% used · 55m of 5h · resets Nov 20 at 1:30pm (Asia/Seoul)
+Current week (all models): 55% used · day 6 of 7 · resets Nov 24 at 11am (Asia/Seoul)
+`;
+    expect(parseClaudeUsage(text, NOW)).toEqual({
+      session: { percent: 4, resetsAt: seoul(10, 20, 13, 30), span: 300 },
+      week: { percent: 55, resetsAt: seoul(10, 24, 11), span: 10_080 },
+    });
+    expect(parseClaudeUsage('Current session: 4% used · 55m of 5h', NOW)?.session).toEqual({
+      percent: 4,
+      resetsAt: null,
+      span: 300,
+    });
+  });
   it('a window without a readable reset keeps its percent', () => {
     expect(parseClaudeUsage('Current session: 12.5% used', NOW)).toEqual({
       session: { percent: 12.5, resetsAt: null, span: 300 },

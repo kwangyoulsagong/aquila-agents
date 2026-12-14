@@ -107,13 +107,12 @@ export function parseReset(
 }
 
 const line = (text: string, label: RegExp, span: number, now: number): LiveWindow | null => {
-  const m = new RegExp(
-    `^\\s*${label.source}\\s*:\\s*(\\d+(?:\\.\\d+)?)%\\s*used(?:\\s*[·•-]\\s*resets\\s+(.+))?$`,
-    'im',
-  ).exec(text);
+  // Segments between "used" and "resets" vary by CLI version ("· 55m of 5h ·", "· day 6 of 7 ·"): skip any of them.
+  const m = new RegExp(`^\\s*${label.source}\\s*:\\s*(\\d+(?:\\.\\d+)?)%\\s*used\\b(.*)$`, 'im').exec(text);
   if (!m) return null;
   const percent = Math.min(100, Number(m[1]));
-  return { percent, resetsAt: m[2] ? parseReset(m[2], now) : null, span };
+  const reset = /[·•-]\s*resets\s+(.+)$/i.exec(m[2]);
+  return { percent, resetsAt: reset ? parseReset(reset[1], now) : null, span };
 };
 
 /** The two windows from `/usage` output; null when neither is there (API key, logged out, a new format). */
